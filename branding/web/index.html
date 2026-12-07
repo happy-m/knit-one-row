@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="description" content="도안을 보면서 한 단씩 따라가는 뜨개 앱">
+  <!-- 화면 가장자리(노치·홈 막대)까지 쓰고, 앱이 SafeArea로 비켜 그린다 (웹앱과 같은 방식) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="뜨개한단">
+  <meta name="theme-color" content="#F5F5F3">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/1290x2796.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/1179x2556.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/1170x2532.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/1284x2778.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/1125x2436.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/828x1792.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/1242x2688.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/750x1334.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/1206x2622.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/1320x2868.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/1080x2340.png">
+  <link rel="manifest" href="manifest.json">
+  <title>뜨개한단</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #F5F5F3; }
+    /* 앱이 뜨기 전까지 보이는 첫 화면 (아이콘 + 이름). 웹앱의 시작 화면과 같다 */
+    #splash { position: fixed; inset: 0; z-index: 999; background: #F5F5F3; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding-bottom: 16vh; gap: 18px; transition: opacity .35s ease;
+      font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+    #splash img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 6px 20px rgba(47, 59, 51, .12); }
+    #splash b { font-size: 22px; color: #2F3B33; letter-spacing: -0.3px; }
+    #splash.out { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="splash" aria-hidden="true"><img src="icons/Icon-192.png" alt=""><b>뜨개한단</b></div>
+  <script>
+    // 앱의 첫 화면이 그려지면 시작 화면을 걷는다
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (!s) return;
+      s.classList.add('out');
+      setTimeout(function () { s.remove(); }, 400);
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

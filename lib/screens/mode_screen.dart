@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../model/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
 import 'knit_screen.dart';
 
 class ModeScreen extends StatefulWidget {
@@ -45,17 +46,19 @@ class _ModeScreenState extends State<ModeScreen> {
     final part = widget.part;
     final lo = part.firstRow;
     return Scaffold(
-      appBar: appHeader(context, '격자 맞추기', sub: '${part.name} · ${part.page}쪽'),
+      appBar: Header(title: '격자 맞추기', sub: '${part.name} · ${part.page}쪽'),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             const Steps(now: 4),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 children: [
                   Field(
                     label: '어떻게 뜨나요?',
+                    strong: true,
                     hint: '평면은 단마다 읽는 방향이 바뀌고, 원통은 항상 같은 방향입니다',
                     child: Seg<bool>(
                       value: _round,
@@ -66,6 +69,7 @@ class _ModeScreenState extends State<ModeScreen> {
                   if (!_round)
                     Field(
                       label: '첫 단($lo단)은 어느 면인가요?',
+                      strong: true,
                       child: Seg<bool>(
                         value: _firstRs,
                         options: const {true: '겉면', false: '안면'},
@@ -74,30 +78,38 @@ class _ModeScreenState extends State<ModeScreen> {
                     ),
                   Field(
                     label: '이렇게 읽게 됩니다',
+                    strong: true,
                     child: Container(
                       decoration: BoxDecoration(
                         color: Palette.white,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Palette.line),
                       ),
                       child: Column(
                         children: [
                           for (var i = 3; i >= 0; i--)
                             if (lo + i <= part.lastRow)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                              Container(
+                                constraints: const BoxConstraints(minHeight: 36),
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                decoration: BoxDecoration(
+                                  border: i == 0 ? null : const Border(bottom: BorderSide(color: Palette.line)),
+                                ),
                                 child: Row(
                                   children: [
-                                    SizedBox(width: 52, child: Text('${lo + i}단', style: const TextStyle(fontWeight: FontWeight.w800))),
+                                    SizedBox(width: 48, child: Text('${lo + i}단', style: numStyle(size: 13))),
                                     SizedBox(
-                                      width: 40,
-                                      child: Text(_round ? '' : (_isRs(lo + i) ? '겉면' : '안면'), style: const TextStyle(color: Palette.muted, fontSize: 13)),
+                                      width: 32,
+                                      child: Text(_round ? '' : (_isRs(lo + i) ? '겉' : '안'), style: const TextStyle(color: Palette.muted, fontSize: 12)),
                                     ),
-                                    const Expanded(child: Divider(color: Palette.line)),
+                                    Expanded(child: Container(height: 2, color: Palette.line)),
                                     const SizedBox(width: 8),
-                                    Icon(_isRs(lo + i) ? Icons.arrow_back : Icons.arrow_forward, size: 18, color: Palette.mocha),
+                                    LineIcon(_isRs(lo + i) ? Ico.left : Ico.right, size: 18, color: Palette.mocha),
                                     const SizedBox(width: 6),
-                                    Text(_isRs(lo + i) ? '오른쪽에서 왼쪽' : '왼쪽에서 오른쪽', style: const TextStyle(color: Palette.muted, fontSize: 12.5)),
+                                    SizedBox(
+                                      width: 92,
+                                      child: Text(_isRs(lo + i) ? '오른쪽 → 왼쪽' : '왼쪽 → 오른쪽', style: const TextStyle(color: Palette.muted, fontSize: 12)),
+                                    ),
                                   ],
                                 ),
                               ),

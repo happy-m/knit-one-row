@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../model/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
 import 'area_screen.dart';
 import 'knit_screen.dart';
 import 'mode_screen.dart';
@@ -51,67 +52,87 @@ class _ProjectScreenState extends State<ProjectScreen> {
     }
   }
 
-  String _status(Part x) {
-    if (!x.hasGrid) return '격자 맞추기 전 · ${x.page}쪽';
-    if (!x.ready) return '뜨는 방식 정하기 전 · ${x.page}쪽';
-    final mode = (x.round ?? false) ? '원통' : '평면';
-    if (x.done) return '$mode · 완료';
-    return '$mode · ${x.firstRow}~${x.lastRow}단 · ${x.page}쪽 · 지금 ${x.row}단';
+  String _meta(Part x) {
+    final bits = <String>[];
+    if (x.ready) bits.add((x.round ?? false) ? '원통' : '평면');
+    if (x.hasGrid) bits.add('${x.firstRow}~${x.lastRow}단');
+    bits.add('${x.page}쪽');
+    return bits.join(' · ');
+  }
+
+  Widget _badge(Part x) {
+    switch (x.status) {
+      case 'setup':
+        return const Text('격자 맞추기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.mark));
+      case 'done':
+        return const Row(mainAxisSize: MainAxisSize.min, children: [
+          LineIcon(Ico.check, size: 16, color: Palette.mocha),
+          SizedBox(width: 4),
+          Text('완료', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.mocha)),
+        ]);
+      case 'active':
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+          decoration: BoxDecoration(color: Palette.highlight, borderRadius: BorderRadius.circular(6)),
+          child: Text('${x.row}단', style: numStyle(size: 14)),
+        );
+      default:
+        return const Text('시작 전', style: TextStyle(fontSize: 12, color: Palette.muted));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.project;
     return Scaffold(
-      appBar: appHeader(context, p.name, sub: '${p.size.isNotEmpty ? '사이즈 ${p.size} · ' : ''}PDF ${p.pages}쪽'),
+      appBar: Header(title: p.name, sub: '${p.size.isNotEmpty ? '사이즈 ${p.size} · ' : ''}PDF ${p.pages}쪽'),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: Text('파트', style: TextStyle(fontSize: 13, color: Palette.muted, fontWeight: FontWeight.w700)),
-            ),
+            const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('뜨는 순서', style: labelStyle)),
             if (p.parts.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(bottom: 12),
-                child: Text('아직 파트가 없습니다. 뜨는 순서대로 파트를 추가하세요.', style: TextStyle(color: Palette.muted, fontSize: 13)),
+                child: Text('아직 파트가 없습니다. 뜨는 순서대로 파트를 추가하세요.', style: hintStyle),
               ),
-            for (final x in p.parts)
-              GestureDetector(
-                onTap: () => _openPart(x),
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Palette.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: x.id == p.lastPartId ? Palette.ink : Palette.line, width: x.id == p.lastPartId ? 1.5 : 1),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(x.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Palette.ink)),
-                            const SizedBox(height: 2),
-                            Text(_status(x), style: const TextStyle(fontSize: 13, color: Palette.muted)),
-                          ],
+            for (final (i, x) in p.parts.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: GestureDetector(
+                  onTap: () => _openPart(x),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 60),
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                    decoration: BoxDecoration(
+                      color: x.status == 'setup' ? Palette.ground : Palette.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: (x.status == 'active' || x.id == p.lastPartId) ? Palette.ink : Palette.line, width: (x.status == 'active' || x.id == p.lastPartId) ? 2 : 1),
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 20, child: Text('${i + 1}', style: numStyle(size: 14, color: Palette.muted))),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(x.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Palette.ink)),
+                              const SizedBox(height: 2),
+                              Text(_meta(x), style: const TextStyle(fontSize: 12, color: Palette.muted)),
+                            ],
+                          ),
                         ),
-                      ),
-                      Text(x.ready ? '뜨기' : '설정', style: const TextStyle(color: Palette.mocha, fontWeight: FontWeight.w700)),
-                      const Icon(Icons.chevron_right, color: Palette.mocha),
-                    ],
+                        const SizedBox(width: 8),
+                        _badge(x),
+                      ],
+                    ),
                   ),
                 ),
               ),
             const SizedBox(height: 4),
-            OutlinedButton.icon(
-              onPressed: () => _go(PartAddScreen(project: p)),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('파트 추가'),
-            ),
+            DashedButton(label: '파트 추가', onTap: () => _go(PartAddScreen(project: p))),
           ],
         ),
       ),

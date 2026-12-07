@@ -40,6 +40,9 @@ class Part {
   bool done = false;
   bool touched = false;
 
+  /// 상태: 격자 맞추기 전(setup), 다 뜸(done), 뜨는 중(active), 아직 시작 전(ready). 웹앱의 partStatus와 같다
+  String get status => !ready ? 'setup' : done ? 'done' : touched ? 'active' : 'ready';
+
   bool get hasGrid => blocks != null && blocks!.isNotEmpty;
   bool get ready => hasGrid && round != null;
   int get rows => hasGrid ? blocks!.fold(0, (a, b) => a + b.rows) : 0;
@@ -89,6 +92,18 @@ class Project {
   String? lastPartId;
 
   int get pages => doc.pages.length;
+
+  /// 이어서 뜰 파트: 마지막에 뜬 파트(다 뜨지 않았으면), 아니면 처음으로 다 뜨지 않은 파트
+  Part? get currentPart {
+    if (parts.isEmpty) return null;
+    for (final x in parts) {
+      if (x.id == lastPartId && !x.done) return x;
+    }
+    for (final x in parts) {
+      if (!x.done) return x;
+    }
+    return parts.last;
+  }
 }
 
 class Store {

@@ -1,5 +1,6 @@
-// 첫 화면: 작품 목록과 새 작품
+// 첫 화면: 내 작품 목록과 새 작품 (웹앱의 views/home.js)
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,10 +8,14 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../model/models.dart';
 import '../theme.dart';
+import '../widgets/common.dart';
+import '../widgets/icons.dart';
+import 'area_screen.dart';
+import 'knit_screen.dart';
 import 'new_project_screen.dart';
 import 'project_screen.dart';
 
-const appVersion = '0.3.3';
+const appVersion = '0.4.0';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -61,7 +66,6 @@ class _HomeScreenState extends State<HomeScreen> {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => NewProjectScreen(fileName: file.name, bytes: bytes, doc: doc)),
       );
-      if (mounted) setState(() {});
     } catch (e) {
       if (mounted) setState(() => _error = '여기서 멈췄습니다: $_step\n$e');
     } finally {
@@ -69,75 +73,80 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _open(Project p) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProjectScreen(project: p)));
-    if (mounted) setState(() {});
-  }
+  void _push(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
     final projects = Store.projects;
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+        child: Column(
           children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text('뜨개한단', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Palette.ink)),
-                ),
-                FilledButton.icon(
-                  onPressed: _pick,
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('새 작품', style: TextStyle(fontSize: 14)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (projects.isEmpty)
-              GestureDetector(
-                onTap: _pick,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: Palette.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Palette.line),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text('내 작품', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: Palette.ink)),
                   ),
-                  child: const Column(
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                  FilledButton(
+                    onPressed: _pick,
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 44), textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, fontWeight: FontWeight.w700)),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [LineIcon(Ico.plus, size: 18, stroke: 2.2, color: Colors.white), SizedBox(width: 6), Text('새 작품')],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                children: [
+                  for (final p in projects.reversed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _ProjectRow(
+                        project: p,
+                        onOpen: () => _push(ProjectScreen(project: p)),
+                        onResume: (part) => _push(part.ready ? KnitScreen(project: p, part: part) : AreaScreen(project: p, part: part)),
+                      ),
+                    ),
+                  if (projects.isEmpty)
+                    DashedBox(
+                      onTap: _pick,
+                      child: const Column(
                         children: [
-                          Icon(Icons.add, color: Palette.mocha),
-                          SizedBox(width: 4),
-                          Text('도안 PDF로 새 작품', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Palette.ink)),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              LineIcon(Ico.plus, size: 18, stroke: 2.2, color: Palette.ink),
+                              SizedBox(width: 6),
+                              Text('도안 PDF로 새 작품', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+                            ],
+                          ),
+                          SizedBox(height: 6),
+                          Text('파일 앱에서 도안 PDF를 고르면 시작해요', style: TextStyle(fontSize: 13, color: Palette.muted)),
                         ],
                       ),
-                      SizedBox(height: 6),
-                      Text('파일 앱에서 도안 PDF를 고르면 시작해요', style: TextStyle(color: Palette.muted, fontSize: 13)),
-                    ],
-                  ),
-                ),
+                    ),
+                  if (_step.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Text(_step, textAlign: TextAlign.center, style: const TextStyle(color: Palette.muted, fontSize: 13)),
+                    ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)),
+                    ),
+                  const SizedBox(height: 20),
+                  Text('v$appVersion · Flutter 시험판', textAlign: TextAlign.center, style: numStyle(size: 12, color: Palette.muted)),
+                  const SizedBox(height: 4),
+                  const Text('아직 저장되지 않아 앱을 닫으면 작품이 사라집니다', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Palette.muted)),
+                ],
               ),
-            for (final p in projects.reversed) _ProjectRow(project: p, onTap: () => _open(p)),
-            if (_step.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Text(_step, textAlign: TextAlign.center, style: const TextStyle(color: Palette.muted, fontSize: 13)),
-              ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)),
-              ),
-            const SizedBox(height: 28),
-            const Text(
-              'Flutter 시험판 $appVersion · 아직 저장되지 않아 앱을 닫으면 작품이 사라집니다',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Palette.muted, fontSize: 12),
             ),
           ],
         ),
@@ -146,64 +155,130 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// 작품 한 줄 (웹앱의 .proj-row): 진행 고리, 이름, 지금 어디인지, 이어서 뜨기 버튼
 class _ProjectRow extends StatelessWidget {
-  const _ProjectRow({required this.project, required this.onTap});
+  const _ProjectRow({required this.project, required this.onOpen, required this.onResume});
 
   final Project project;
-  final VoidCallback onTap;
+  final VoidCallback onOpen;
+  final ValueChanged<Part> onResume;
 
   @override
   Widget build(BuildContext context) {
     final p = project;
-    Part? cur;
-    for (final x in p.parts) {
-      if (x.id == p.lastPartId) cur = x;
+    final cur = p.currentPart;
+    final doneCount = p.parts.where((x) => x.done).length;
+    final bits = <InlineSpan>[];
+    void add(InlineSpan s) {
+      if (bits.isNotEmpty) bits.add(const TextSpan(text: ' · '));
+      bits.add(s);
     }
-    cur ??= p.parts.isEmpty ? null : p.parts.first;
-    final sub = cur == null
-        ? '파트 없음'
-        : cur.ready
-            ? '${cur.name} · ${cur.row}단 / ${cur.lastRow}'
-            : '${cur.name} · 설정 중';
-    final pct = cur != null && cur.ready && cur.rows > 0 ? ((cur.done ? cur.rows : cur.row - cur.firstRow) / cur.rows).clamp(0.0, 1.0) : 0.0;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Palette.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Palette.line),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 40,
-              height: 40,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  CircularProgressIndicator(value: pct, strokeWidth: 4, backgroundColor: Palette.line, color: Palette.mocha),
-                  Text('${(pct * 100).round()}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                ],
+
+    var pct = 0.0;
+    Widget center = Text('–', style: _ringText(Palette.muted, 15));
+    var alert = false;
+    var done = false;
+    if (cur != null) {
+      add(TextSpan(text: cur.name));
+      if (cur.status == 'setup') {
+        add(const TextSpan(text: '격자 맞추기 필요', style: TextStyle(color: Palette.mark, fontWeight: FontWeight.w700)));
+        center = Text('!', style: _ringText(Palette.mark, 20));
+        alert = true;
+      } else if (cur.status == 'done') {
+        add(const TextSpan(text: '완료'));
+        pct = 1;
+        done = true;
+        center = const LineIcon(Ico.check, size: 22, stroke: 2.6, color: Palette.mocha);
+      } else {
+        add(TextSpan(text: '${cur.row} / ${cur.lastRow}단'));
+        pct = ((cur.row - cur.firstRow) / cur.rows).clamp(0.0, 1.0);
+        center = Text('${cur.row}단', style: _ringText(Palette.ink, '${cur.row}'.length > 2 ? 12 : 15));
+      }
+      add(TextSpan(text: '파트 $doneCount/${p.parts.length}'));
+    } else {
+      add(const TextSpan(text: '파트를 추가하세요'));
+    }
+    if (p.size.isNotEmpty) add(TextSpan(text: p.size));
+    return CardBox(
+      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: CustomPaint(
+                        painter: _Ring(pct: pct, alert: alert, done: done),
+                        child: Center(child: center),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink)),
+                          const SizedBox(height: 3),
+                          Text.rich(TextSpan(children: bits), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Palette.ink)),
-                  const SizedBox(height: 2),
-                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Palette.muted)),
-                ],
+          ),
+          if (cur != null && !alert && !done) ...[
+            const SizedBox(width: 10),
+            Semantics(
+              button: true,
+              label: '${p.name} 이어서 뜨기',
+              child: GestureDetector(
+                onTap: () => onResume(cur),
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: const BoxDecoration(color: Palette.mocha, shape: BoxShape.circle),
+                  child: const Padding(padding: EdgeInsets.only(left: 2), child: Center(child: PlayIcon())),
+                ),
               ),
             ),
-            const Icon(Icons.chevron_right, color: Palette.muted),
           ],
-        ),
+        ],
       ),
     );
   }
+}
+
+TextStyle _ringText(Color c, double size) =>
+    TextStyle(fontSize: size, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: c, fontFeatures: const [FontFeature.tabularFigures()]);
+
+/// 진행 고리 (웹앱의 .ring: 바깥 6px 두께, 위에서 시계 방향)
+class _Ring extends CustomPainter {
+  _Ring({required this.pct, required this.alert, required this.done});
+
+  final double pct;
+  final bool alert;
+  final bool done;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawCircle(c, r, Paint()..color = alert ? Palette.mark : Palette.track);
+    if (!alert && pct > 0) {
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * pct, true, Paint()..color = Palette.mocha);
+    }
+    canvas.drawCircle(c, r - 6, Paint()..color = Palette.white);
+  }
+
+  @override
+  bool shouldRepaint(_Ring old) => old.pct != pct || old.alert != alert || old.done != done;
 }

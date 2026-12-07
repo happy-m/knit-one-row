@@ -1,7 +1,7 @@
 name: knit_one_row
 description: 뜨개한단 (Knit One Row) - 도안을 보면서 한 단씩 따라가는 뜨개 앱
 publish_to: none
-version: 0.3.3+8
+version: 0.4.0+9
 
 environment:
   sdk: ^3.14.0
@@ -13,6 +13,7 @@ dependencies:
   material_ui: ^1.12.0
   pdfrx: ^3.4.2
   file_selector: ^1.1.0
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -30,3 +31,7 @@ flutter:
           weight: 700
         - asset: assets/fonts/Pretendard-ExtraBold.otf
           weight: 800
+    - family: Mono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-SemiBold.ttf
+          weight: 600

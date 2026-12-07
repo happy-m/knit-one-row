@@ -1,4 +1,4 @@
-// 새 작품: 고른 PDF로 작품을 만든다
+// 새 작품: 고른 PDF로 작품을 만든다 (웹앱의 viewNew)
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../model/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
 import 'part_add_screen.dart';
 import 'project_screen.dart';
 
@@ -58,43 +59,45 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
   Widget build(BuildContext context) {
     final mb = (widget.bytes.length / 1048576).toStringAsFixed(1);
     return Scaffold(
-      appBar: appHeader(context, '새 작품', sub: '도안 PDF로 만들기'),
+      appBar: const Header(title: '새 작품', sub: '도안 PDF로 만들기'),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                 children: [
-                  Container(
+                  CardBox(
                     padding: const EdgeInsets.all(14),
-                    margin: const EdgeInsets.only(bottom: 18),
-                    decoration: BoxDecoration(
-                      color: Palette.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Palette.line),
-                    ),
                     child: Row(
                       children: [
-                        const Icon(Icons.description_outlined, color: Palette.mocha),
-                        const SizedBox(width: 10),
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(color: Palette.ground, borderRadius: BorderRadius.circular(10)),
+                          child: const Center(child: LineIcon(Ico.file, size: 22, color: Palette.ink)),
+                        ),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(widget.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                              Text('${widget.doc.pages.length}쪽 · ${mb}MB', style: const TextStyle(fontSize: 12.5, color: Palette.muted)),
+                              Text(widget.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink)),
+                              const SizedBox(height: 2),
+                              Text('${widget.doc.pages.length}쪽 · ${mb}MB', style: const TextStyle(fontSize: 12, color: Palette.muted)),
                             ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Field(label: '작품 이름', child: TextField(controller: _name, decoration: inputDecoration())),
+                  const SizedBox(height: 14),
+                  Field(label: '작품 이름', child: TextField(controller: _name, style: inputStyle, decoration: inputDecoration())),
                   Field(
                     label: '내가 뜰 사이즈 (선택)',
                     hint: '사이즈별로 차트가 따로 있는 도안이면 적어두세요. 화면에 계속 표시합니다.',
-                    child: TextField(controller: _size, decoration: inputDecoration(hint: '예: M')),
+                    child: TextField(controller: _size, style: inputStyle, decoration: inputDecoration(hint: '예: M')),
                   ),
                 ],
               ),

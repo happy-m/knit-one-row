@@ -1,6 +1,4 @@
 // 뜨기 화면: 차트 위에 지금 단을 띠로 표시하고 다음 단·이전 단으로 옮긴다
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../model/detect.dart';
@@ -8,6 +6,10 @@ import '../model/models.dart';
 import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
+import '../widgets/zoom.dart';
+import 'area_screen.dart';
+import 'mode_screen.dart';
 
 class KnitScreen extends StatefulWidget {
   const KnitScreen({super.key, required this.project, required this.part});
@@ -129,6 +131,99 @@ class _KnitScreenState extends State<KnitScreen> {
     Store.touch();
   }
 
+  /// 단 번호를 적어 바로 옮긴다 (웹앱의 단 카드 → 이동)
+  Future<void> _jump() async {
+    final p = _p;
+    final c = TextEditingController(text: '${p.row}');
+    final r = await showDialog<int>(
+      context: context,
+      builder: (ctx) {
+        void done() => Navigator.of(ctx).pop(int.tryParse(c.text.trim()));
+        return AlertDialog(
+          backgroundColor: Palette.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('단 이동', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Palette.ink)),
+          content: Field(
+            label: '몇 단으로 갈까요? (${p.firstRow}~${p.lastRow})',
+            child: TextField(controller: c, autofocus: true, keyboardType: TextInputType.number, style: inputStyle, decoration: inputDecoration(), onSubmitted: (_) => done()),
+          ),
+          actions: [
+            OutlinedButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('취소')),
+            FilledButton(onPressed: done, child: const Text('이동')),
+          ],
+        );
+      },
+    );
+    c.dispose();
+    if (r == null || !mounted) return;
+    if (r < p.firstRow || r > p.lastRow) {
+      toast(context, '${p.firstRow}~${p.lastRow}단 사이로 적어주세요');
+      return;
+    }
+    setState(() {
+      p.row = r;
+      p.done = false;
+      p.touched = true;
+    });
+    _follow();
+    Store.touch();
+    toast(context, '$r단으로 이동했습니다');
+  }
+
+  /// 다른 파트로 바꾸기
+  Future<void> _switch() async {
+    final proj = widget.project;
+    final pick = await showModalBottomSheet<Part>(
+      context: context,
+      backgroundColor: Palette.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('파트 바꾸기', style: labelStyle),
+              const SizedBox(height: 8),
+              for (final (i, x) in proj.parts.indexed)
+                GestureDetector(
+                  onTap: () => Navigator.of(ctx).pop(x),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    constraints: const BoxConstraints(minHeight: 52),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: Palette.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: x.id == _p.id ? Palette.ink : Palette.line, width: x.id == _p.id ? 2 : 1),
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 20, child: Text('${i + 1}', style: numStyle(size: 14, color: Palette.muted))),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(x.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Palette.ink))),
+                        if (x.status == 'active') Text('${x.row}단', style: numStyle(size: 14)),
+                        if (x.status == 'done') const LineIcon(Ico.check, size: 16, color: Palette.mocha),
+                        if (x.status == 'setup') const Text('격자 맞추기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.mark)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (pick == null || pick.id == _p.id || !mounted) return;
+    final screen = pick.ready
+        ? KnitScreen(project: proj, part: pick)
+        : pick.hasGrid
+            ? ModeScreen(project: proj, part: pick)
+            : AreaScreen(project: proj, part: pick);
+    await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = _p;
@@ -136,78 +231,108 @@ class _KnitScreenState extends State<KnitScreen> {
     final rs = p.isRightSide(p.row);
     final round = p.round ?? false;
     final proj = widget.project;
+    final idx = proj.parts.indexOf(p);
     return Scaffold(
-      appBar: appHeader(
-        context,
-        p.name,
-        sub: '${proj.size.isNotEmpty ? '사이즈 ${proj.size} · ' : ''}${proj.name}',
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: Palette.line)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(p.done ? Icons.check : (rs ? Icons.arrow_back : Icons.arrow_forward), size: 16, color: Palette.ink),
-                const SizedBox(width: 4),
-                Text(p.done ? '완료' : (round ? '원통' : (rs ? '겉면' : '안면')), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.ink)),
-              ],
-            ),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: Column(
           children: [
-            Expanded(
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                decoration: BoxDecoration(
-                  color: Palette.white,
-                  border: Border.all(color: Palette.line),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: _error != null
-                    ? Center(child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)))
-                    : crop == null
-                        ? const Center(child: CircularProgressIndicator())
-                        : LayoutBuilder(
-                            builder: (context, box) {
-                              _viewport = box.biggest;
-                              if (!_placed) {
-                                _placed = true;
-                                WidgetsBinding.instance.addPostFrameCallback((_) {
-                                  if (mounted) _follow(first: true);
-                                });
-                              }
-                              return InteractiveViewer(
-                            transformationController: _view,
-                            minScale: 1,
-                            maxScale: 14,
-                            child: Center(
-                              child: AspectRatio(
-                                aspectRatio: crop.image.width / crop.image.height,
-                                child: AnimatedBuilder(
-                                  animation: _view,
-                                  builder: (context, _) => CustomPaint(
-                                    painter: ChartPainter(
-                                      crop: crop,
-                                      view: crop.rect,
-                                      blocks: p.blocks!,
-                                      band: p.done ? null : p.bandOf(p.rowIndexOf(p.row)),
-                                      zoom: _view.value.getMaxScaleOnAxis(),
+            // 위쪽 줄 (웹앱의 .k-top): 뒤로, 파트 바꾸기, 읽는 방향
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Row(
+                children: [
+                  IconBtn(paths: Ico.back, label: '파트 목록으로', onTap: () => Navigator.of(context).maybePop()),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Semantics(
+                      button: true,
+                      label: '다른 파트로 바꾸기',
+                      child: GestureDetector(
+                        onTap: _switch,
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Palette.line)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink, height: 1.25)),
+                                    Text(
+                                      '${proj.size.isNotEmpty ? '사이즈 ${proj.size} · ' : ''}파트 ${idx + 1}/${proj.parts.length}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 11, color: Palette.muted),
                                     ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const LineIcon(Ico.chev, size: 18, color: Palette.ink),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        LineIcon(p.done ? Ico.check : (rs ? Ico.left : Ico.right), size: 16, color: Palette.ink),
+                        const SizedBox(width: 6),
+                        Text(p.done ? '완료' : (round ? '원통' : (rs ? '겉면' : '안면')), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.ink)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _error != null
+                  ? Center(child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)))
+                  : crop == null
+                      ? const Center(child: CircularProgressIndicator())
+                      : LayoutBuilder(
+                          builder: (context, box) {
+                            // 테두리 1px과 바깥 여백(좌우 12)을 뺀 창 크기
+                            _viewport = Size(box.maxWidth - 24 - 2, box.maxHeight - 12 - 2);
+                            if (!_placed) {
+                              _placed = true;
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted) _follow(first: true);
+                              });
+                            }
+                            return ZoomBox(
+                              aspect: crop.image.width / crop.image.height,
+                              controller: _view,
+                              maxScale: 14,
+                              margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                              child: AnimatedBuilder(
+                                animation: _view,
+                                builder: (context, _) => CustomPaint(
+                                  painter: ChartPainter(
+                                    crop: crop,
+                                    view: crop.rect,
+                                    blocks: p.blocks!,
+                                    band: p.done ? null : p.bandOf(p.rowIndexOf(p.row)),
+                                    zoom: _view.value.getMaxScaleOnAxis(),
                                   ),
                                 ),
                               ),
-                            ),
-                          );
-                            },
-                          ),
-              ),
+                            );
+                          },
+                        ),
             ),
+            // 아래 조작부 (웹앱의 .k-ctrl): 왼쪽 단 카드, 오른쪽 다음 단과 되돌리기
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
               child: IntrinsicHeight(
@@ -215,54 +340,87 @@ class _KnitScreenState extends State<KnitScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(
-                      flex: 6,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                        decoration: BoxDecoration(
-                          color: Palette.white,
-                          border: Border.all(color: Palette.ink, width: 1.5),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(p.done ? '완료' : '지금', style: const TextStyle(fontSize: 12, color: Palette.muted)),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
+                      flex: 12,
+                      child: Semantics(
+                        button: true,
+                        label: '단 번호를 입력해 이동',
+                        child: GestureDetector(
+                          onTap: _jump,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                            decoration: BoxDecoration(
+                              color: Palette.white,
+                              border: Border.all(color: Palette.ink),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text('${p.row}', style: const TextStyle(fontSize: 36, height: 1.1, fontWeight: FontWeight.w800, color: Palette.ink)),
-                                const SizedBox(width: 4),
-                                const Text('단', style: TextStyle(fontWeight: FontWeight.w700)),
-                                const SizedBox(width: 8),
-                                Text('/ ${p.lastRow}', style: const TextStyle(color: Palette.muted, fontWeight: FontWeight.w700)),
+                                Row(
+                                  children: [
+                                    Expanded(child: Text(p.done ? '완료' : '지금 뜨는 단', style: const TextStyle(fontSize: 12, color: Palette.muted))),
+                                    const LineIcon(Ico.edit, size: 14, color: Palette.ink),
+                                    const SizedBox(width: 3),
+                                    const Text('이동', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Palette.ink)),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Text('${p.row}', style: numStyle(size: 34, height: 1.1)),
+                                    const SizedBox(width: 6),
+                                    const Text('단', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.ink)),
+                                    const SizedBox(width: 6),
+                                    Text('/ ${p.lastRow}', style: numStyle(size: 14, color: Palette.muted)),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  p.done
+                                      ? '${p.name} 완료'
+                                      : (round ? '원통 · 오른쪽에서 왼쪽' : '${rs ? '겉면 · 왼쪽' : '안면 · 오른쪽'}으로 읽기'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 13, color: Palette.ink),
+                                ),
                               ],
                             ),
-                            Text(
-                              p.done ? '${p.name} 완료' : (round ? '원통 · 왼쪽으로 읽기' : '${rs ? '겉면 · 왼쪽' : '안면 · 오른쪽'}으로 읽기'),
-                              style: const TextStyle(fontSize: 12.5, color: Palette.muted),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
-                      flex: 5,
+                      flex: 10,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          SizedBox(
-                            height: 60,
-                            child: FilledButton(
-                              onPressed: p.done ? null : _next,
-                              child: Text(p.done ? '완료' : '다음 단', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                          Expanded(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 60),
+                              child: FilledButton(
+                                onPressed: p.done ? null : _next,
+                                style: FilledButton.styleFrom(
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                  disabledBackgroundColor: Palette.muted,
+                                  disabledForegroundColor: Colors.white,
+                                  textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 24, fontWeight: FontWeight.w700),
+                                ),
+                                child: Text(p.done ? '완료' : '다음 단'),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 8),
                           SizedBox(
                             height: 46,
-                            child: OutlinedButton(onPressed: _prev, child: const Icon(Icons.undo, size: 20)),
+                            child: OutlinedButton(
+                              onPressed: _prev,
+                              style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+                              child: const LineIcon(Ico.undo, size: 20, color: Palette.ink),
+                            ),
                           ),
                         ],
                       ),
