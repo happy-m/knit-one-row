@@ -31,7 +31,7 @@ class _KnitScreenState extends State<KnitScreen> {
   /// 한 단이 화면에서 이 정도 높이(px)로 보이게 처음 확대한다
   static const double _rowPx = 26;
 
-  /// 지금 단이 창 가운데에 오게 옮긴다. first면 확대 정도와 좌우 위치도 정한다 (겉면은 오른쪽 끝부터 읽는다)
+  /// 지금 단이 창 가운데에 오게 옮긴다. first면 확대 정도와 좌우 위치도 정한다
   void _follow({bool first = false}) {
     final crop = _crop;
     final vp = _viewport;
@@ -55,9 +55,9 @@ class _KnitScreenState extends State<KnitScreen> {
     var tx = m.storage[12];
     if (first) {
       s = (_rowPx / rowH).clamp(1.0, 14.0);
-      // 격자의 오른쪽 끝(겉면) 또는 왼쪽 끝(안면)이 보이게
-      final gx = left + ((p.isRightSide(p.row) ? p.xs!.last : p.xs!.first) - crop.rect.left) / crop.rect.width * w;
-      tx = p.isRightSide(p.row) ? vp.width - 24 - gx * s : 24 - gx * s;
+      // 격자의 가운데가 창 가운데에 오게 (좁아지는 차트는 가운데부터 칸이 있다)
+      final gx = left + ((p.xs!.first + p.xs!.last) / 2 - crop.rect.left) / crop.rect.width * w;
+      tx = vp.width / 2 - gx * s;
     }
     final ty = (vp.height / 2 - yc * s).clamp(vp.height - vp.height * s, 0.0);
     tx = tx.clamp(vp.width - vp.width * s, 0.0);
@@ -189,13 +189,17 @@ class _KnitScreenState extends State<KnitScreen> {
                             child: Center(
                               child: AspectRatio(
                                 aspectRatio: crop.image.width / crop.image.height,
-                                child: CustomPaint(
-                                  painter: ChartPainter(
-                                    crop: crop,
-                                    view: crop.rect,
-                                    xs: p.xs!,
-                                    ys: p.ys!,
-                                    rowIndex: p.done ? null : p.rowIndexOf(p.row),
+                                child: AnimatedBuilder(
+                                  animation: _view,
+                                  builder: (context, _) => CustomPaint(
+                                    painter: ChartPainter(
+                                      crop: crop,
+                                      view: crop.rect,
+                                      xs: p.xs!,
+                                      ys: p.ys!,
+                                      rowIndex: p.done ? null : p.rowIndexOf(p.row),
+                                      zoom: _view.value.getMaxScaleOnAxis(),
+                                    ),
                                   ),
                                 ),
                               ),

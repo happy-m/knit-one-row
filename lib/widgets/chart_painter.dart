@@ -14,6 +14,7 @@ class ChartPainter extends CustomPainter {
     required this.ys,
     this.showLines = false,
     this.rowIndex,
+    this.zoom = 1,
   });
 
   /// 그려 둔 그림과 그 그림이 쪽의 어디인지
@@ -29,6 +30,9 @@ class ChartPainter extends CustomPainter {
 
   /// 위에서부터 센 줄 번호 (0 = 맨 윗줄). null이면 띠를 그리지 않는다
   final int? rowIndex;
+
+  /// 화면 확대 배율. 띠의 선 굵기가 확대해도 그대로 보이게 나눠 준다
+  final double zoom;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -64,7 +68,7 @@ class ChartPainter extends CustomPainter {
       canvas.drawRect(Rect.fromLTRB(0, top, size.width, bot), Paint()..color = Palette.highlight.withValues(alpha: 0.35));
       final line = Paint()
         ..color = Palette.highlightLine
-        ..strokeWidth = 2;
+        ..strokeWidth = 2 / zoom;
       canvas.drawLine(Offset(0, top), Offset(size.width, top), line);
       canvas.drawLine(Offset(0, bot), Offset(size.width, bot), line);
     }
@@ -73,5 +77,5 @@ class ChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(ChartPainter old) =>
-      old.crop != crop || old.view != view || old.showLines != showLines || old.rowIndex != rowIndex || old.ys != ys;
+      old.crop != crop || old.view != view || old.showLines != showLines || old.rowIndex != rowIndex || old.ys != ys || old.zoom != zoom;
 }
