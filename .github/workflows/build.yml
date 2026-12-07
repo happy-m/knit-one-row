@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -37,6 +37,15 @@ jobs:
           flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter build web --release --base-href /knit-one-row/
+      # 만든 웹 버전을 web-build 가지에도 올려 둔다 (자동 점검용)
+      - name: 웹 빌드를 web-build 가지에 올리기
+        run: |
+          cd build/web
+          git init -q -b web-build
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm "web build ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" web-build
+          rm -rf .git
       - run: flutter build apk --release
       - run: cp build/app/outputs/flutter-apk/app-release.apk build/web/knit-one-row.apk
       - uses: actions/upload-pages-artifact@v3
