@@ -109,8 +109,7 @@ class _AreaScreenState extends State<AreaScreen> {
     final start = await showDialog<int>(context: context, builder: (_) => _ConfirmDialog(found: found!));
     if (start == null || !mounted) return;
     part
-      ..xs = found.xs
-      ..ys = found.ys
+      ..blocks = found.blocks
       ..rowStart = start
       ..colStart = found.numbers.colStart
       ..rtl = found.numbers.rtl
@@ -136,14 +135,8 @@ class _AreaScreenState extends State<AreaScreen> {
             const Steps(now: 1),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: '차트 영역을 자동으로 잡아 둡니다. 원하는 차트만 쓰려면 모서리를 끌어 고치세요. '),
-                    TextSpan(text: '대충', style: TextStyle(fontWeight: FontWeight.w800)),
-                    TextSpan(text: ' 감싸면 격자 선을 찾아 칸을 자동으로 맞춥니다.'),
-                  ],
-                ),
+              child: Text(
+                '뜰 차트를 감싸 주세요. 자동으로 잡아 둔 영역이 맞으면 그대로 다음을 누르면 됩니다. 위아래로 나뉜 차트는 함께 감싸면 한 파트로 이어집니다.',
                 style: TextStyle(fontSize: 14, height: 1.45, color: Palette.ink),
               ),
             ),
@@ -213,7 +206,7 @@ class _AreaScreenState extends State<AreaScreen> {
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
-                '쓰려는 차트를 손가락으로 끌어 새로 감싸거나, 모서리의 점을 끌어 크기를 고칩니다.',
+                '손가락으로 끌어 새로 감싸거나 모서리의 점을 끌어 고칩니다. 정확히 맞추지 않아도 격자 선을 찾아 칸을 맞춥니다.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Palette.muted, fontSize: 12.5),
               ),
@@ -390,8 +383,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                                     painter: ChartPainter(
                                       crop: f.crop,
                                       view: view,
-                                      xs: f.xs,
-                                      ys: f.ys,
+                                      blocks: f.blocks,
                                       showLines: _lines,
                                       zoom: _view.value.getMaxScaleOnAxis(),
                                     ),
@@ -443,6 +435,8 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                     const TextSpan(text: '단 × '),
                     TextSpan(text: '${f.cols}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                     const TextSpan(text: '코'),
+                    if (f.blocks.length > 1)
+                      TextSpan(text: '  · 차트 ${f.blocks.length}개를 이어서', style: const TextStyle(fontSize: 12.5, color: Palette.muted)),
                     TextSpan(
                       text: '  · 코 번호 $side부터 ${n.colStart}~${n.colStart + f.cols - 1}번',
                       style: const TextStyle(fontSize: 12.5, color: Palette.muted),

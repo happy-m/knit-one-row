@@ -17,21 +17,28 @@ class Crop {
 }
 
 class Detected {
-  Detected({required this.crop, required this.xs, required this.ys, required this.numbers});
+  Detected({required this.crop, required this.blocks, required this.numbers});
 
   /// 격자를 찾을 때 그린 그림 (미리보기에 그대로 쓴다)
   final Crop crop;
 
-  /// 선 위치 (쪽 기준 0~1)
-  final List<double> xs;
-  final List<double> ys;
+  /// 찾은 격자 덩어리들, 위에서 아래로 (선 위치는 쪽 기준 0~1)
+  final List<GridBlock> blocks;
   final GridNumbers numbers;
 
-  int get rows => ys.length - 1;
-  int get cols => xs.length - 1;
+  int get rows => blocks.fold(0, (a, b) => a + b.rows);
+  int get cols => blocks.fold(0, (a, b) => b.cols > a ? b.cols : a);
 
-  /// 격자를 감싸는 범위 (쪽 기준 0~1)
-  ui.Rect get bounds => ui.Rect.fromLTRB(xs.first, ys.first, xs.last, ys.last);
+  /// 격자를 모두 감싸는 범위 (쪽 기준 0~1)
+  ui.Rect get bounds => boundsOf(blocks);
+}
+
+ui.Rect boundsOf(List<GridBlock> blocks) {
+  var r = ui.Rect.fromLTRB(blocks.first.xs.first, blocks.first.ys.first, blocks.first.xs.last, blocks.first.ys.last);
+  for (final b in blocks) {
+    r = r.expandToInclude(ui.Rect.fromLTRB(b.xs.first, b.ys.first, b.xs.last, b.ys.last));
+  }
+  return r;
 }
 
 /// 쪽의 글자에서 숫자만 모은다. 위치는 쪽 기준 0~1 (왼쪽 위가 0,0)
@@ -155,15 +162,28 @@ Future<Detected?> detectGrid(PdfPage page, ui.Rect user) async {
     );
     if (g == null || g.rows < 2 || g.cols < 2) return null;
     // 선 위치를 쪽 기준 좌표로 바꿔 글자 위치와 맞춘다
-    final xs = g.xs.map((v) => (raw.x + v) / raw.fullW).toList();
-    final ys = g.ys.map((v) => (raw.y + v) / raw.fullH).toList();
-    final numbers = numberGrid(xs, ys, await readNumberLabels(page));
+    final blocks = [
+      for (final b in g.blocks)
+        GridBlock(
+          b.xs.map((v) => (raw.x + v) / raw.fullW).toList(),
+          b.ys.map((v) => (raw.y + v) / raw.fullH).toList(),
+        ),
+    ];
+    final numbers = numberGrid(blocks, await readNumberLabels(page));
     // 번호가 1보다 작게 나오는 맨 아래 줄들(번호 없는 코잡기 줄 등)은 빼고 1단부터 센다
-    while (numbers.rowStart < 1 && ys.length > 3) {
-      ys.removeLast();
+    while (numbers.rowStart < 1 && blocks.isNotEmpty) {
+      final last = blocks.last;
+      if (last.rows > 2) {
+        last.ys.removeLast();
+      } else if (blocks.length > 1) {
+        blocks.removeLast();
+        numbers.rowStart += last.rows - 1;
+      } else {
+        break;
+      }
       numbers.rowStart++;
     }
-    return Detected(crop: Crop(await img.createImage(), raw.rect), xs: xs, ys: ys, numbers: numbers);
+    return Detected(crop: Crop(await img.createImage(), raw.rect), blocks: blocks, numbers: numbers);
   } finally {
     img.dispose();
   }

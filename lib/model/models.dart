@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'package:pdfrx/pdfrx.dart';
 
+import 'gridfind.dart';
+
 enum PartKind { chart, circ, text }
 
 class Part {
@@ -21,9 +23,8 @@ class Part {
   /// 사용자가 잡은 차트 영역 (쪽 기준 0~1)
   Rect? area;
 
-  /// 격자 선 위치 (쪽 기준 0~1). 세로 선 xs, 가로 선 ys(위에서 아래로)
-  List<double>? xs;
-  List<double>? ys;
+  /// 격자 덩어리들, 위에서 아래로 (선 위치는 쪽 기준 0~1). 위아래로 떨어진 차트를 한 파트로 묶으면 여러 개
+  List<GridBlock>? blocks;
 
   /// 맨 아래 단 번호, 코 번호가 시작하는 값과 방향
   int rowStart = 1;
@@ -39,10 +40,10 @@ class Part {
   bool done = false;
   bool touched = false;
 
-  bool get hasGrid => xs != null && ys != null && xs!.length > 2 && ys!.length > 2;
+  bool get hasGrid => blocks != null && blocks!.isNotEmpty;
   bool get ready => hasGrid && round != null;
-  int get rows => hasGrid ? ys!.length - 1 : 0;
-  int get cols => hasGrid ? xs!.length - 1 : 0;
+  int get rows => hasGrid ? blocks!.fold(0, (a, b) => a + b.rows) : 0;
+  int get cols => hasGrid ? blocks!.fold(0, (a, b) => b.cols > a ? b.cols : a) : 0;
   int get firstRow => rowStart;
   int get lastRow => rowStart + rows - 1;
 
@@ -55,6 +56,17 @@ class Part {
 
   /// 단 번호 → 위에서부터 센 줄 번호
   int rowIndexOf(int r) => rows - 1 - (r - rowStart);
+
+  /// 위에서부터 센 줄 번호 → 그 줄의 위·아래 위치 (쪽 기준 0~1)
+  (double, double) bandOf(int index) {
+    var i = index.clamp(0, rows - 1);
+    for (final b in blocks!) {
+      if (i < b.rows) return (b.ys[i], b.ys[i + 1]);
+      i -= b.rows;
+    }
+    final last = blocks!.last;
+    return (last.ys[last.rows - 1], last.ys[last.rows]);
+  }
 }
 
 class Project {

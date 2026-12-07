@@ -46,17 +46,17 @@ class _KnitScreenState extends State<KnitScreen> {
     }
     final left = (vp.width - w) / 2;
     final top = (vp.height - h) / 2;
-    final r = p.rowIndexOf(p.row).clamp(0, p.rows - 1);
-    final ys = p.ys!;
-    final rowH = (ys[r + 1] - ys[r]) / crop.rect.height * h;
-    final yc = top + ((ys[r] + ys[r + 1]) / 2 - crop.rect.top) / crop.rect.height * h;
+    final band = p.bandOf(p.rowIndexOf(p.row));
+    final rowH = (band.$2 - band.$1) / crop.rect.height * h;
+    final yc = top + ((band.$1 + band.$2) / 2 - crop.rect.top) / crop.rect.height * h;
     final m = _view.value;
     var s = m.getMaxScaleOnAxis();
     var tx = m.storage[12];
     if (first) {
       s = (_rowPx / rowH).clamp(1.0, 14.0);
       // 격자의 가운데가 창 가운데에 오게 (좁아지는 차트는 가운데부터 칸이 있다)
-      final gx = left + ((p.xs!.first + p.xs!.last) / 2 - crop.rect.left) / crop.rect.width * w;
+      final gb = boundsOf(p.blocks!);
+      final gx = left + (gb.center.dx - crop.rect.left) / crop.rect.width * w;
       tx = vp.width / 2 - gx * s;
     }
     final ty = (vp.height / 2 - yc * s).clamp(vp.height - vp.height * s, 0.0);
@@ -68,7 +68,7 @@ class _KnitScreenState extends State<KnitScreen> {
 
   /// 화면에 보여줄 범위: 사용자가 잡은 영역 (번호 칸까지 보이게)
   Rect get _show {
-    final b = Rect.fromLTRB(_p.xs!.first, _p.ys!.first, _p.xs!.last, _p.ys!.last);
+    final b = boundsOf(_p.blocks!);
     final a = _p.area ?? b;
     final r = a.expandToInclude(b.inflate(0.004));
     return Rect.fromLTRB(r.left.clamp(0.0, 1.0), r.top.clamp(0.0, 1.0), r.right.clamp(0.0, 1.0), r.bottom.clamp(0.0, 1.0));
@@ -195,9 +195,8 @@ class _KnitScreenState extends State<KnitScreen> {
                                     painter: ChartPainter(
                                       crop: crop,
                                       view: crop.rect,
-                                      xs: p.xs!,
-                                      ys: p.ys!,
-                                      rowIndex: p.done ? null : p.rowIndexOf(p.row),
+                                      blocks: p.blocks!,
+                                      band: p.done ? null : p.bandOf(p.rowIndexOf(p.row)),
                                       zoom: _view.value.getMaxScaleOnAxis(),
                                     ),
                                   ),

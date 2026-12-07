@@ -4,16 +4,16 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../model/detect.dart';
+import '../model/gridfind.dart';
 import '../theme.dart';
 
 class ChartPainter extends CustomPainter {
   ChartPainter({
     required this.crop,
     required this.view,
-    required this.xs,
-    required this.ys,
+    required this.blocks,
     this.showLines = false,
-    this.rowIndex,
+    this.band,
     this.zoom = 1,
   });
 
@@ -23,13 +23,12 @@ class ChartPainter extends CustomPainter {
   /// 화면에 보여줄 범위 (쪽 기준 0~1). 캔버스 전체에 맞춰 그린다
   final ui.Rect view;
 
-  /// 격자 선 (쪽 기준 0~1)
-  final List<double> xs;
-  final List<double> ys;
+  /// 격자 덩어리들 (선 위치는 쪽 기준 0~1)
+  final List<GridBlock> blocks;
   final bool showLines;
 
-  /// 위에서부터 센 줄 번호 (0 = 맨 윗줄). null이면 띠를 그리지 않는다
-  final int? rowIndex;
+  /// 지금 단의 위·아래 위치 (쪽 기준 0~1). null이면 띠를 그리지 않는다
+  final (double, double)? band;
 
   /// 화면 확대 배율. 띠의 선 굵기가 확대해도 그대로 보이게 나눠 준다
   final double zoom;
@@ -54,17 +53,19 @@ class ChartPainter extends CustomPainter {
       final p = Paint()
         ..color = Palette.mark.withValues(alpha: 0.8)
         ..strokeWidth = 1.2 / zoom;
-      for (final v in xs) {
-        canvas.drawLine(Offset(x(v), y(ys.first)), Offset(x(v), y(ys.last)), p);
-      }
-      for (final v in ys) {
-        canvas.drawLine(Offset(x(xs.first), y(v)), Offset(x(xs.last), y(v)), p);
+      for (final b in blocks) {
+        for (final v in b.xs) {
+          canvas.drawLine(Offset(x(v), y(b.ys.first)), Offset(x(v), y(b.ys.last)), p);
+        }
+        for (final v in b.ys) {
+          canvas.drawLine(Offset(x(b.xs.first), y(v)), Offset(x(b.xs.last), y(v)), p);
+        }
       }
     }
-    final r = rowIndex;
-    if (r != null && r >= 0 && r + 1 < ys.length) {
-      final top = y(ys[r]);
-      final bot = y(ys[r + 1]);
+    final r = band;
+    if (r != null) {
+      final top = y(r.$1);
+      final bot = y(r.$2);
       canvas.drawRect(Rect.fromLTRB(0, top, size.width, bot), Paint()..color = Palette.highlight.withValues(alpha: 0.35));
       final line = Paint()
         ..color = Palette.highlightLine
@@ -77,5 +78,5 @@ class ChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(ChartPainter old) =>
-      old.crop != crop || old.view != view || old.showLines != showLines || old.rowIndex != rowIndex || old.ys != ys || old.zoom != zoom;
+      old.crop != crop || old.view != view || old.showLines != showLines || old.band != band || old.blocks != blocks || old.zoom != zoom;
 }
