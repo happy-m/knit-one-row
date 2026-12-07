@@ -54,6 +54,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
   void _next() {
     final part = Part(id: Store.uid(), name: _name.text.trim(), kind: _kind, page: _page!);
     widget.project.parts.add(part);
+    Store.touch();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => AreaScreen(project: widget.project, part: part)),
     );

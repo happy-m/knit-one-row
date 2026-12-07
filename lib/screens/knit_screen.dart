@@ -24,6 +24,46 @@ class _KnitScreenState extends State<KnitScreen> {
   String? _error;
   final _view = TransformationController();
 
+  /// 차트가 보이는 창의 크기 (지금 단을 따라갈 때 쓴다)
+  Size _viewport = Size.zero;
+  bool _placed = false;
+
+  /// 한 단이 화면에서 이 정도 높이(px)로 보이게 처음 확대한다
+  static const double _rowPx = 26;
+
+  /// 지금 단이 창 가운데에 오게 옮긴다. first면 확대 정도와 좌우 위치도 정한다 (겉면은 오른쪽 끝부터 읽는다)
+  void _follow({bool first = false}) {
+    final crop = _crop;
+    final vp = _viewport;
+    if (crop == null || vp.isEmpty) return;
+    final p = _p;
+    // 확대하지 않았을 때 차트는 창 너비에 맞춰 가운데에 놓인다
+    var w = vp.width;
+    var h = w * crop.image.height / crop.image.width;
+    if (h > vp.height) {
+      h = vp.height;
+      w = h * crop.image.width / crop.image.height;
+    }
+    final left = (vp.width - w) / 2;
+    final top = (vp.height - h) / 2;
+    final r = p.rowIndexOf(p.row).clamp(0, p.rows - 1);
+    final ys = p.ys!;
+    final rowH = (ys[r + 1] - ys[r]) / crop.rect.height * h;
+    final yc = top + ((ys[r] + ys[r + 1]) / 2 - crop.rect.top) / crop.rect.height * h;
+    final m = _view.value;
+    var s = m.getMaxScaleOnAxis();
+    var tx = m.storage[12];
+    if (first) {
+      s = (_rowPx / rowH).clamp(1.0, 14.0);
+      // 격자의 오른쪽 끝(겉면) 또는 왼쪽 끝(안면)이 보이게
+      final gx = left + ((p.isRightSide(p.row) ? p.xs!.last : p.xs!.first) - crop.rect.left) / crop.rect.width * w;
+      tx = p.isRightSide(p.row) ? vp.width - 24 - gx * s : 24 - gx * s;
+    }
+    final ty = (vp.height / 2 - yc * s).clamp(vp.height - vp.height * s, 0.0);
+    tx = tx.clamp(vp.width - vp.width * s, 0.0);
+    _view.value = Matrix4.diagonal3Values(s, s, 1)..setTranslationRaw(tx, ty, 0);
+  }
+
   Part get _p => widget.part;
 
   /// 화면에 보여줄 범위: 사용자가 잡은 영역 (번호 칸까지 보이게)
@@ -69,6 +109,7 @@ class _KnitScreenState extends State<KnitScreen> {
       }
       _p.touched = true;
     });
+    _follow();
     Store.touch();
   }
 
@@ -84,6 +125,7 @@ class _KnitScreenState extends State<KnitScreen> {
         _p.row--;
       }
     });
+    _follow();
     Store.touch();
   }
 
@@ -131,7 +173,16 @@ class _KnitScreenState extends State<KnitScreen> {
                     ? Center(child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)))
                     : crop == null
                         ? const Center(child: CircularProgressIndicator())
-                        : InteractiveViewer(
+                        : LayoutBuilder(
+                            builder: (context, box) {
+                              _viewport = box.biggest;
+                              if (!_placed) {
+                                _placed = true;
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  if (mounted) _follow(first: true);
+                                });
+                              }
+                              return InteractiveViewer(
                             transformationController: _view,
                             minScale: 1,
                             maxScale: 14,
@@ -149,6 +200,8 @@ class _KnitScreenState extends State<KnitScreen> {
                                 ),
                               ),
                             ),
+                          );
+                            },
                           ),
               ),
             ),

@@ -19,9 +19,24 @@ class ProjectScreen extends StatefulWidget {
 }
 
 class _ProjectScreenState extends State<ProjectScreen> {
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    Store.changed.addListener(_onChanged);
+  }
+
+  @override
+  void dispose() {
+    Store.changed.removeListener(_onChanged);
+    super.dispose();
+  }
+
   Future<void> _go(Widget screen) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-    if (mounted) setState(() {});
     Store.touch();
   }
 
