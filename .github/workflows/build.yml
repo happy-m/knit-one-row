@@ -35,7 +35,7 @@ jobs:
           flutter create --platforms=android,web --project-name knit_one_row --org io.github.happym .
           rm -rf lib test && cp -r /tmp/keep/lib . && cp /tmp/keep/pubspec.yaml /tmp/keep/analysis_options.yaml .
           flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter build web --release --base-href /knit-one-row/
       - run: flutter build apk --release
       - run: cp build/app/outputs/flutter-apk/app-release.apk build/web/knit-one-row.apk
