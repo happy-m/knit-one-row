@@ -1,0 +1,53 @@
+# main에 올릴 때마다 웹 버전과 안드로이드 설치 파일(APK)을 만든다.
+# 웹: https://happy-m.github.io/knit-one-row/   APK: https://happy-m.github.io/knit-one-row/knit-one-row.apk
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # android/, web/ 폴더는 저장소에 두지 않고 매번 만든다 (우리 코드는 lib/와 pubspec.yaml뿐)
+      - name: 플랫폼 폴더 만들기
+        run: |
+          mkdir -p /tmp/keep && cp -r lib pubspec.yaml analysis_options.yaml /tmp/keep/
+          flutter create --platforms=android,web --project-name knit_one_row --org io.github.happym .
+          rm -rf lib test && cp -r /tmp/keep/lib . && cp /tmp/keep/pubspec.yaml /tmp/keep/analysis_options.yaml .
+          flutter pub get
+      - run: flutter analyze
+      - run: flutter build web --release --base-href /knit-one-row/
+      - run: flutter build apk --release
+      - run: cp build/app/outputs/flutter-apk/app-release.apk build/web/knit-one-row.apk
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
