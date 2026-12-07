@@ -31,9 +31,9 @@ jobs:
       # android/, web/ 폴더는 저장소에 두지 않고 매번 만든다 (우리 코드는 lib/와 pubspec.yaml뿐)
       - name: 플랫폼 폴더 만들기
         run: |
-          mkdir -p /tmp/keep && cp -r lib pubspec.yaml analysis_options.yaml /tmp/keep/
+          mkdir -p /tmp/keep && cp -r lib assets pubspec.yaml analysis_options.yaml /tmp/keep/
           flutter create --platforms=android,web --project-name knit_one_row --org io.github.happym .
-          rm -rf lib test && cp -r /tmp/keep/lib . && cp /tmp/keep/pubspec.yaml /tmp/keep/analysis_options.yaml .
+          rm -rf lib test && cp -r /tmp/keep/lib /tmp/keep/assets . && cp /tmp/keep/pubspec.yaml /tmp/keep/analysis_options.yaml .
           flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter build web --release --no-web-resources-cdn --base-href /knit-one-row/

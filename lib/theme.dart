@@ -16,6 +16,7 @@ class Palette {
 ThemeData appTheme() {
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'Pretendard',
     scaffoldBackgroundColor: Palette.ground,
     colorScheme: ColorScheme.fromSeed(seedColor: Palette.mocha, surface: Palette.ground, primary: Palette.mocha),
     appBarTheme: const AppBarTheme(backgroundColor: Palette.ground, foregroundColor: Palette.ink, elevation: 0),

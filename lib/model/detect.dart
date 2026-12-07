@@ -7,18 +7,31 @@ import 'package:pdfrx/pdfrx.dart';
 
 import 'gridfind.dart';
 
-class Detected {
-  Detected({required this.image, required this.grid, required this.numbers});
-
-  /// 격자를 찾을 때 그린 그림 (미리보기와 뜨기 화면에서 그대로 쓴다)
+/// 쪽의 일부를 그린 그림과, 그 그림이 쪽의 어디인지
+class Crop {
+  Crop(this.image, this.rect);
   final ui.Image image;
 
-  /// 선 위치는 image의 px
-  final GridResult grid;
+  /// 쪽 기준 0~1
+  final ui.Rect rect;
+}
+
+class Detected {
+  Detected({required this.crop, required this.xs, required this.ys, required this.numbers});
+
+  /// 격자를 찾을 때 그린 그림 (미리보기에 그대로 쓴다)
+  final Crop crop;
+
+  /// 선 위치 (쪽 기준 0~1)
+  final List<double> xs;
+  final List<double> ys;
   final GridNumbers numbers;
 
-  int get rows => grid.rows;
-  int get cols => grid.cols;
+  int get rows => ys.length - 1;
+  int get cols => xs.length - 1;
+
+  /// 격자를 감싸는 범위 (쪽 기준 0~1)
+  ui.Rect get bounds => ui.Rect.fromLTRB(xs.first, ys.first, xs.last, ys.last);
 }
 
 /// 쪽의 글자에서 숫자만 모은다. 위치는 쪽 기준 0~1 (왼쪽 위가 0,0)
@@ -28,11 +41,12 @@ Future<List<NumberLabel>> readNumberLabels(PdfPage page) async {
     final text = await page.loadStructuredText();
     final s = text.fullText;
     final rects = text.charRects;
+    final glued = RegExp(r'[0-9A-Za-z가-힣]');
     for (final m in RegExp(r'\d{1,3}').allMatches(s)) {
       // 다른 글자에 붙은 숫자("K2tog", "1rp")는 번호가 아니다
       final before = m.start > 0 ? s[m.start - 1] : ' ';
       final after = m.end < s.length ? s[m.end] : ' ';
-      if (RegExp(r'[0-9A-Za-z가-힣.,]').hasMatch(before) || RegExp(r'[0-9A-Za-z가-힣]').hasMatch(after)) continue;
+      if (glued.hasMatch(before) || before == '.' || before == ',' || glued.hasMatch(after)) continue;
       if (m.end > rects.length) continue;
       var l = double.infinity, r = -double.infinity, t = -double.infinity, b = double.infinity;
       for (var i = m.start; i < m.end; i++) {
@@ -52,6 +66,60 @@ Future<List<NumberLabel>> readNumberLabels(PdfPage page) async {
   return out;
 }
 
+class _Raw {
+  _Raw(this.img, this.rect, this.fullW, this.fullH, this.x, this.y);
+  final PdfImage img;
+  final ui.Rect rect;
+  final double fullW, fullH;
+  final int x, y;
+}
+
+/// 쪽의 일부(norm: 0~1)를 긴 쪽이 longSide px쯤 되게 그린다
+Future<_Raw?> _renderRaw(PdfPage page, ui.Rect norm, double longSide) async {
+  final k = math.min(6.0, longSide / math.max(norm.width * page.width, norm.height * page.height));
+  final fullW = page.width * k;
+  final fullH = page.height * k;
+  final x = (norm.left * fullW).floor();
+  final y = (norm.top * fullH).floor();
+  final w = math.max(1, math.min((norm.width * fullW).ceil(), fullW.floor() - x));
+  final h = math.max(1, math.min((norm.height * fullH).ceil(), fullH.floor() - y));
+  final img = await page.render(
+    x: x,
+    y: y,
+    width: w,
+    height: h,
+    fullWidth: fullW,
+    fullHeight: fullH,
+    backgroundColor: 0xffffffff,
+  );
+  if (img == null) return null;
+  final rect = ui.Rect.fromLTWH(x / fullW, y / fullH, img.width / fullW, img.height / fullH);
+  return _Raw(img, rect, fullW, fullH, x, y);
+}
+
+/// 쪽의 일부를 화면에 보여줄 그림으로
+Future<Crop?> renderCrop(PdfPage page, ui.Rect norm, {double longSide = 2400}) async {
+  final clamped = ui.Rect.fromLTRB(
+    norm.left.clamp(0.0, 1.0),
+    norm.top.clamp(0.0, 1.0),
+    norm.right.clamp(0.0, 1.0),
+    norm.bottom.clamp(0.0, 1.0),
+  );
+  final raw = await _renderRaw(page, clamped, longSide);
+  if (raw == null) return null;
+  try {
+    return Crop(await raw.img.createImage(), raw.rect);
+  } finally {
+    raw.img.dispose();
+  }
+}
+
+/// 쪽 전체를 화면에 보여줄 그림으로
+Future<ui.Image?> renderPage(PdfPage page, {double longSide = 1600}) async {
+  final c = await renderCrop(page, const ui.Rect.fromLTWH(0, 0, 1, 1), longSide: longSide);
+  return c?.image;
+}
+
 /// user: 사용자가 잡은 영역 (쪽 기준 0~1). 격자를 못 찾으면 null
 Future<Detected?> detectGrid(PdfPage page, ui.Rect user) async {
   // 대충 잡은 영역이 격자를 조금 잘라도 되도록 사방으로 넉넉히 넓혀서 그린다
@@ -63,23 +131,9 @@ Future<Detected?> detectGrid(PdfPage page, ui.Rect user) async {
     math.min(1.0, user.right + mx),
     math.min(1.0, user.bottom + my),
   );
-  final k = math.min(6.0, 2400 / math.max(area.width * page.width, area.height * page.height));
-  final fullW = page.width * k;
-  final fullH = page.height * k;
-  final x = (area.left * fullW).floor();
-  final y = (area.top * fullH).floor();
-  final w = math.max(1, math.min((area.width * fullW).ceil(), fullW.floor() - x));
-  final h = math.max(1, math.min((area.height * fullH).ceil(), fullH.floor() - y));
-  final img = await page.render(
-    x: x,
-    y: y,
-    width: w,
-    height: h,
-    fullWidth: fullW,
-    fullHeight: fullH,
-    backgroundColor: 0xffffffff,
-  );
-  if (img == null) return null;
+  final raw = await _renderRaw(page, area, 2400);
+  if (raw == null) return null;
+  final img = raw.img;
   try {
     final iw = img.width;
     final ih = img.height;
@@ -92,43 +146,24 @@ Future<Detected?> detectGrid(PdfPage page, ui.Rect user) async {
       gray,
       iw,
       ih,
-      Focus(user.left * fullW - x, user.top * fullH - y, user.right * fullW - x, user.bottom * fullH - y),
+      Focus(
+        user.left * raw.fullW - raw.x,
+        user.top * raw.fullH - raw.y,
+        user.right * raw.fullW - raw.x,
+        user.bottom * raw.fullH - raw.y,
+      ),
     );
     if (g == null || g.rows < 2 || g.cols < 2) return null;
-    // 번호: 선 위치를 쪽 기준 좌표로 바꿔 글자 위치와 맞춘다
-    final xs = g.xs.map((v) => (x + v) / fullW).toList();
-    final ys = g.ys.map((v) => (y + v) / fullH).toList();
+    // 선 위치를 쪽 기준 좌표로 바꿔 글자 위치와 맞춘다
+    final xs = g.xs.map((v) => (raw.x + v) / raw.fullW).toList();
+    final ys = g.ys.map((v) => (raw.y + v) / raw.fullH).toList();
     final numbers = numberGrid(xs, ys, await readNumberLabels(page));
     // 번호가 1보다 작게 나오는 맨 아래 줄들(번호 없는 코잡기 줄 등)은 빼고 1단부터 센다
-    final gy = List<double>.of(g.ys);
-    while (numbers.rowStart < 1 && gy.length > 3) {
-      gy.removeLast();
+    while (numbers.rowStart < 1 && ys.length > 3) {
+      ys.removeLast();
       numbers.rowStart++;
     }
-    final image = await img.createImage();
-    return Detected(image: image, grid: GridResult(g.xs, gy, g.px, g.py), numbers: numbers);
-  } finally {
-    img.dispose();
-  }
-}
-
-/// 쪽 전체를 화면에 보여줄 그림으로
-Future<ui.Image?> renderPage(PdfPage page, {double longSide = 1600}) async {
-  final k = longSide / math.max(page.width, page.height);
-  final w = (page.width * k).round();
-  final h = (page.height * k).round();
-  final img = await page.render(
-    x: 0,
-    y: 0,
-    width: w,
-    height: h,
-    fullWidth: w.toDouble(),
-    fullHeight: h.toDouble(),
-    backgroundColor: 0xffffffff,
-  );
-  if (img == null) return null;
-  try {
-    return await img.createImage();
+    return Detected(crop: Crop(await img.createImage(), raw.rect), xs: xs, ys: ys, numbers: numbers);
   } finally {
     img.dispose();
   }

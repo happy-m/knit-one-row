@@ -1,93 +1,58 @@
 // 뜨기 화면: 차트 위에 지금 단을 띠로 표시하고 다음 단·이전 단으로 옮긴다
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../model/detect.dart';
+import '../model/models.dart';
 import '../theme.dart';
-
-/// 찾은 격자 범위(여백 14px 포함)의 그림을 그리고, 선이나 지금 단 띠를 겹친다
-class GridPainter extends CustomPainter {
-  GridPainter(this.found, {this.showLines = false, this.rowIndex});
-
-  final Detected found;
-  final bool showLines;
-
-  /// 위에서부터 센 줄 번호 (0 = 맨 윗줄). null이면 띠를 그리지 않는다
-  final int? rowIndex;
-
-  static const double margin = 14;
-
-  /// 그림에서 잘라 보여줄 범위 (px)
-  static Rect source(Detected f) {
-    final g = f.grid;
-    return Rect.fromLTRB(
-      (g.xs.first - margin).clamp(0.0, f.image.width.toDouble()),
-      (g.ys.first - margin).clamp(0.0, f.image.height.toDouble()),
-      (g.xs.last + margin).clamp(0.0, f.image.width.toDouble()),
-      (g.ys.last + margin).clamp(0.0, f.image.height.toDouble()),
-    );
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final src = source(found);
-    final dst = Offset.zero & size;
-    canvas.drawRect(dst, Paint()..color = Colors.white);
-    canvas.drawImageRect(found.image, src, dst, Paint()..filterQuality = FilterQuality.medium);
-    final sx = size.width / src.width;
-    final sy = size.height / src.height;
-    double x(double v) => (v - src.left) * sx;
-    double y(double v) => (v - src.top) * sy;
-    final g = found.grid;
-    if (showLines) {
-      final p = Paint()
-        ..color = Palette.mark.withValues(alpha: 0.75)
-        ..strokeWidth = 1;
-      for (final v in g.xs) {
-        canvas.drawLine(Offset(x(v), y(g.ys.first)), Offset(x(v), y(g.ys.last)), p);
-      }
-      for (final v in g.ys) {
-        canvas.drawLine(Offset(x(g.xs.first), y(v)), Offset(x(g.xs.last), y(v)), p);
-      }
-    }
-    final r = rowIndex;
-    if (r != null && r >= 0 && r < g.rows) {
-      final top = y(g.ys[r]);
-      final bot = y(g.ys[r + 1]);
-      canvas.drawRect(Rect.fromLTRB(0, top, size.width, bot), Paint()..color = Palette.highlight.withValues(alpha: 0.35));
-      final line = Paint()
-        ..color = Palette.highlightLine
-        ..strokeWidth = 2;
-      canvas.drawLine(Offset(0, top), Offset(size.width, top), line);
-      canvas.drawLine(Offset(0, bot), Offset(size.width, bot), line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(GridPainter old) => old.found != found || old.showLines != showLines || old.rowIndex != rowIndex;
-}
+import '../widgets/chart_painter.dart';
+import '../widgets/common.dart';
 
 class KnitScreen extends StatefulWidget {
-  const KnitScreen({super.key, required this.found, required this.rowStart, required this.title});
+  const KnitScreen({super.key, required this.project, required this.part});
 
-  final Detected found;
-
-  /// 맨 아래 단 번호
-  final int rowStart;
-  final String title;
+  final Project project;
+  final Part part;
 
   @override
   State<KnitScreen> createState() => _KnitScreenState();
 }
 
 class _KnitScreenState extends State<KnitScreen> {
-  late int _row = widget.rowStart;
-  bool _done = false;
+  Crop? _crop;
+  String? _error;
   final _view = TransformationController();
 
-  int get _last => widget.rowStart + widget.found.rows - 1;
+  Part get _p => widget.part;
 
-  /// 단 번호 → 위에서부터 센 줄 번호
-  int get _rowIndex => widget.found.rows - 1 - (_row - widget.rowStart);
+  /// 화면에 보여줄 범위: 사용자가 잡은 영역 (번호 칸까지 보이게)
+  Rect get _show {
+    final b = Rect.fromLTRB(_p.xs!.first, _p.ys!.first, _p.xs!.last, _p.ys!.last);
+    final a = _p.area ?? b;
+    final r = a.expandToInclude(b.inflate(0.004));
+    return Rect.fromLTRB(r.left.clamp(0.0, 1.0), r.top.clamp(0.0, 1.0), r.right.clamp(0.0, 1.0), r.bottom.clamp(0.0, 1.0));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.project.lastPartId = _p.id;
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final c = await renderCrop(widget.project.doc.pages[_p.page - 1], _show, longSide: 2600).timeout(const Duration(seconds: 40));
+      if (!mounted) return;
+      setState(() {
+        _crop = c;
+        _error = c == null ? '차트를 그리지 못했습니다.' : null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = '차트를 그리지 못했습니다.\n$e');
+    }
+  }
 
   @override
   void dispose() {
@@ -97,31 +62,58 @@ class _KnitScreenState extends State<KnitScreen> {
 
   void _next() {
     setState(() {
-      if (_row >= _last) {
-        _done = true;
+      if (_p.row >= _p.lastRow) {
+        _p.done = true;
       } else {
-        _row++;
+        _p.row++;
       }
+      _p.touched = true;
     });
+    Store.touch();
   }
 
   void _prev() {
+    if (!_p.done && _p.row <= _p.firstRow) {
+      toast(context, '첫 단입니다');
+      return;
+    }
     setState(() {
-      if (_done) {
-        _done = false;
-      } else if (_row > widget.rowStart) {
-        _row--;
+      if (_p.done) {
+        _p.done = false;
+      } else {
+        _p.row--;
       }
     });
+    Store.touch();
   }
 
   @override
   Widget build(BuildContext context) {
-    final f = widget.found;
-    final src = GridPainter.source(f);
+    final p = _p;
+    final crop = _crop;
+    final rs = p.isRightSide(p.row);
+    final round = p.round ?? false;
+    final proj = widget.project;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      appBar: appHeader(
+        context,
+        p.name,
+        sub: '${proj.size.isNotEmpty ? '사이즈 ${proj.size} · ' : ''}${proj.name}',
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: Palette.line)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(p.done ? Icons.check : (rs ? Icons.arrow_back : Icons.arrow_forward), size: 16, color: Palette.ink),
+                const SizedBox(width: 4),
+                Text(p.done ? '완료' : (round ? '원통' : (rs ? '겉면' : '안면')), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.ink)),
+              ],
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -135,17 +127,29 @@ class _KnitScreenState extends State<KnitScreen> {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: InteractiveViewer(
-                  transformationController: _view,
-                  minScale: 1,
-                  maxScale: 12,
-                  child: Center(
-                    child: AspectRatio(
-                      aspectRatio: src.width / src.height,
-                      child: CustomPaint(painter: GridPainter(f, rowIndex: _done ? null : _rowIndex)),
-                    ),
-                  ),
-                ),
+                child: _error != null
+                    ? Center(child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)))
+                    : crop == null
+                        ? const Center(child: CircularProgressIndicator())
+                        : InteractiveViewer(
+                            transformationController: _view,
+                            minScale: 1,
+                            maxScale: 14,
+                            child: Center(
+                              child: AspectRatio(
+                                aspectRatio: crop.image.width / crop.image.height,
+                                child: CustomPaint(
+                                  painter: ChartPainter(
+                                    crop: crop,
+                                    view: crop.rect,
+                                    xs: p.xs!,
+                                    ys: p.ys!,
+                                    rowIndex: p.done ? null : p.rowIndexOf(p.row),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
               ),
             ),
             Padding(
@@ -157,7 +161,7 @@ class _KnitScreenState extends State<KnitScreen> {
                     Expanded(
                       flex: 6,
                       child: Container(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
                         decoration: BoxDecoration(
                           color: Palette.white,
                           border: Border.all(color: Palette.ink, width: 1.5),
@@ -166,21 +170,21 @@ class _KnitScreenState extends State<KnitScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(_done ? '완료' : '지금', style: const TextStyle(fontSize: 12, color: Palette.muted)),
+                            Text(p.done ? '완료' : '지금', style: const TextStyle(fontSize: 12, color: Palette.muted)),
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.baseline,
                               textBaseline: TextBaseline.alphabetic,
                               children: [
-                                Text('$_row', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: Palette.ink)),
+                                Text('${p.row}', style: const TextStyle(fontSize: 36, height: 1.1, fontWeight: FontWeight.w800, color: Palette.ink)),
                                 const SizedBox(width: 4),
                                 const Text('단', style: TextStyle(fontWeight: FontWeight.w700)),
                                 const SizedBox(width: 8),
-                                Text('/ $_last', style: const TextStyle(color: Palette.muted)),
+                                Text('/ ${p.lastRow}', style: const TextStyle(color: Palette.muted, fontWeight: FontWeight.w700)),
                               ],
                             ),
                             Text(
-                              _done ? '마지막 단까지 떴습니다' : '두 손가락으로 확대, 끌어서 이동',
-                              style: const TextStyle(fontSize: 12, color: Palette.muted),
+                              p.done ? '${p.name} 완료' : (round ? '원통 · 왼쪽으로 읽기' : '${rs ? '겉면 · 왼쪽' : '안면 · 오른쪽'}으로 읽기'),
+                              style: const TextStyle(fontSize: 12.5, color: Palette.muted),
                             ),
                           ],
                         ),
@@ -192,14 +196,18 @@ class _KnitScreenState extends State<KnitScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
+                          SizedBox(
+                            height: 60,
                             child: FilledButton(
-                              onPressed: _done ? null : _next,
-                              child: Text(_done ? '완료' : '다음 단', style: const TextStyle(fontSize: 18)),
+                              onPressed: p.done ? null : _next,
+                              child: Text(p.done ? '완료' : '다음 단', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                             ),
                           ),
                           const SizedBox(height: 8),
-                          OutlinedButton(onPressed: _prev, child: const Icon(Icons.undo)),
+                          SizedBox(
+                            height: 46,
+                            child: OutlinedButton(onPressed: _prev, child: const Icon(Icons.undo, size: 20)),
+                          ),
                         ],
                       ),
                     ),
