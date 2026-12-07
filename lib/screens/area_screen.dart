@@ -171,9 +171,15 @@ class _AreaScreenState extends State<AreaScreen> {
                                         // 모서리 가까이에서 시작하면 그 모서리를 끌어 크기를 고친다
                                         final corners = [a.topLeft, a.topRight, a.bottomLeft, a.bottomRight];
                                         final opposite = [a.bottomRight, a.bottomLeft, a.topRight, a.topLeft];
+                                        // (가장 가까운 모서리 하나만, 아주 가까울 때만. 그 밖에서 시작하면 새로 그린다)
+                                        var best = 20.0;
                                         for (var i = 0; i < 4; i++) {
                                           final c = Offset(corners[i].dx * size.width, corners[i].dy * size.height);
-                                          if ((c - p).distance < 36) anchor = opposite[i];
+                                          final dist = (c - p).distance;
+                                          if (dist < best) {
+                                            best = dist;
+                                            anchor = opposite[i];
+                                          }
                                         }
                                       }
                                       setState(() {
@@ -207,7 +213,7 @@ class _AreaScreenState extends State<AreaScreen> {
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
-                '손가락으로 끌어서 그리고, 모서리를 끌어 크기를 고칩니다.',
+                '쓰려는 차트를 손가락으로 끌어 새로 감싸거나, 모서리의 점을 끌어 크기를 고칩니다.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Palette.muted, fontSize: 12.5),
               ),
