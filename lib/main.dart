@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -43,14 +43,18 @@ class _HomeScreenState extends State<HomeScreen> {
   String _step = '';
 
   Future<void> _pick() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-      _step = '파일 고르는 중…';
-    });
+    setState(() => _error = null);
     try {
-      final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['pdf']);
-      if (file == null) return;
+      // 고르는 동안에는 버튼을 막지 않는다 (브라우저에 따라 '취소'를 알려 주지 않아 기다림이 끝나지 않을 수 있다)
+      const pdf = XTypeGroup(
+        label: 'PDF',
+        extensions: ['pdf'],
+        mimeTypes: ['application/pdf'],
+        uniformTypeIdentifiers: ['com.adobe.pdf'],
+      );
+      final file = await openFile(acceptedTypeGroups: const [pdf]);
+      if (file == null || !mounted) return;
+      setState(() => _busy = true);
       setState(() => _step = '파일 읽는 중… (${file.name})');
       final bytes = await file.readAsBytes().timeout(const Duration(seconds: 30));
       setState(() => _step = 'PDF 여는 중… (${(bytes.length / 1024 / 1024).toStringAsFixed(1)}MB)');
@@ -114,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)),
               ],
               const SizedBox(height: 24),
-              const Text('시험판 0.2.1', textAlign: TextAlign.center, style: TextStyle(color: Palette.muted, fontSize: 12)),
+              const Text('시험판 0.2.2', textAlign: TextAlign.center, style: TextStyle(color: Palette.muted, fontSize: 12)),
             ],
           ),
         ),
