@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -37,25 +39,37 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _busy = false;
   String? _error;
 
+  /// 지금 하고 있는 일 (어디서 멈췄는지 화면에서 보이게)
+  String _step = '';
+
   Future<void> _pick() async {
     setState(() {
       _busy = true;
       _error = null;
+      _step = '파일 고르는 중…';
     });
     try {
       final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['pdf']);
       if (file == null) return;
-      final bytes = await file.readAsBytes();
-      final doc = await PdfDocument.openData(bytes, sourceName: file.name);
+      setState(() => _step = '파일 읽는 중… (${file.name})');
+      final bytes = await file.readAsBytes().timeout(const Duration(seconds: 30));
+      setState(() => _step = 'PDF 여는 중… (${(bytes.length / 1024 / 1024).toStringAsFixed(1)}MB)');
+      final doc = await PdfDocument.openData(bytes, sourceName: file.name).timeout(const Duration(seconds: 40));
       if (!mounted) return;
+      setState(() => _step = '');
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => PageScreen(doc: doc, name: file.name)),
       );
       await doc.dispose();
     } catch (e) {
-      if (mounted) setState(() => _error = 'PDF를 열지 못했습니다.\n$e');
+      if (mounted) setState(() => _error = '여기서 멈췄습니다: $_step\n$e');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _step = '';
+        });
+      }
     }
   }
 
@@ -91,10 +105,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: _busy ? null : _pick,
                 child: Text(_busy ? '여는 중…' : '도안 PDF 고르기'),
               ),
+              if (_step.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(_step, textAlign: TextAlign.center, style: const TextStyle(color: Palette.muted, fontSize: 13)),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: 16),
                 Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)),
               ],
+              const SizedBox(height: 24),
+              const Text('시험판 0.2.1', textAlign: TextAlign.center, style: TextStyle(color: Palette.muted, fontSize: 12)),
             ],
           ),
         ),

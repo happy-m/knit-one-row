@@ -1,7 +1,7 @@
 name: knit_one_row
 description: 뜨개한단 (Knit One Row) - 도안을 보면서 한 단씩 따라가는 뜨개 앱
 publish_to: none
-version: 0.2.0+2
+version: 0.2.1+3
 
 environment:
   sdk: ^3.14.0

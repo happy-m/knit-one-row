@@ -36,7 +36,7 @@ jobs:
           rm -rf lib test && cp -r /tmp/keep/lib . && cp /tmp/keep/pubspec.yaml /tmp/keep/analysis_options.yaml .
           flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter build web --release --base-href /knit-one-row/
+      - run: flutter build web --release --no-web-resources-cdn --base-href /knit-one-row/
       # 만든 웹 버전을 web-build 가지에도 올려 둔다 (자동 점검용)
       - name: 웹 빌드를 web-build 가지에 올리기
         run: |

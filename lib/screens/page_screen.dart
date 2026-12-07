@@ -1,4 +1,5 @@
 // 쪽을 고르고 차트 영역을 손가락으로 감싼 뒤 격자를 자동으로 맞춘다
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +23,7 @@ class _PageScreenState extends State<PageScreen> {
   int _index = 0;
   ui.Image? _image;
   bool _loading = true;
+  String? _error;
   bool _finding = false;
 
   /// 사용자가 감싼 영역 (쪽 기준 0~1). 없으면 쪽 전체에서 찾는다
@@ -42,10 +44,18 @@ class _PageScreenState extends State<PageScreen> {
       _area = null;
     });
     final want = _index;
-    final img = await renderPage(widget.doc.pages[want]);
+    ui.Image? img;
+    String? err;
+    try {
+      img = await renderPage(widget.doc.pages[want]).timeout(const Duration(seconds: 40));
+      if (img == null) err = '이 쪽을 그리지 못했습니다.';
+    } catch (e) {
+      err = '이 쪽을 그리지 못했습니다.\n$e';
+    }
     if (!mounted || want != _index) return;
     setState(() {
       _image = img;
+      _error = err;
       _loading = false;
     });
   }
@@ -101,7 +111,9 @@ class _PageScreenState extends State<PageScreen> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: _loading || img == null
+                child: _error != null
+                    ? Center(child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)))
+                    : _loading || img == null
                     ? const Center(child: CircularProgressIndicator())
                     : Center(
                         child: AspectRatio(
