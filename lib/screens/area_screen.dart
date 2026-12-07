@@ -293,11 +293,29 @@ class _ConfirmDialog extends StatefulWidget {
 
 class _ConfirmDialogState extends State<_ConfirmDialog> {
   late final TextEditingController _start = TextEditingController(text: '${widget.found.numbers.rowStart}');
+  final _view = TransformationController();
+  bool _lines = true;
+  Size _box = Size.zero;
 
   @override
   void dispose() {
     _start.dispose();
+    _view.dispose();
     super.dispose();
+  }
+
+  /// 창 가운데를 기준으로 확대·축소한다 (버튼용. 두 손가락으로도 된다)
+  void _zoom(double factor) {
+    final m = _view.value;
+    final s0 = m.getMaxScaleOnAxis();
+    final s1 = (s0 * factor).clamp(1.0, 24.0);
+    final c = Offset(_box.width / 2, _box.height / 2);
+    // 가운데 점이 그대로 가운데에 남도록 옮긴다
+    var tx = c.dx - (c.dx - m.storage[12]) * s1 / s0;
+    var ty = c.dy - (c.dy - m.storage[13]) * s1 / s0;
+    tx = tx.clamp(_box.width - _box.width * s1, 0.0);
+    ty = ty.clamp(_box.height - _box.height * s1, 0.0);
+    _view.value = Matrix4.diagonal3Values(s1, s1, 1)..setTranslationRaw(tx, ty, 0);
   }
 
   @override
@@ -305,96 +323,191 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
     final f = widget.found;
     final n = f.numbers;
     final side = n.rtl ? '오른쪽' : '왼쪽';
-    // 미리보기: 격자 범위에 여백을 조금 두고 보여준다
+    // 격자 범위에 여백을 조금 두고 보여준다 (옆의 번호 칸도 보이게)
     final b = f.bounds;
     final view = Rect.fromLTRB(
-      b.left - b.width * 0.01,
-      b.top - b.height * 0.02,
-      b.right + b.width * 0.01,
-      b.bottom + b.height * 0.02,
+      b.left - b.width * 0.06,
+      b.top - b.height * 0.08,
+      b.right + b.width * 0.06,
+      b.bottom + b.height * 0.08,
     ).intersect(f.crop.rect);
-    final imgAspect = (view.width / f.crop.rect.width * f.crop.image.width) / (view.height / f.crop.rect.height * f.crop.image.height);
-    return AlertDialog(
-      backgroundColor: Palette.white,
-      insetPadding: const EdgeInsets.all(20),
-      title: const Text('격자를 자동으로 맞췄어요', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-      content: SizedBox(
-        width: 420,
+    final aspect = (view.width / f.crop.rect.width * f.crop.image.width) / (view.height / f.crop.rect.height * f.crop.image.height);
+    return Dialog.fullscreen(
+      backgroundColor: Palette.ground,
+      child: SafeArea(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              height: 200,
-              decoration: BoxDecoration(border: Border.all(color: Palette.line), borderRadius: BorderRadius.circular(10)),
-              clipBehavior: Clip.antiAlias,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  height: 200,
-                  width: 200 * imgAspect,
-                  child: CustomPaint(
-                    painter: ChartPainter(crop: f.crop, view: view, xs: f.xs, ys: f.ys, showLines: true),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text('격자를 자동으로 맞췄어요', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Palette.ink)),
                   ),
+                  IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+                ],
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                '빨간 선이 칸에 맞는지 확대해서 봐 주세요. 두 손가락으로 벌리거나 ＋ 버튼으로 확대하고, 끌어서 옮깁니다.',
+                style: TextStyle(fontSize: 13, color: Palette.muted, height: 1.4),
+              ),
+            ),
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: Palette.white,
+                  border: Border.all(color: Palette.line),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          _box = box.biggest;
+                          return InteractiveViewer(
+                            transformationController: _view,
+                            minScale: 1,
+                            maxScale: 24,
+                            child: Center(
+                              child: AspectRatio(
+                                aspectRatio: aspect,
+                                child: AnimatedBuilder(
+                                  animation: _view,
+                                  builder: (context, _) => CustomPaint(
+                                    painter: ChartPainter(
+                                      crop: f.crop,
+                                      view: view,
+                                      xs: f.xs,
+                                      ys: f.ys,
+                                      showLines: _lines,
+                                      zoom: _view.value.getMaxScaleOnAxis(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    Positioned(
+                      right: 10,
+                      bottom: 10,
+                      child: Column(
+                        children: [
+                          _RoundButton(icon: Icons.add, label: '확대', onTap: () => _zoom(1.8)),
+                          const SizedBox(height: 8),
+                          _RoundButton(icon: Icons.remove, label: '축소', onTap: () => _zoom(1 / 1.8)),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      left: 10,
+                      bottom: 10,
+                      child: GestureDetector(
+                        onTap: () => setState(() => _lines = !_lines),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: Palette.white,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: Palette.line),
+                          ),
+                          child: Text(_lines ? '빨간 선 숨기기' : '빨간 선 보기', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.ink)),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            Text.rich(
-              TextSpan(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '${f.rows}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                    const TextSpan(text: '단 × '),
+                    TextSpan(text: '${f.cols}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                    const TextSpan(text: '코'),
+                    TextSpan(
+                      text: '  · 코 번호 $side부터 ${n.colStart}~${n.colStart + f.cols - 1}번',
+                      style: const TextStyle(fontSize: 12.5, color: Palette.muted),
+                    ),
+                  ],
+                ),
+                style: const TextStyle(fontSize: 16, color: Palette.ink),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
                 children: [
-                  TextSpan(text: '${f.rows}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                  const TextSpan(text: '단 × '),
-                  TextSpan(text: '${f.cols}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                  const TextSpan(text: '코'),
-                  TextSpan(
-                    text: '  · 코 번호 $side부터 ${n.colStart}~${n.colStart + f.cols - 1}번',
-                    style: const TextStyle(fontSize: 12, color: Palette.muted),
+                  Expanded(child: Text(n.read ? '맨 아래 단 번호 (도안에서 읽음)' : '맨 아래 단 번호', style: const TextStyle(fontSize: 14))),
+                  SizedBox(
+                    width: 96,
+                    child: TextField(
+                      controller: _start,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      decoration: inputDecoration(),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 8),
-            Row(
+            Footer(
               children: [
-                Expanded(child: Text(n.read ? '맨 아래 단 번호 (도안에서 읽음)' : '맨 아래 단 번호', style: const TextStyle(fontSize: 14))),
-                SizedBox(
-                  width: 90,
-                  child: TextField(
-                    controller: _start,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    decoration: inputDecoration(),
-                  ),
+                OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('다시 잡기')),
+                FilledButton(
+                  onPressed: () {
+                    final v = int.tryParse(_start.text.trim());
+                    Navigator.of(context).pop(v != null && v >= 0 ? v : n.rowStart);
+                  },
+                  child: const Text('이대로 쓰기'),
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              '빨간 선이 칸에 맞는지 봐 주세요. 미리보기는 옆으로 밀어 볼 수 있습니다. 단수나 코수가 다르면 다시 잡기를 누르세요.',
-              style: TextStyle(fontSize: 12, color: Palette.muted, height: 1.4),
             ),
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      actions: [
-        Row(
-          children: [
-            Expanded(child: OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('다시 잡기'))),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton(
-                onPressed: () {
-                  final v = int.tryParse(_start.text.trim());
-                  Navigator.of(context).pop(v != null && v >= 0 ? v : n.rowStart);
-                },
-                child: const Text('이대로 쓰기'),
-              ),
-            ),
-          ],
+    );
+  }
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: Palette.white,
+            shape: BoxShape.circle,
+            border: Border.all(color: Palette.line),
+            boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6, offset: Offset(0, 2))],
+          ),
+          child: Icon(icon, color: Palette.ink),
         ),
-      ],
+      ),
     );
   }
 }

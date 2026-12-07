@@ -52,8 +52,8 @@ class ChartPainter extends CustomPainter {
     double y(double v) => (v - view.top) / view.height * size.height;
     if (showLines) {
       final p = Paint()
-        ..color = Palette.mark.withValues(alpha: 0.75)
-        ..strokeWidth = 1;
+        ..color = Palette.mark.withValues(alpha: 0.8)
+        ..strokeWidth = 1.2 / zoom;
       for (final v in xs) {
         canvas.drawLine(Offset(x(v), y(ys.first)), Offset(x(v), y(ys.last)), p);
       }
