@@ -8,7 +8,6 @@ import '../model/models.dart';
 import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
-import '../widgets/icons.dart';
 import '../widgets/zoom.dart';
 import 'mode_screen.dart';
 import 'part_add_screen.dart';

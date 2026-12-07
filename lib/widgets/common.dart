@@ -217,7 +217,7 @@ class DashedButton extends StatelessWidget {
 }
 
 class _DashedBorder extends CustomPainter {
-  _DashedBorder({required this.color, this.radius = 12, this.width = 1.5});
+  _DashedBorder({required this.color, this.radius = 12}) : width = 1.5;
 
   final Color color;
   final double radius;

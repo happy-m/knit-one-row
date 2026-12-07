@@ -20,7 +20,7 @@ class Palette {
 
 /// 숫자 글꼴 (웹앱의 .num: 고정폭, 굵기 600)
 TextStyle numStyle({double size = 14, Color color = Palette.ink, double? height}) =>
-    TextStyle(fontFamily: 'Mono', fontWeight: FontWeight.w600, fontSize: size, color: color, height: height);
+    TextStyle(fontFamily: 'Mono', fontFamilyFallback: const ['Pretendard'], fontWeight: FontWeight.w600, fontSize: size, color: color, height: height);
 
 ThemeData appTheme() {
   const font = 'Pretendard';
