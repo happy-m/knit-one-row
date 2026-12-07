@@ -359,7 +359,7 @@ class _KnitScreenState extends State<KnitScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    Expanded(child: Text(p.done ? '완료' : '지금 뜨는 단', style: const TextStyle(fontSize: 12, color: Palette.muted))),
+                                    Expanded(child: Text(p.done ? '완료' : '지금', style: const TextStyle(fontSize: 12, color: Palette.muted))),
                                     const LineIcon(Ico.edit, size: 14, color: Palette.ink),
                                     const SizedBox(width: 3),
                                     const Text('이동', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Palette.ink)),
