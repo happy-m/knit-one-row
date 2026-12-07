@@ -20,13 +20,17 @@ ThemeData appTheme() {
     scaffoldBackgroundColor: Palette.ground,
     colorScheme: ColorScheme.fromSeed(seedColor: Palette.mocha, surface: Palette.ground, primary: Palette.mocha),
     appBarTheme: const AppBarTheme(backgroundColor: Palette.ground, foregroundColor: Palette.ink, elevation: 0),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, fontWeight: FontWeight.w700)),
+    ),
+    snackBarTheme: const SnackBarThemeData(contentTextStyle: TextStyle(fontFamily: 'Pretendard', fontSize: 14, color: Colors.white)),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: Palette.mocha,
         foregroundColor: Colors.white,
         minimumSize: const Size(0, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -36,7 +40,7 @@ ThemeData appTheme() {
         minimumSize: const Size(0, 52),
         side: const BorderSide(color: Palette.line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 15, fontWeight: FontWeight.w700),
       ),
     ),
   );

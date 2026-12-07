@@ -7,7 +7,6 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../model/models.dart';
 import '../theme.dart';
-import '../widgets/common.dart';
 import 'new_project_screen.dart';
 import 'project_screen.dart';
 
