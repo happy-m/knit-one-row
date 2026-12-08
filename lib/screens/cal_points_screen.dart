@@ -328,7 +328,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
     final what = r ? '단' : '코';
     final ends = r ? '맨 아래 단(A)과 맨 위 단(B)' : '1번 코(A)와 마지막 코(B)';
     final move = r ? '▲▼' : '◀▶';
-    final fix = TextSpan(text: ' 어긋나면 $move로 위치를, 간격 −/+로 길이를 맞춰주세요.');
+    final fix = TextSpan(text: ' 어긋나면 $move로 위치를, 간격 버튼으로 길이를 맞춰주세요.');
     if (_pair.fromGrid) {
       return [
         const TextSpan(text: '자동으로 찾은 격자를 불러왔습니다. '),
@@ -419,7 +419,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
                 TextSpan(text: '${ax.count}${widget.isRow ? '단' : '칸'}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 TextSpan(
                   text: _pair.fromGrid
-                      ? ' · 자동으로 찾은 칸 위치에서 시작했습니다. 빨간 선이 어긋나면 미세 조정으로 맞춰주세요'
+                      ? ''
                       : read > 0
                       ? ' · 번호 칸 $read개를 읽어 ${widget.isRow ? '단' : '칸'}마다 위치를 맞췄습니다${read < ax.count ? ' (나머지는 사이를 나눠 계산)' : ''}'
                       : '으로 계산했습니다',
