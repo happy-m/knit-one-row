@@ -38,6 +38,8 @@ jobs:
           flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter build web --release --no-web-resources-cdn --base-href /knit-one-row/
+      # 앱 파일을 휴대폰에 저장해 두는 서비스 워커로 바꿔 넣는다 (두 번째 실행부터 빨리 열린다)
+      - run: python3 branding/sw.py build/web
       # 만든 웹 버전을 web-build 가지에도 올려 둔다 (자동 점검용)
       - name: 웹 빌드를 web-build 가지에 올리기
         run: |
