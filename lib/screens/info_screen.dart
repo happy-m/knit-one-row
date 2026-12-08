@@ -115,13 +115,21 @@ class _InfoScreenState extends State<InfoScreen> {
             _card(
               [
                 _two(
-                  DropdownButtonFormField<String>(
-                    key: ValueKey((n, 'k')),
-                    initialValue: n.kind,
-                    style: inputStyle,
-                    decoration: inputDecoration(),
-                    items: [for (final k in needleKinds) DropdownMenuItem(value: k, child: Text(k))],
-                    onChanged: (v) => _change(() => n.kind = v ?? n.kind),
+                  // 드롭다운 대신 아래에서 올라오는 목록 (다른 화면의 고르기와 같은 모양)
+                  GestureDetector(
+                    onTap: () async {
+                      final v = await sheet(context, '바늘 종류', [for (final k in needleKinds) SheetItem(k, k, sub: k == n.kind ? '지금' : null)]);
+                      if (v != null) _change(() => n.kind = v);
+                    },
+                    child: InputDecorator(
+                      decoration: inputDecoration(),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(n.kind, maxLines: 1, overflow: TextOverflow.ellipsis, style: inputStyle)),
+                          const LineIcon(Ico.chev, size: 18, color: Palette.muted),
+                        ],
+                      ),
+                    ),
                   ),
                   _input(n.mm, (v) => n.mm = v, key: (n, 'm'), hint: '굵기 mm', number: true),
                 ),
