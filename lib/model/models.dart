@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:pdfrx/pdfrx.dart';
 
 import 'gridfind.dart';
+import 'info.dart';
 import 'storage.dart';
 
 enum PartKind { chart, circ, text }
@@ -56,6 +57,19 @@ class Part {
         'done': done,
         'touched': touched,
       };
+
+  /// 같은 격자 설정을 쓰고 진행은 처음부터 (웹앱의 파트 복제)
+  Part copyAs(String newId, String newName) => Part.fromJson({...toJson(), 'id': newId, 'name': newName})
+    ..row = firstRow
+    ..done = false
+    ..touched = false;
+
+  /// 진행 위치를 처음으로
+  void resetProgress() {
+    row = firstRow;
+    done = false;
+    touched = false;
+  }
 
   static Part fromJson(Map<String, Object?> j) {
     List<double> nums(Object? v) => [for (final x in v! as List) (x as num).toDouble()];
@@ -135,6 +149,7 @@ class Project {
   final int created;
   final List<Part> parts = [];
   String? lastPartId;
+  ProjectInfo info = ProjectInfo();
 
   PdfDocument? _doc;
   Future<PdfDocument>? _opening;
@@ -178,6 +193,7 @@ class Project {
         'pages': pages,
         'created': created,
         'lastPartId': lastPartId,
+        'info': info.toJson(),
         'parts': [for (final x in parts) x.toJson()],
       };
 
@@ -191,6 +207,7 @@ class Project {
         created: j['created'] as int? ?? 0,
       )
         ..lastPartId = j['lastPartId'] as String?
+        ..info = ProjectInfo.fromJson(j['info'] as Map?)
         ..parts.addAll([for (final x in (j['parts'] as List? ?? const [])) Part.fromJson((x as Map).cast<String, Object?>())]);
 }
 

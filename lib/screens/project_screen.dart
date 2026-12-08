@@ -1,11 +1,15 @@
 // 작품 화면: 파트 목록
 import 'package:material_ui/material_ui.dart';
 
+import '../model/info.dart';
 import '../model/models.dart';
+import '../model/storage.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import 'area_screen.dart';
+import 'info_screen.dart';
 import 'knit_screen.dart';
 import 'mode_screen.dart';
 import 'part_add_screen.dart';
@@ -52,6 +56,119 @@ class _ProjectScreenState extends State<ProjectScreen> {
     }
   }
 
+  /// 작품 메뉴 (웹앱의 작품 설정)
+  Future<void> _projectMenu() async {
+    final p = widget.project;
+    final v = await sheet(context, p.name, const [
+      SheetItem('작품 이름 바꾸기', 'rename'),
+      SheetItem('내 사이즈', 'size'),
+      SheetItem('작품 정보 (실·바늘·게이지·날짜·메모)', 'info'),
+      SheetItem('작품 삭제', 'delete', danger: true),
+    ]);
+    if (!mounted || v == null) return;
+    if (v == 'info') return _go(InfoScreen(project: p));
+    if (v == 'rename') {
+      final n = await ask(context, '작품 이름', value: p.name);
+      if (n == null) return;
+      p.name = n;
+    } else if (v == 'size') {
+      final n = await ask(context, '내 사이즈', value: p.size, label: '사이즈 이름 (화면에 계속 표시합니다)', placeholder: '예: M');
+      if (n == null) return;
+      p.size = n;
+    } else if (v == 'delete') {
+      final ok = await confirm(
+        context,
+        title: '${p.name} 삭제',
+        body: '도안 PDF와 모든 파트, 진행 기록이 이 기기에서 지워집니다. 되돌릴 수 없습니다.',
+        ok: '삭제',
+        danger: true,
+      );
+      if (!ok || !mounted) return;
+      Store.projects.remove(p);
+      await Storage.deleteProject(p.id);
+      Store.touch();
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    Store.touch();
+  }
+
+  /// 파트 메뉴 (웹앱의 파트 설정)
+  Future<void> _partMenu(Part part) async {
+    final p = widget.project;
+    final i = p.parts.indexOf(part);
+    final v = await sheet(context, part.name, [
+      const SheetItem('격자 다시 맞추기', 'cal'),
+      const SheetItem('이름·형태·페이지 고치기', 'edit'),
+      const SheetItem('복제 (왼팔·오른팔처럼 같은 차트를 한 번 더)', 'dup'),
+      if (i > 0) const SheetItem('위로 옮기기', 'up'),
+      if (i < p.parts.length - 1) const SheetItem('아래로 옮기기', 'down'),
+      if (part.touched || part.done) const SheetItem('진행 위치를 처음으로', 'reset'),
+      const SheetItem('파트 삭제', 'delete', danger: true),
+    ]);
+    if (!mounted || v == null) return;
+    switch (v) {
+      case 'cal':
+        return _go(AreaScreen(project: p, part: part));
+      case 'edit':
+        return _go(PartAddScreen(project: p, part: part));
+      case 'dup':
+        final n = await ask(context, '새 파트 이름', value: '${part.name} 2', label: '같은 격자 설정을 쓰고, 진행 위치는 처음부터 시작합니다');
+        if (n == null) return;
+        p.parts.insert(i + 1, part.copyAs(Store.uid(), n));
+      case 'up' || 'down':
+        final j = v == 'up' ? i - 1 : i + 1;
+        p.parts[i] = p.parts[j];
+        p.parts[j] = part;
+      case 'reset':
+        final ok = await confirm(context, title: '진행 위치를 처음으로', body: '${part.name}의 현재 단을 지우고 첫 단부터 시작합니다.', ok: '처음으로');
+        if (!ok) return;
+        part.resetProgress();
+      case 'delete':
+        final ok = await confirm(context, title: '${part.name} 삭제', body: '격자 설정과 진행 기록이 지워집니다. 되돌릴 수 없습니다.', ok: '삭제', danger: true);
+        if (!ok) return;
+        p.parts.remove(part);
+        if (p.lastPartId == part.id) p.lastPartId = null;
+    }
+    Store.touch();
+  }
+
+  Widget _infoCard() {
+    final p = widget.project;
+    final lines = infoLines(p.info);
+    if (lines.isEmpty) {
+      return DashedButton(label: '작품 정보 적기 (실·바늘·게이지·날짜·메모)', onTap: () => _go(InfoScreen(project: p)));
+    }
+    return GestureDetector(
+      onTap: () => _go(InfoScreen(project: p)),
+      child: CardBox(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Expanded(child: Text('작품 정보', style: labelStyle)),
+                Text('고치기', style: TextStyle(fontSize: 12, color: Palette.muted)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final (k, v) in lines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: 64, child: Text(k, style: const TextStyle(fontSize: 13, color: Palette.muted, height: 1.45))),
+                    Expanded(child: Text(v, style: const TextStyle(fontSize: 14, color: Palette.ink, height: 1.45))),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   String _meta(Part x) {
     final bits = <String>[];
     if (x.ready) bits.add((x.round ?? false) ? '원통' : '평면');
@@ -85,12 +202,18 @@ class _ProjectScreenState extends State<ProjectScreen> {
   Widget build(BuildContext context) {
     final p = widget.project;
     return Scaffold(
-      appBar: Header(title: p.name, sub: '${p.size.isNotEmpty ? '사이즈 ${p.size} · ' : ''}PDF ${p.pages}쪽'),
+      appBar: Header(
+        title: p.name,
+        sub: '${p.size.isNotEmpty ? '사이즈 ${p.size} · ' : ''}PDF ${p.pages}쪽',
+        right: [IconBtn(paths: Ico.more, label: '작품 설정', onTap: _projectMenu)],
+      ),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
+            _infoCard(),
+            const SizedBox(height: 16),
             const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('뜨는 순서', style: labelStyle)),
             if (p.parts.isEmpty)
               const Padding(
@@ -104,7 +227,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   onTap: () => _openPart(x),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 60),
-                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                    padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
                     decoration: BoxDecoration(
                       color: x.status == 'setup' ? Palette.ground : Palette.white,
                       borderRadius: BorderRadius.circular(12),
@@ -126,6 +249,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                         ),
                         const SizedBox(width: 8),
                         _badge(x),
+                        IconBtn(paths: Ico.more, label: '${x.name} 설정', onTap: () => _partMenu(x)),
                       ],
                     ),
                   ),

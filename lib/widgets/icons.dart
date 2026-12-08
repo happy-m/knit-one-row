@@ -13,6 +13,7 @@ class Ico {
   static const edit = '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>';
   static const file = '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/>';
   static const close = '<path d="M6 6l12 12M18 6L6 18"/>';
+  static const more = '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>';
 }
 
 /// 선 아이콘 하나. size: 그려지는 크기, stroke: 24칸 기준 선 굵기
