@@ -8,7 +8,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../data/backup.dart';
 import '../data/store.dart';
-import '../logic/progress.dart';
+import '../logic/summary.dart';
 import '../models/models.dart';
 import '../platform/files.dart';
 import '../theme.dart';
@@ -19,7 +19,7 @@ import 'new_project_screen.dart';
 import 'open_part.dart';
 import 'project_screen.dart';
 
-const appVersion = '0.13.0';
+const appVersion = '0.13.1';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -128,7 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// 오른쪽 위 ⋯ : 백업과 앱 정보
   Future<void> _menu() async {
-    final v = await sheet<String>(context, '뜨개한단 v$appVersion · Flutter 시험판', [
+    final v = await sheet<String>(context, '뜨개한단 v$appVersion', [
       SheetItem('백업 내보내기', 'export', sub: _backupWhen()),
       const SheetItem('백업 가져오기', 'import'),
     ]);
@@ -230,15 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// 오늘·어제·N일 전·M월 D일
-String _ago(DateTime t) {
-  final now = DateTime.now();
-  final days = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
-  if (days <= 0) return '오늘';
-  if (days == 1) return '어제';
-  if (days < 7) return '$days일 전';
-  return '${t.month}월 ${t.day}일';
-}
+String _ago(DateTime t) => ago(t, DateTime.now());
 
 /// 작품 카드: 도안 표지와 지금 단, 이름, 어디까지 떴는지, 이어 뜨기
 class _ProjectCard extends StatelessWidget {
@@ -251,30 +243,19 @@ class _ProjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = project;
-    final cur = p.currentPart;
-    // 표지 위 배지: 글자, 바탕, 글자색
-    var badge = ('시작 전', Palette.white, Palette.ink);
-    var sub = '파트를 추가하세요';
-    var pct = 0.0;
-    var canResume = false;
-    if (cur != null) {
-      if (cur.status == PartStatus.setup) {
-        badge = ('격자 필요', Palette.mark, Colors.white);
-        sub = '${cur.name} · 격자 맞추기가 남았어요';
-      } else if (cur.status == PartStatus.done) {
-        badge = ('완료', Palette.mocha, Colors.white);
-        sub = '${cur.name} · 다 떴어요';
-        pct = 1;
-      } else {
-        if (cur.touched) badge = ('${cur.row}단', Palette.highlight, Palette.ink);
-        sub = '${cur.name} · ${cur.row} / ${cur.lastRow}단';
-        pct = cur.progressFrac;
-        canResume = true;
-      }
-    }
-    if (p.size.isNotEmpty) sub += ' · ${p.size}';
-    final knitted = p.parts.any((x) => x.touched);
-    final when = knitted ? '${_ago(DateTime.fromMillisecondsSinceEpoch(p.updated))} 뜸' : '${_ago(DateTime.fromMillisecondsSinceEpoch(p.created))} 만듦';
+    final sm = summarize(p);
+    // 표지 위 배지: 바탕, 글자색
+    final (bg, fg) = switch (sm.badge) {
+      CardBadge.notStarted => (Palette.white, Palette.ink),
+      CardBadge.needsGrid => (Palette.mark, Colors.white),
+      CardBadge.row => (Palette.highlight, Palette.ink),
+      CardBadge.done => (Palette.mocha, Colors.white),
+    };
+    final badge = (sm.badgeText, bg, fg);
+    final sub = sm.sub;
+    final pct = sm.pct;
+    final when = sm.when;
+    final resume = sm.resume;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onOpen,
@@ -326,7 +307,7 @@ class _ProjectCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink)),
                     const SizedBox(height: 4),
-                    Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: cur?.status == PartStatus.setup ? Palette.mark : Palette.muted)),
+                    Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: sm.badge == CardBadge.needsGrid ? Palette.mark : Palette.muted)),
                     const SizedBox(height: 10),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(2),
@@ -336,9 +317,9 @@ class _ProjectCard extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(child: Text(when, style: const TextStyle(fontSize: 12, color: Palette.muted))),
-                        if (canResume)
+                        if (resume != null)
                           OutlinedButton(
-                            onPressed: () => onResume(cur!),
+                            onPressed: () => onResume(resume),
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size(0, 40),
                               side: const BorderSide(color: Palette.ink, width: 1.5),
