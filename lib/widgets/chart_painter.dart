@@ -149,7 +149,14 @@ class ChartMarksPainter extends CustomPainter {
           textDirection: TextDirection.ltr,
         )..layout();
         final h = tp.height + 6;
-        final tag = Rect.fromCenter(center: Offset(rect.center.dx, rect.top - 4 - h / 2), width: tp.width + 14, height: h);
+        var tag = Rect.fromCenter(center: Offset(rect.center.dx, rect.top - 4 - h / 2), width: tp.width + 14, height: h);
+        // 핀과 겹치면 꼬리표를 칸 아래로 내린다
+        final pinBoxes = [
+          for (final (_, px, py) in pins) Rect.fromLTRB(x(px) - 14, y(py) - 36, x(px) + 14, y(py)),
+        ];
+        if (pinBoxes.any((b) => b.overlaps(tag))) {
+          tag = Rect.fromCenter(center: Offset(rect.center.dx, rect.bottom + 4 + h / 2), width: tag.width, height: h);
+        }
         canvas.drawRRect(RRect.fromRectAndRadius(tag, const Radius.circular(6)), Paint()..color = Palette.mark);
         tp.paint(canvas, tag.center - Offset(tp.width / 2, tp.height / 2));
       }

@@ -28,13 +28,26 @@
   <title>뜨개한단</title>
   <style>
     html, body { margin: 0; height: 100%; background: #F5F5F3; }
-    /* 앱이 뜨기 전까지 보이는 첫 화면 (아이콘 + 이름). 웹앱의 시작 화면과 같다 */
-    #splash { position: fixed; inset: 0; z-index: 999; background: #F5F5F3; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; padding-bottom: 16vh; gap: 18px; transition: opacity .35s ease;
+    /* 앱이 뜨기 전까지 보이는 첫 화면 (아이콘 + 이름).
+       아이폰 홈 화면 앱은 iOS가 먼저 시작 그림(apple-touch-startup-image)을 보여 주므로,
+       같은 그림을 그대로 이어서 보여 줘 아이콘이 두 번 뜨는 것처럼 보이지 않게 한다 */
+    #splash { position: fixed; inset: 0; z-index: 999; background: #F5F5F3 center / 100% 100% no-repeat; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding-bottom: 15vh; gap: 13px; transition: opacity .25s ease;
       font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
-    #splash img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 6px 20px rgba(47, 59, 51, .12); }
+    #splash img { width: 108px; height: 108px; border-radius: 24px; }
     #splash b { font-size: 22px; color: #2F3B33; letter-spacing: -0.3px; }
     #splash.out { opacity: 0; pointer-events: none; }
+    @media (display-mode: standalone) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) { #splash { background-image: url("icons/splash/1290x2796.png"); } #splash > * { visibility: hidden; } }
+    @media (display-mode: standalone) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) { #splash { background-image: url("icons/splash/1179x2556.png"); } #splash > * { visibility: hidden; } }
+    @media (display-mode: standalone) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) { #splash { background-image: url("icons/splash/1170x2532.png"); } #splash > * { visibility: hidden; } }
+    @media (display-mode: standalone) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) { #splash { background-image: url("icons/splash/1284x2778.png"); } #splash > * { visibility: hidden; } }
+    @media (display-mode: standalone) and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) { #splash { background-image: url("icons/splash/1125x2436.png"); } #splash > * { visibility: hidden; } }
+    @media (display-mode: standalone) and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) { #splash { background-image: url("icons/splash/828x1792.png"); } #splash > * { visibility: hidden; } }
+    @media (display-mode: standalone) and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) { #splash { background-image: url("icons/splash/1242x2688.png"); } #splash > * { visibility: hidden; } }
+    @media (display-mode: standalone) and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) { #splash { background-image: url("icons/splash/750x1334.png"); } #splash > * { visibility: hidden; } }
+    @media (display-mode: standalone) and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) { #splash { background-image: url("icons/splash/1206x2622.png"); } #splash > * { visibility: hidden; } }
+    @media (display-mode: standalone) and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) { #splash { background-image: url("icons/splash/1320x2868.png"); } #splash > * { visibility: hidden; } }
+    @media (display-mode: standalone) and (device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) { #splash { background-image: url("icons/splash/1080x2340.png"); } #splash > * { visibility: hidden; } }
   </style>
 </head>
 <body>
