@@ -5,7 +5,6 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
-import '../models/models.dart';
 import '../platform/files.dart';
 import '../theme.dart';
 import 'common.dart';

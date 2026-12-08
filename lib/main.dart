@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'data/store.dart';
-import 'models/models.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
 
