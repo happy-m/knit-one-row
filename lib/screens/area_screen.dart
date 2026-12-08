@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
 import '../widgets/zoom.dart';
+import 'cal_points_screen.dart';
 import 'mode_screen.dart';
 import 'part_add_screen.dart';
 
@@ -108,6 +109,12 @@ class _AreaScreenState extends State<AreaScreen> {
     final area = _area;
     if (area == null) return;
     final part = widget.part;
+    if (part.area != area) {
+      // 영역이 바뀌면 예전 기준점은 다시 잡도록 지운다
+      part
+        ..calRows = null
+        ..calCols = null;
+    }
     part.area = area;
     setState(() => _finding = true);
     Detected? found;
@@ -118,15 +125,29 @@ class _AreaScreenState extends State<AreaScreen> {
     }
     if (!mounted) return;
     setState(() => _finding = false);
-    if (found == null) {
-      toast(context, '격자를 찾지 못했습니다. 차트를 다시 감싸 주세요. (직접 맞추기는 아직 옮기는 중입니다)');
+    // 격자를 못 찾았거나 확인 창에서 '직접 맞추기'를 고르면 번호 칸 두 곳으로 맞춘다
+    final start = found == null
+        ? -1
+        : await Navigator.of(context).push<int>(
+            MaterialPageRoute<int>(fullscreenDialog: true, builder: (_) => _ConfirmDialog(found: found!)),
+          );
+    if (start == null || !mounted) return;
+    if (start < 0) {
+      if (found == null) toast(context, '격자 선을 찾지 못했습니다. 번호 칸 두 곳으로 맞춰주세요.');
+      Store.touch();
+      final ok = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(builder: (_) => CalPointsScreen(project: widget.project, part: part, isRow: true, hint: found)),
+      );
+      if (ok == true && mounted) {
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => ModeScreen(project: widget.project, part: part)),
+        );
+      }
       return;
     }
-    final start = await Navigator.of(context).push<int>(
-      MaterialPageRoute<int>(fullscreenDialog: true, builder: (_) => _ConfirmDialog(found: found!)),
-    );
-    if (start == null || !mounted) return;
     part
+      ..calRows = null
+      ..calCols = null
       ..blocks = found.blocks
       ..rowStart = start
       ..colStart = found.numbers.colStart
@@ -417,9 +438,13 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                 ],
               ),
             ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: Text('빨간 선이 칸에 맞는지 봐 주세요. 단수나 코수가 다르면 직접 맞추기를 누르세요.', style: hintStyle),
+            ),
             Footer(
               children: [
-                OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('다시 잡기')),
+                OutlinedButton(onPressed: () => Navigator.of(context).pop(-1), child: const Text('직접 맞추기')),
                 FilledButton(
                   onPressed: () {
                     final v = int.tryParse(_start.text.trim());

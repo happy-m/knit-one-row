@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'package:pdfrx/pdfrx.dart';
 
+import 'calib.dart';
 import 'gridfind.dart';
 import 'info.dart';
 import 'storage.dart';
@@ -27,6 +28,9 @@ class Part {
   /// 격자 덩어리들, 위에서 아래로 (선 위치는 쪽 기준 0~1). 위아래로 떨어진 차트를 한 파트로 묶으면 여러 개
   List<GridBlock>? blocks;
 
+  /// 직접 맞추기에서 찍은 기준점 (단: 세로, 코: 가로). 자동으로 맞췄으면 null
+  Pair? calRows, calCols;
+
   /// 맨 아래 단 번호, 코 번호가 시작하는 값과 방향
   int rowStart = 1;
   int colStart = 1;
@@ -48,6 +52,8 @@ class Part {
         'page': page,
         if (area != null) 'area': [area!.left, area!.top, area!.right, area!.bottom],
         if (blocks != null) 'blocks': [for (final b in blocks!) {'xs': b.xs, 'ys': b.ys}],
+        if (calRows != null) 'calRows': calRows!.toJson(),
+        if (calCols != null) 'calCols': calCols!.toJson(),
         'rowStart': rowStart,
         'colStart': colStart,
         'rtl': rtl,
@@ -84,6 +90,8 @@ class Part {
       ..blocks = j['blocks'] == null
           ? null
           : [for (final b in j['blocks']! as List) GridBlock(nums((b as Map)['xs']), nums(b['ys']))]
+      ..calRows = j['calRows'] == null ? null : Pair.fromJson(j['calRows'] as Map)
+      ..calCols = j['calCols'] == null ? null : Pair.fromJson(j['calCols'] as Map)
       ..rowStart = j['rowStart'] as int? ?? 1
       ..colStart = j['colStart'] as int? ?? 1
       ..rtl = j['rtl'] as bool? ?? true

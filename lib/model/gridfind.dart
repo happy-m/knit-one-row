@@ -361,9 +361,12 @@ GridResult? findGrid(Uint8List gray, int w, int h, [Focus? focus]) {
 
 /// PDF 글자에서 읽은 숫자 하나 (격자와 같은 좌표계)
 class NumberLabel {
-  const NumberLabel(this.n, this.cx, this.cy);
+  const NumberLabel(this.n, this.cx, this.cy, [this.hw = 0.004, this.hh = 0.004]);
   final int n;
   final double cx, cy;
+
+  /// 글자 상자의 반폭·반높이 (쪽 기준 0~1)
+  final double hw, hh;
 }
 
 class GridNumbers {

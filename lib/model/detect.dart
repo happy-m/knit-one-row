@@ -65,7 +65,13 @@ Future<List<NumberLabel>> readNumberLabels(PdfPage page) async {
       }
       if (!l.isFinite || !t.isFinite) continue;
       // PDF 좌표는 아래가 0이라 뒤집는다
-      out.add(NumberLabel(int.parse(m.group(0)!), (l + r) / 2 / page.width, 1 - (t + b) / 2 / page.height));
+      out.add(NumberLabel(
+        int.parse(m.group(0)!),
+        (l + r) / 2 / page.width,
+        1 - (t + b) / 2 / page.height,
+        (r - l) / 2 / page.width,
+        (t - b).abs() / 2 / page.height,
+      ));
     }
   } catch (_) {
     // 글자를 못 읽는 쪽(스캔본 등)은 번호 없이 진행한다
