@@ -8,21 +8,34 @@ import 'package:knit_one_row/models/models.dart';
 
 import 'helpers.dart';
 
-/// 흰 바탕에 세로선을 줄마다 원하는 곳에만 그린 회색 그림
-(Uint8List, int, int) drawn(GridBlock b, List<List<int>> linesPerRow, {int w = 400, int h = 200}) {
+/// 흰 바탕에 칸 테두리를 그린 회색 그림. cellsPerRow는 줄마다 그릴 칸 번호들
+(Uint8List, int, int) drawn(GridBlock b, List<List<int>> cellsPerRow, {int w = 400, int h = 200}) {
   final g = Uint8List(w * h)..fillRange(0, w * h, 255);
+  void hline(double x0, double x1, double y) {
+    final py = (y * h).round();
+    for (var x = (x0 * w).round(); x <= (x1 * w).round(); x++) {
+      g[py * w + x] = 0;
+    }
+  }
+
+  void vline(double x, double y0, double y1) {
+    final px = (x * w).round();
+    for (var y = (y0 * h).round(); y <= (y1 * h).round(); y++) {
+      g[y * w + px] = 0;
+    }
+  }
+
   for (var i = 0; i < b.rows; i++) {
-    final y0 = (b.ys[i] * h).round(), y1 = (b.ys[i + 1] * h).round();
-    for (final k in linesPerRow[i]) {
-      final x = (b.xs[k] * w).round();
-      for (var y = y0; y < y1; y++) {
-        g[y * w + x] = 0;
-      }
+    for (final j in cellsPerRow[i]) {
+      hline(b.xs[j], b.xs[j + 1], b.ys[i]);
+      hline(b.xs[j], b.xs[j + 1], b.ys[i + 1]);
+      vline(b.xs[j], b.ys[i], b.ys[i + 1]);
+      vline(b.xs[j + 1], b.ys[i], b.ys[i + 1]);
     }
-    // 가로선
-    for (var x = (b.xs.first * w).round(); x <= (b.xs.last * w).round(); x++) {
-      g[y0 * w + x] = 0;
-    }
+  }
+  // 칸 안의 '|' 기호 (세로선과 헷갈리지 않아야 한다)
+  for (var j = 0; j < b.cols; j++) {
+    vline((b.xs[j] + b.xs[j + 1]) / 2, b.ys[b.rows - 1] + 0.05, b.ys[b.rows] - 0.05);
   }
   return (g, w, h);
 }
@@ -33,8 +46,8 @@ void main() {
 
     test('위 줄은 가운데 4칸만, 아래 줄은 8칸 모두', () {
       final img = drawn(b, [
-        [2, 3, 4, 5, 6],
-        [0, 1, 2, 3, 4, 5, 6, 7, 8],
+        [2, 3, 4, 5],
+        [0, 1, 2, 3, 4, 5, 6, 7],
       ]);
       final c = findInsideCells(img.$1, img.$2, img.$3, [b])!;
       expect(c[0], [(2, 5)]);
@@ -43,8 +56,8 @@ void main() {
 
     test('선을 거의 못 찾으면 믿지 않는다', () {
       final img = drawn(b, [
-        [0, 1],
-        [7, 8],
+        [0],
+        [7],
       ]);
       expect(findInsideCells(img.$1, img.$2, img.$3, [b]), isNull);
     });

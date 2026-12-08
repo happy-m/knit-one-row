@@ -1,6 +1,6 @@
 // 단마다 실제로 뜨는 칸 찾기: 옆선에서 늘리고 줄이는 차트는 단마다 코 수가 다르다.
-// 격자는 가장 넓은 단 기준으로 잡히므로, 단마다 양옆 세로선이 실제로 그려진 칸만 '뜨는 칸'으로 본다.
-// 선은 있지만 고르게 회색으로 칠해진 빈 칸(코 없음 칸)도 뜨지 않는 칸으로 본다
+// 격자는 가장 넓은 단 기준으로 잡히므로, 칸의 위·아래 가로선이 둘 다 그려진 칸만 '뜨는 칸'으로 본다.
+// (세로선은 칸 안의 '|' 같은 기호와 붙어 헷갈리고, 회색으로 칠한 칸도 실제로 뜨는 칸일 수 있어 쓰지 않는다)
 import 'dart:typed_data';
 
 import 'package:pdfrx/pdfrx.dart';
@@ -16,35 +16,21 @@ List<List<(int, int)>>? findInsideCells(Uint8List gray, int w, int h, List<GridB
     return gray[py * w + px];
   }
 
-  // 세로선 하나가 이 줄 높이에서 그려져 있는지: 선 자리가 바로 옆보다 뚜렷이 어두운 곳이 절반 이상
-  bool lineOn(double x, double y0, double y1) {
-    final dx = 1 / w;
+  // 칸 위나 아래의 가로선이 그 칸 폭에 걸쳐 그려져 있는지 (칸 가운데쯤 다섯 곳 중 세 곳 이상)
+  bool edge(double x0, double x1, double y) {
+    final dy = 1 / h;
     var on = 0;
-    const n = 7;
+    const n = 5;
     for (var k = 0; k < n; k++) {
-      final y = y0 + (y1 - y0) * (0.2 + 0.6 * k / (n - 1));
-      var line = 255;
+      final x = x0 + (x1 - x0) * (0.2 + 0.6 * k / (n - 1));
+      var v = 255;
       for (var d = -1; d <= 1; d++) {
-        final v = at(x + d * dx, y);
-        if (v < line) line = v;
+        final g = at(x, y + d * dy);
+        if (g < v) v = g;
       }
-      final side = (at(x - 3 * dx, y) + at(x + 3 * dx, y)) ~/ 2;
-      if (line < 200 && line < side - 35) on++;
+      if (v < 200) on++;
     }
-    return on * 2 >= n;
-  }
-
-  // 고르게 회색으로 칠해진 칸 (코 없음 칸)
-  bool grayCell(double x0, double x1, double y0, double y1) {
-    var lo = 255, hi = 0;
-    for (var a = 1; a <= 5; a++) {
-      for (var b = 1; b <= 5; b++) {
-        final v = at(x0 + (x1 - x0) * a / 6, y0 + (y1 - y0) * b / 6);
-        if (v < lo) lo = v;
-        if (v > hi) hi = v;
-      }
-    }
-    return lo > 140 && hi < 240 && hi - lo < 40;
+    return on * 2 > n;
   }
 
   final out = <List<(int, int)>>[];
@@ -52,11 +38,10 @@ List<List<(int, int)>>? findInsideCells(Uint8List gray, int w, int h, List<GridB
   for (final b in blocks) {
     for (var i = 0; i < b.rows; i++) {
       final y0 = b.ys[i], y1 = b.ys[i + 1];
-      final on = [for (final x in b.xs) lineOn(x, y0, y1)];
       final runs = <(int, int)>[];
       int? start;
       for (var j = 0; j < b.cols; j++) {
-        final inside = on[j] && on[j + 1] && !grayCell(b.xs[j], b.xs[j + 1], y0, y1);
+        final inside = edge(b.xs[j], b.xs[j + 1], y0) && edge(b.xs[j], b.xs[j + 1], y1);
         if (inside) {
           start ??= j;
           found++;

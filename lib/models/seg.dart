@@ -22,6 +22,9 @@ class Seg {
   /// null이면 줄 전체가 뜨는 칸 (못 찾았거나 아직 안 찾음)
   List<List<(int, int)>>? cells;
 
+  /// 뜨는 칸 찾는 방법의 판 (2: 칸 위·아래 가로선으로 판단)
+  static const cellsVersion = 2;
+
   /// 뜨는 칸을 찾아 봤는지 (못 찾아서 cells가 null인 것과 아직 안 찾은 것을 가른다)
   bool cellsChecked = false;
 
@@ -196,7 +199,8 @@ class Seg {
         'colStart': colStart,
         'rtl': rtl,
         if (cells != null) 'cells': [for (final line in cells!) [for (final (l, r) in line) ...[l, r]]],
-        if (cellsChecked) 'cellsChecked': true,
+        // 찾는 방법을 바꾸면 숫자를 올려 예전 결과를 다시 찾게 한다
+        if (cellsChecked) 'cellsChecked': cellsVersion,
       };
 
   static Seg fromJson(Map j) {
@@ -210,7 +214,7 @@ class Seg {
       ..rowStart = (j['rowStart'] as num?)?.toInt() ?? 1
       ..colStart = (j['colStart'] as num?)?.toInt() ?? 1
       ..rtl = j['rtl'] as bool? ?? true
-      ..cells = j['cells'] == null
+      ..cells = j['cells'] == null || j['cellsChecked'] != cellsVersion
           ? null
           : [
               for (final line in j['cells'] as List)
@@ -218,6 +222,6 @@ class Seg {
                   for (var k = 0; k + 1 < (line as List).length; k += 2) ((line[k] as num).toInt(), (line[k + 1] as num).toInt()),
                 ],
             ]
-      ..cellsChecked = j['cellsChecked'] == true;
+      ..cellsChecked = j['cellsChecked'] == cellsVersion;
   }
 }
