@@ -41,6 +41,9 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
   List<NumberLabel> _labels = const [];
   String? _active;
   bool _grid = false;
+
+  /// 조정 폭: 크게(칸 하나)인지 작게(1/5칸)인지
+  bool _big = false;
   String? _error;
   final _view = TransformationController();
   final _nA = TextEditingController(), _nB = TextEditingController();
@@ -270,14 +273,17 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
       return;
     }
     final ax = axis(_pair, _key);
-    final d = ax.pitch / 5;
+    // 한 번에 움직이는 양: 칸 하나의 1/5 또는 칸 하나
+    final d = _big ? ax.pitch : ax.pitch / 5;
     double Function(double) map;
     if (t.startsWith('shift')) {
       final s = t == 'shift1' ? d : -d;
       map = (v) => v + s;
     } else {
-      final o = _pair.a.at(_key)!;
-      final span = (_pair.b.at(_key)! - o).abs();
+      // 가운데를 기준으로 양 끝이 같이 벌어지거나 좁아진다. 전체 길이가 d만큼 바뀐다
+      final a = _pair.a.at(_key)!, b = _pair.b.at(_key)!;
+      final o = (a + b) / 2;
+      final span = (b - a).abs();
       final k = 1 + (d / (span == 0 ? 1 : span)) * (t == 'scale1' ? 1 : -1);
       map = (v) => o + (v - o) * k;
     }
@@ -460,7 +466,39 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
               child: Row(
                 children: [
-                  const Expanded(child: Text('미세 조정', style: TextStyle(fontSize: 12, color: Palette.muted))),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        height: 32,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final (big, label) in [(false, '1/5칸'), (true, '1칸')])
+                              Semantics(
+                                button: true,
+                                selected: _big == big,
+                                label: '조정 폭 $label',
+                                child: GestureDetector(
+                                  onTap: () => setState(() => _big = big),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(color: _big == big ? Palette.mocha : null, borderRadius: BorderRadius.circular(14)),
+                                    child: Text(
+                                      label,
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _big == big ? Colors.white : Palette.muted),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   _tuneBtn(widget.isRow ? '▲' : '◀', 'shift-1', widget.isRow ? '격자를 위로' : '격자를 왼쪽으로'),
                   const SizedBox(width: 6),
                   _tuneBtn(widget.isRow ? '▼' : '▶', 'shift1', widget.isRow ? '격자를 아래로' : '격자를 오른쪽으로'),
