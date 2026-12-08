@@ -57,10 +57,27 @@ class Storage {
     await _projects.put(p.id, jsonEncode(p.toJson()));
   }
 
-  static Future<void> deleteProject(String id) async {
+  static Future<void> deleteProject(String id, {List<String> photos = const []}) async {
     if (!ready) return;
     await _projects.delete(id);
     await _files.delete(id);
+    for (final p in photos) {
+      await _files.delete(p);
+    }
+  }
+
+  /// 사진·도안 같은 파일 하나 저장·삭제 (id로 찾는다)
+  static Future<void> putFile(String id, Uint8List bytes) async {
+    if (ready) await _files.put(id, bytes);
+  }
+
+  static Future<void> deleteFile(String id) async {
+    if (ready) await _files.delete(id);
+  }
+
+  /// 작품 정보를 바로 저장한다 (백업 가져오기)
+  static Future<void> putProject(Project p) async {
+    if (ready) await _projects.put(p.id, jsonEncode(p.toJson()));
   }
 
   /// 바뀐 뒤 잠깐 기다렸다가 한꺼번에 저장한다 (다음 단을 빠르게 눌러도 한 번만)

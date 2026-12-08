@@ -51,7 +51,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
       pages: widget.doc.pages.length,
       created: DateTime.now().millisecondsSinceEpoch,
       doc: widget.doc,
-    );
+    )..markUsed();
     setState(() => _saving = true);
     try {
       await Storage.addProject(proj, widget.bytes);

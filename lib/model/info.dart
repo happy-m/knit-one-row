@@ -63,7 +63,11 @@ class ProjectInfo {
   /// 'YYYY-MM-DD' 또는 빈 글
   String start = '', end = '';
 
-  bool get hasGauge => gauge.sts.isNotEmpty || gauge.rows.isNotEmpty || after.sts.isNotEmpty || after.rows.isNotEmpty;
+  bool get hasGauge =>
+      gauge.sts.isNotEmpty || gauge.rows.isNotEmpty || after.sts.isNotEmpty || after.rows.isNotEmpty || gauge.photos.isNotEmpty || after.photos.isNotEmpty;
+
+  /// 붙인 사진 id 전부 (게이지·메모)
+  List<String> get photoIds => [...gauge.photos, ...after.photos, for (final m in memos) ...m.photos];
 
   Map<String, Object?> toJson() => {
         'yarns': [for (final x in yarns) x.toJson()],
@@ -111,9 +115,15 @@ List<(String, String)> infoLines(ProjectInfo info) {
     out.add(('바늘', ns.map((n) => [n.kind, if (n.mm.isNotEmpty) '${n.mm}mm', n.note].where((s) => s.isNotEmpty).join(' · ')).join('\n')));
   }
   final gl = <String>[];
-  String one(Gauge g) => '${g.sts.isEmpty ? '?' : g.sts}코 × ${g.rows.isEmpty ? '?' : g.rows}단';
-  final both = info.after.sts.isNotEmpty || info.after.rows.isNotEmpty;
-  if (info.gauge.sts.isNotEmpty || info.gauge.rows.isNotEmpty) gl.add('${both ? '세탁 전 ' : ''}${one(info.gauge)}');
+  bool has(Gauge g) => g.sts.isNotEmpty || g.rows.isNotEmpty;
+  String one(Gauge g) {
+    final ph = g.photos.isNotEmpty ? ' · 사진 ${g.photos.length}' : '';
+    return has(g) ? '${g.sts.isEmpty ? '?' : g.sts}코 × ${g.rows.isEmpty ? '?' : g.rows}단$ph' : '사진 ${g.photos.length}장';
+  }
+
+  bool any(Gauge g) => has(g) || g.photos.isNotEmpty;
+  final both = any(info.after);
+  if (any(info.gauge)) gl.add('${both ? '세탁 전 ' : ''}${one(info.gauge)}');
   if (both) gl.add('세탁 후 ${one(info.after)}');
   if (gl.isNotEmpty) out.add(('게이지', [...gl, if (info.gaugeNote.isNotEmpty) info.gaugeNote].join('\n')));
   if (info.start.isNotEmpty || info.end.isNotEmpty) {

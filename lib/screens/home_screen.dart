@@ -6,9 +6,11 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../model/backup.dart';
 import '../model/models.dart';
 import '../model/progress.dart';
 import '../model/storage.dart';
+import '../platform/files.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
@@ -17,7 +19,7 @@ import 'open_part.dart';
 import 'new_project_screen.dart';
 import 'project_screen.dart';
 
-const appVersion = '0.10.1';
+const appVersion = '0.11.0';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -75,11 +77,58 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _export() async {
+    if (Store.projects.isEmpty) {
+      toast(context, '아직 백업할 작품이 없습니다.');
+      return;
+    }
+    try {
+      await Storage.saveNow();
+      final b = await buildBackup();
+      if (!mounted) return;
+      final mb = (b.bytes.length / 1024 / 1024).toStringAsFixed(1);
+      final ok = await confirm(
+        context,
+        title: '백업 파일이 준비됐어요',
+        body: "작품 ${b.count}개 · ${mb}MB\n다음 화면에서 '파일에 저장'을 골라 '파일' 앱이나 iCloud Drive에 넣어 두세요.",
+        ok: '내보내기',
+      );
+      if (!ok) return;
+      await exportFile(b.bytes, b.name);
+    } catch (e) {
+      if (mounted) toast(context, '백업을 만들지 못했습니다: $e');
+    }
+  }
+
+  Future<void> _import() async {
+    try {
+      final file = await openFile();
+      if (file == null || !mounted) return;
+      final b = readBackup(await file.readAsBytes());
+      if (!mounted) return;
+      final d = DateTime.fromMillisecondsSinceEpoch(b.created);
+      final ok = await confirm(
+        context,
+        title: '백업을 가져올까요?',
+        body: '${d.year}.${d.month}.${d.day}에 만든 백업 · 작품 ${b.projects.length}개\n같은 작품이 이미 있으면 백업 내용으로 바뀝니다. 다른 작품은 그대로 둡니다.',
+        ok: '가져오기',
+      );
+      if (!ok) return;
+      final n = await restoreBackup(b);
+      if (mounted) toast(context, '작품 $n개를 가져왔습니다.');
+    } on BackupError catch (e) {
+      if (mounted) toast(context, e.message);
+    } catch (e) {
+      if (mounted) toast(context, '백업 파일을 읽지 못했습니다: $e');
+    }
+  }
+
   void _push(Widget screen) => push<void>(context, screen);
 
   @override
   Widget build(BuildContext context) {
-    final projects = Store.projects;
+    // 최근에 뜬(열거나 단을 옮긴) 작품이 위로
+    final projects = [...Store.projects]..sort((a, b) => b.updated.compareTo(a.updated));
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -106,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                 children: [
-                  for (final p in projects.reversed)
+                  for (final p in projects)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: _ProjectRow(
@@ -143,6 +192,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.only(top: 14),
                       child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)),
                     ),
+                  const SizedBox(height: 20),
+                  _BackupCard(onExport: _export, onImport: _import),
                   const SizedBox(height: 20),
                   Text('v$appVersion · Flutter 시험판', textAlign: TextAlign.center, style: numStyle(size: 12, color: Palette.muted)),
                   if (Storage.error.value != null)
@@ -286,4 +337,37 @@ class _Ring extends CustomPainter {
 
   @override
   bool shouldRepaint(_Ring old) => old.pct != pct || old.alert != alert || old.done != done;
+}
+
+/// 백업 내보내기·가져오기 (웹앱 홈의 백업 카드)
+class _BackupCard extends StatelessWidget {
+  const _BackupCard({required this.onExport, required this.onImport});
+
+  final VoidCallback onExport;
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('백업', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+            const SizedBox(height: 6),
+            const Text(
+              "도안과 기록은 이 앱 안에만 저장돼서, 홈 화면 아이콘을 지우면 함께 지워집니다. 백업 파일을 '파일' 앱이나 iCloud Drive에 저장해 두면 다시 설치한 뒤 되살릴 수 있어요.",
+              style: TextStyle(fontSize: 13, height: 1.5, color: Palette.muted),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: OutlinedButton(onPressed: onExport, child: const Text('백업 내보내기'))),
+                const SizedBox(width: 8),
+                Expanded(child: OutlinedButton(onPressed: onImport, child: const Text('백업 가져오기'))),
+              ],
+            ),
+          ],
+        ),
+      );
 }

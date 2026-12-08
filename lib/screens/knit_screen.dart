@@ -131,6 +131,8 @@ class _KnitScreenState extends State<KnitScreen> {
   void initState() {
     super.initState();
     widget.project.lastPartId = _p.id;
+    // 연 것도 '뜬' 것으로 본다 (홈 목록이 최근 순)
+    WidgetsBinding.instance.addPostFrameCallback((_) => _touch());
     _view.addListener(_rememberZoom);
     _load();
   }
@@ -148,6 +150,12 @@ class _KnitScreenState extends State<KnitScreen> {
     }
   }
 
+  /// 고친 것을 저장하고, 이 작품을 최근에 뜬 작품으로 적는다
+  void _touch() {
+    widget.project.markUsed();
+    Store.touch();
+  }
+
   @override
   void dispose() {
     _view.dispose();
@@ -161,7 +169,7 @@ class _KnitScreenState extends State<KnitScreen> {
       _p.touched = true;
     });
     _settle(note: true);
-    Store.touch();
+    _touch();
     // 평소에는 알림 없이 넘어간다. 반복이 새로 시작될 때만 짧게 알린다
     final note = repNote(_p, res);
     if (note != null) toast(context, note, duration: const Duration(milliseconds: 1800));
@@ -175,7 +183,7 @@ class _KnitScreenState extends State<KnitScreen> {
       return;
     }
     _settle(note: true);
-    Store.touch();
+    _touch();
   }
 
   // ---- 도안을 탭해서 하는 일: 칸 표시, 반복 단 고르기, 핀 꽂기 ----
@@ -228,7 +236,7 @@ class _KnitScreenState extends State<KnitScreen> {
         _arming = null;
         p.pins[k] = KnitPin(x: (span.$1 + span.$2) / 2, y: sg.rowCenter(r), label: '$r단 $c번 칸', at: DateTime.now().millisecondsSinceEpoch, seg: _seg);
       });
-      Store.touch();
+      _touch();
       toast(context, '${pinKinds[k]} 핀을 꽂았습니다 · $r단 $c번 칸');
       return;
     }
@@ -243,7 +251,7 @@ class _KnitScreenState extends State<KnitScreen> {
         ..mark = p.mark == c ? null : c
         ..touched = true;
     });
-    Store.touch();
+    _touch();
   }
 
   void _chartLongPress(double x, double y) {
@@ -260,7 +268,7 @@ class _KnitScreenState extends State<KnitScreen> {
 
   void _unpin(String k) {
     setState(() => _p.pins.remove(k));
-    Store.touch();
+    _touch();
     toast(context, '${pinKinds[k]} 핀을 뺐습니다');
   }
 
@@ -316,7 +324,7 @@ class _KnitScreenState extends State<KnitScreen> {
         ..touched = true;
     });
     _settle();
-    Store.touch();
+    _touch();
     toast(context, '$r단으로 이동했습니다');
   }
 

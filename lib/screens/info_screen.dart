@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../model/info.dart';
 import '../model/models.dart';
+import '../model/storage.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
+import '../widgets/photos.dart';
 import '../widgets/videos.dart';
 
 const _tabs = [('yarn', '실'), ('needle', '바늘'), ('gauge', '게이지'), ('memo', '메모'), ('video', '영상'), ('date', '기간')];
@@ -149,6 +151,7 @@ class _InfoScreenState extends State<InfoScreen> {
                 Field(label: '단', child: _input(x.rows, (v) => x.rows = v, key: (tag, 'r'), number: true)),
               ),
               if (note != null) Text(note, style: hintStyle),
+              PhotoStrip(ids: x.photos, onChanged: () => _change(() {})),
             ]);
         return [
           const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('10cm × 10cm 안의 코 수와 단 수', style: hintStyle)),
@@ -176,12 +179,16 @@ class _InfoScreenState extends State<InfoScreen> {
                     return '${d.year}.${d.month}.${d.day}';
                   }(), style: const TextStyle(fontSize: 12, color: Palette.muted)),
                 _input(m.text, (v) => m.text = v, key: (m, 't'), hint: '수정한 점, 실 남은 양, 다음에 참고할 것…', lines: 3),
+                PhotoStrip(ids: m.photos, onChanged: () => _change(() {})),
               ],
               removeLabel: '이 메모 지우기',
               onRemove: () async {
                 if (m.text.isNotEmpty || m.photos.isNotEmpty) {
-                  final ok = await confirm(context, title: '메모 지우기', body: '이 메모를 지웁니다.', ok: '지우기', danger: true);
+                  final ok = await confirm(context, title: '메모 지우기', body: m.photos.isEmpty ? '이 메모를 지웁니다.' : '이 메모와 첨부한 사진을 지웁니다.', ok: '지우기', danger: true);
                   if (!ok) return;
+                }
+                for (final id in m.photos) {
+                  Storage.deleteFile(id);
                 }
                 _change(() => _i.memos.remove(m));
               },

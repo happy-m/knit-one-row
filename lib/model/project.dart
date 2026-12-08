@@ -71,6 +71,12 @@ class Project {
   final int fileSize;
   final int pages;
   final int created;
+
+  /// 마지막으로 뜨거나 고친 때 (홈 화면을 이 순서로 보여 준다)
+  int updated = 0;
+
+  /// 지금 시각을 마지막으로 다룬 때로 적는다
+  void markUsed() => updated = DateTime.now().millisecondsSinceEpoch;
   final List<Part> parts = [];
   String? lastPartId;
   ProjectInfo info = ProjectInfo();
@@ -123,6 +129,7 @@ class Project {
         'fileSize': fileSize,
         'pages': pages,
         'created': created,
+        'updated': updated,
         'lastPartId': lastPartId,
         'info': info.toJson(),
         'legends': [for (final l in legends) {'page': l.page, 'area': [l.area.left, l.area.top, l.area.width, l.area.height]}],
@@ -140,6 +147,7 @@ class Project {
         pages: j['pages']! as int,
         created: j['created'] as int? ?? 0,
       )
+        ..updated = (j['updated'] as num?)?.toInt() ?? (j['created'] as num?)?.toInt() ?? 0
         ..lastPartId = j['lastPartId'] as String?
         ..info = ProjectInfo.fromJson(j['info'] as Map?)
         ..legends = [

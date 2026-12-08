@@ -81,7 +81,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
       );
       if (!ok || !mounted) return;
       Store.projects.remove(p);
-      await Storage.deleteProject(p.id);
+      await Storage.deleteProject(p.id, photos: p.info.photoIds);
       Store.touch();
       if (mounted) Navigator.of(context).pop();
       return;
