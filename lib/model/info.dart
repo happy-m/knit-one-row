@@ -1,5 +1,8 @@
 // 작품 정보: 실, 바늘, 게이지, 메모, 기간. 웹앱(views/info.js)과 같은 모양으로 저장한다
-const needleKinds = ['줄바늘', '막대바늘', '장갑바늘', '코바늘', '기타'];
+const needleKinds = ['대바늘', '장갑바늘', '코바늘', '아프간바늘', '기타'];
+
+/// 예전 목록의 이름 (줄바늘·막대바늘은 대바늘로 읽는다)
+const _oldKinds = {'줄바늘': '대바늘', '막대바늘': '대바늘'};
 
 String _s(Object? v) => v == null ? '' : '$v';
 
@@ -17,13 +20,16 @@ class Yarn {
 }
 
 class Needle {
-  String kind = '줄바늘', mm = '', note = '';
+  String kind = '대바늘', mm = '', note = '';
 
   bool get empty => mm.isEmpty && note.isEmpty;
 
   Map<String, Object?> toJson() => {'kind': kind, 'mm': mm, 'note': note};
   static Needle fromJson(Map j) => Needle()
-    ..kind = j['kind'] is String && needleKinds.contains(j['kind']) ? j['kind'] as String : '줄바늘'
+    ..kind = () {
+      final k = _oldKinds[j['kind']] ?? j['kind'];
+      return k is String && needleKinds.contains(k) ? k : '대바늘';
+    }()
     ..mm = _s(j['mm'])
     ..note = _s(j['note']);
 }

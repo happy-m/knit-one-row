@@ -140,7 +140,7 @@ class _InfoScreenState extends State<InfoScreen> {
             ),
           AddButton(
             label: '바늘 추가',
-            onTap: () => _change(() => _i.needles.add(Needle()..kind = _i.needles.isEmpty ? '줄바늘' : _i.needles.last.kind)),
+            onTap: () => _change(() => _i.needles.add(Needle()..kind = _i.needles.isEmpty ? '대바늘' : _i.needles.last.kind)),
           ),
         ];
       case 'gauge':
