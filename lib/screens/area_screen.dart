@@ -3,8 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../model/detect.dart';
-import '../model/models.dart';
+import '../data/store.dart';
+import '../logic/detect.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';

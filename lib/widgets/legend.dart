@@ -4,8 +4,9 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../model/detect.dart';
-import '../model/models.dart';
+import '../data/store.dart';
+import '../logic/detect.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'dialogs.dart';

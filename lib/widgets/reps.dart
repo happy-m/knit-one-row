@@ -1,8 +1,9 @@
 // 반복: 구간 반복(몇 단~몇 단을 몇 번)과 전체 반복(차트 전체를 몇 번) (웹앱 sheets/reps.js)
 import 'package:material_ui/material_ui.dart';
 
-import '../model/models.dart';
-import '../model/progress.dart';
+import '../data/store.dart';
+import '../logic/progress.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'dialogs.dart';

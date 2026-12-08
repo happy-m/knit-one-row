@@ -3,17 +3,9 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-/// 이어진 격자 한 덩어리. 선 위치는 위→아래, 왼→오른쪽 순서
-class GridBlock {
-  GridBlock(this.xs, this.ys);
+import '../models/grid.dart';
 
-  /// 세로 선의 x 위치들, 가로 선의 y 위치들
-  final List<double> xs;
-  final List<double> ys;
-
-  int get cols => xs.length - 1;
-  int get rows => ys.length - 1;
-}
+export '../models/grid.dart';
 
 class GridResult {
   GridResult(this.blocks, this.px, this.py);
@@ -357,16 +349,6 @@ GridResult? findGrid(Uint8List gray, int w, int h, [Focus? focus]) {
   if (blocks.isEmpty) return null;
   blocks.sort((a, b) => a.ys.first.compareTo(b.ys.first));
   return GridResult(blocks, px, py);
-}
-
-/// PDF 글자에서 읽은 숫자 하나 (격자와 같은 좌표계)
-class NumberLabel {
-  const NumberLabel(this.n, this.cx, this.cy, [this.hw = 0.004, this.hh = 0.004]);
-  final int n;
-  final double cx, cy;
-
-  /// 글자 상자의 반폭·반높이 (쪽 기준 0~1)
-  final double hw, hh;
 }
 
 class GridNumbers {

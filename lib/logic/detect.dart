@@ -5,7 +5,10 @@ import 'dart:ui' as ui;
 
 import 'package:pdfrx/pdfrx.dart';
 
+import '../models/grid.dart';
 import 'gridfind.dart';
+
+export '../models/grid.dart';
 
 /// 쪽의 일부를 그린 그림과, 그 그림이 쪽의 어디인지
 class Crop {
@@ -31,14 +34,6 @@ class Detected {
 
   /// 격자를 모두 감싸는 범위 (쪽 기준 0~1)
   ui.Rect get bounds => boundsOf(blocks);
-}
-
-ui.Rect boundsOf(List<GridBlock> blocks) {
-  var r = ui.Rect.fromLTRB(blocks.first.xs.first, blocks.first.ys.first, blocks.first.xs.last, blocks.first.ys.last);
-  for (final b in blocks) {
-    r = r.expandToInclude(ui.Rect.fromLTRB(b.xs.first, b.ys.first, b.xs.last, b.ys.last));
-  }
-  return r;
 }
 
 /// 쪽의 글자에서 숫자만 모은다. 위치는 쪽 기준 0~1 (왼쪽 위가 0,0)

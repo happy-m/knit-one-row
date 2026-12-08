@@ -3,10 +3,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../model/detect.dart';
-import '../model/models.dart';
-import '../model/progress.dart';
-import '../model/storage.dart';
+import '../data/store.dart';
+import '../logic/detect.dart';
+import '../logic/progress.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
@@ -56,7 +56,7 @@ class _KnitScreenState extends State<KnitScreen> {
     if (!_placed || _rowH1 <= 0 || (s - _lastScale).abs() < 0.001) return;
     _lastScale = s;
     _p.rowPx = s * _rowH1;
-    Storage.scheduleSave();
+    Store.saveSoon();
   }
 
   /// 지금 화면에 띄운 구간 (차트가 여러 쪽에 걸친 파트는 단이 넘어가면 바뀐다)

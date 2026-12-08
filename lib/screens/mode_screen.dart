@@ -1,7 +1,8 @@
 // 격자 맞추기 4단계: 뜨는 방식 (평면/원통, 첫 단의 면)
 import 'package:material_ui/material_ui.dart';
 
-import '../model/models.dart';
+import '../data/store.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';

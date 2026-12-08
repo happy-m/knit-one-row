@@ -1,5 +1,4 @@
 // 파트: 도안의 한 부분(뒷판, 소매…)과 그 격자·진행·반복·메모·핀
-import 'progress.dart';
 import 'seg.dart';
 
 /// 파트의 상태: 격자 맞추기 전, 시작 전, 진행 중, 완료
@@ -225,12 +224,6 @@ class Part {
       }
     }
     return best;
-  }
-
-  /// 지금 단이 겉면인지 (원통은 늘 겉면). 반복으로 실제로 뜬 순서를 따른다
-  bool get rightSideNow {
-    if (round ?? false) return true;
-    return (knitIndex % 2 == 0) == firstRightSide;
   }
 
   /// 그 단이 겉면인지 (반복 없이 단 번호만으로. 미리보기용)

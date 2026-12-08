@@ -4,17 +4,15 @@ import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../model/models.dart';
-import '../model/storage.dart';
+import '../data/store.dart';
+import '../models/models.dart';
 import '../platform/files.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'dialogs.dart';
 import 'icons.dart';
 
-/// 한 번 읽은 사진은 기억해 둔다 (탭을 오갈 때 다시 읽지 않게)
-final Map<String, Future<Uint8List?>> _cache = {};
-Future<Uint8List?> photoBytes(String id) => _cache.putIfAbsent(id, () => Storage.readFile(id));
+Future<Uint8List?> photoBytes(String id) => Store.photo(id);
 
 /// 사진을 골라 줄여 저장하고, 저장한 id들을 돌려준다
 Future<List<String>> pickPhotos(BuildContext context) async {
@@ -30,10 +28,7 @@ Future<List<String>> pickPhotos(BuildContext context) async {
       fail++;
       continue;
     }
-    final id = 'ph-${Store.uid()}';
-    await Storage.putFile(id, small);
-    _cache[id] = Future.value(small);
-    ids.add(id);
+    ids.add(await Store.addPhoto(small));
   }
   if (context.mounted) {
     toast(context, fail > 0 ? '사진 ${fail}장은 열 수 없어 넣지 못했습니다' : '사진 ${ids.length}장을 넣었습니다');
@@ -62,8 +57,7 @@ class PhotoStrip extends StatelessWidget {
                 final del = await push<bool>(context, _PhotoView(id: id), fullscreen: true);
                 if (del != true) return;
                 ids.remove(id);
-                _cache.remove(id);
-                await Storage.deleteFile(id);
+                await Store.removePhotos([id]);
                 onChanged();
               },
               child: ClipRRect(

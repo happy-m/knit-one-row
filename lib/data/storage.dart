@@ -1,4 +1,4 @@
-// 저장소: 작품·파트 정보(JSON)와 도안 PDF 파일.
+// 저장소: 작품·파트 정보(JSON)와 도안 PDF·사진 파일. 화면은 이것을 직접 부르지 않고 Store를 거친다.
 // 웹에서는 IndexedDB, 앱에서는 기기 안의 파일에 둔다 (Hive가 알아서 고른다). 웹앱의 db.js에 해당
 import 'dart:async';
 import 'dart:convert';
@@ -7,13 +7,12 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
-import 'models.dart';
+import '../models/models.dart';
 import 'persist_stub.dart' if (dart.library.js_interop) 'persist_web.dart';
 
 class Storage {
   static late Box<String> _projects;
   static late LazyBox<Uint8List> _files;
-  static Timer? _timer;
   static bool ready = false;
 
   /// 저장에 실패하면 화면에 알린다 (홈 화면이 듣는다)
@@ -80,18 +79,11 @@ class Storage {
     if (ready) await _projects.put(p.id, jsonEncode(p.toJson()));
   }
 
-  /// 바뀐 뒤 잠깐 기다렸다가 한꺼번에 저장한다 (다음 단을 빠르게 눌러도 한 번만)
-  static void scheduleSave() {
-    _timer?.cancel();
-    _timer = Timer(const Duration(milliseconds: 300), () => unawaited(saveNow()));
-  }
-
-  static Future<void> saveNow() async {
-    _timer?.cancel();
-    _timer = null;
+  /// 바뀐 작품만 골라 저장한다
+  static Future<void> saveAll(List<Project> projects) async {
     if (!ready) return;
     try {
-      final now = {for (final p in Store.projects) p.id: jsonEncode(p.toJson())};
+      final now = {for (final p in projects) p.id: jsonEncode(p.toJson())};
       final changed = <String, String>{};
       for (final e in now.entries) {
         if (_projects.get(e.key) != e.value) changed[e.key] = e.value;

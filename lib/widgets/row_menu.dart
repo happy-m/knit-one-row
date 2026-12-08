@@ -1,7 +1,7 @@
 // 단 카드를 눌렀을 때 뜨는 도구 목록: 단 이동, 메모, 반복, 핀 네 칸 (웹앱 knit/shell.js의 rowMenu)
 import 'package:material_ui/material_ui.dart';
 
-import '../model/models.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'dialogs.dart';

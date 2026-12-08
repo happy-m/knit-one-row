@@ -2,8 +2,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../model/models.dart';
-import '../model/videos.dart';
+import '../data/store.dart';
+import '../logic/videos.dart';
+import '../models/models.dart';
 import 'common.dart';
 import 'dialogs.dart';
 

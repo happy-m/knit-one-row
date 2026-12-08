@@ -1,11 +1,8 @@
 // 작품: 도안 PDF 하나와 그 파트들, 작품 정보, 기호 설명, 참고 영상
 import 'dart:ui' show Rect;
 
-import 'package:pdfrx/pdfrx.dart';
-
 import 'info.dart';
 import 'part.dart';
-import 'storage.dart';
 
 /// 기호 설명 영역 하나: 쪽과 그 안의 사각형 (쪽 기준 0~1)
 class Legend {
@@ -59,8 +56,7 @@ class Project {
     required this.fileSize,
     required this.pages,
     required this.created,
-    PdfDocument? doc,
-  }) : _doc = doc;
+  });
 
   final String id;
   String name;
@@ -87,27 +83,6 @@ class Project {
   /// 참고 영상·링크 목록과, 도안에서 한 번 찾아봤는지
   List<Video> videos = [];
   bool videosScanned = false;
-
-  PdfDocument? _doc;
-  Future<PdfDocument>? _opening;
-
-  /// 도안 PDF. 처음 부를 때 저장소에서 읽어 연다 (작품마다 한 번)
-  Future<PdfDocument> openDoc() {
-    final d = _doc;
-    if (d != null) return Future.value(d);
-    return _opening ??= () async {
-      try {
-        final bytes = await Storage.readFile(id);
-        if (bytes == null) throw StateError('도안 파일을 찾을 수 없습니다');
-        final doc = await PdfDocument.openData(bytes, sourceName: fileName);
-        _doc = doc;
-        return doc;
-      } catch (_) {
-        _opening = null; // 다음에 다시 시도할 수 있게
-        rethrow;
-      }
-    }();
-  }
 
   /// 이어서 뜰 파트: 마지막에 뜬 파트(다 뜨지 않았으면), 아니면 처음으로 다 뜨지 않은 파트
   Part? get currentPart {

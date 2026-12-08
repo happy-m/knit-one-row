@@ -1,9 +1,8 @@
 // 작품 정보: 실, 바늘, 게이지, 메모, 기간 (웹앱의 views/info.js). 적는 대로 바로 저장한다
 import 'package:material_ui/material_ui.dart';
 
-import '../model/info.dart';
-import '../model/models.dart';
-import '../model/storage.dart';
+import '../data/store.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
@@ -195,9 +194,7 @@ class _InfoScreenState extends State<InfoScreen> {
                   final ok = await confirm(context, title: '메모 지우기', body: m.photos.isEmpty ? '이 메모를 지웁니다.' : '이 메모와 첨부한 사진을 지웁니다.', ok: '지우기', danger: true);
                   if (!ok) return;
                 }
-                for (final id in m.photos) {
-                  Storage.deleteFile(id);
-                }
+                Store.removePhotos(m.photos);
                 _change(() => _i.memos.remove(m));
               },
             ),

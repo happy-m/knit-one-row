@@ -6,8 +6,8 @@ import 'dart:ui' show Rect;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:zxing2/qrcode.dart';
 
+import '../models/models.dart';
 import 'detect.dart';
-import 'models.dart';
 
 bool _isUrl(String s) => RegExp(r'^https?://', caseSensitive: false).hasMatch(s);
 

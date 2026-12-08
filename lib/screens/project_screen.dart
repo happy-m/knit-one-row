@@ -1,9 +1,9 @@
 // 작품 화면: 파트 목록
 import 'package:material_ui/material_ui.dart';
 
-import '../model/models.dart';
-import '../model/progress.dart';
-import '../model/storage.dart';
+import '../data/store.dart';
+import '../logic/progress.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
@@ -11,9 +11,9 @@ import '../widgets/icons.dart';
 import '../widgets/memo.dart';
 import '../widgets/part_badge.dart';
 import 'area_screen.dart';
-import 'open_part.dart';
 import 'doc_screen.dart';
 import 'info_screen.dart';
+import 'open_part.dart';
 import 'part_add_screen.dart';
 
 class ProjectScreen extends StatefulWidget {
@@ -80,9 +80,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
         danger: true,
       );
       if (!ok || !mounted) return;
-      Store.projects.remove(p);
-      await Storage.deleteProject(p.id, photos: p.info.photoIds);
-      Store.touch();
+      await Store.removeProject(p);
       if (mounted) Navigator.of(context).pop();
       return;
     }

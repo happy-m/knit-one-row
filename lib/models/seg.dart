@@ -1,9 +1,7 @@
 // 구간: 파트의 차트 한 장(한 쪽)과 그 격자. 차트가 여러 쪽에 걸친 파트는 구간이 여러 개다 (웹앱의 part.segs)
 import 'dart:ui' show Rect;
 
-import 'calib.dart';
-import 'detect.dart' show boundsOf;
-import 'gridfind.dart';
+import 'grid.dart';
 
 class Seg {
   Seg(this.page);

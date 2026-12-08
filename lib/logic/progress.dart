@@ -1,6 +1,5 @@
 // 뜨는 진행과 반복 계산: 다음 단·이전 단, 구간 반복, 전체 반복 (웹앱 model/progress.js)
-import 'part.dart';
-import 'seg.dart';
+import '../models/models.dart';
 
 enum StepResult { next, range, repeat, finished }
 
@@ -18,6 +17,12 @@ extension Progress on Part {
   (RepRange, int)? get activeRange {
     final g = rangeAt(row);
     return g == null ? null : (g, iterOf(g));
+  }
+
+  /// 지금 단이 겉면인지 (원통은 늘 겉면). 반복으로 실제로 뜬 순서를 따른다
+  bool get rightSideNow {
+    if (round ?? false) return true;
+    return (knitIndex % 2 == 0) == firstRightSide;
   }
 
   bool get hasReps => ranges.isNotEmpty || whole != null;

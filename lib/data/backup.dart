@@ -4,8 +4,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'models.dart';
-import 'storage.dart';
+import '../models/models.dart';
+import 'store.dart';
 
 const _magic = 'KNITBAK1';
 const _app = 'knit-one-row';
@@ -15,16 +15,34 @@ class BackupError implements Exception {
   final String message;
 }
 
-/// 백업 파일 내용과 이름
+/// 백업 파일 바이트를 만든다 (저장소와 무관한 순수 변환, 테스트용으로 따로 둔다)
+Uint8List encodeBackup({required int created, required List<Map<String, Object?>> projects, required List<(String, Uint8List)> files}) {
+  final meta = {
+    'app': _app,
+    'v': 1,
+    'created': created,
+    'projects': projects,
+    'files': [for (final (id, b) in files) {'id': id, 'size': b.length}],
+  };
+  final json = utf8.encode(jsonEncode(meta));
+  final out = BytesBuilder(copy: false)
+    ..add(ascii.encode(_magic))
+    ..add((ByteData(4)..setUint32(0, json.length, Endian.little)).buffer.asUint8List())
+    ..add(json);
+  for (final (_, b) in files) {
+    out.add(b);
+  }
+  return out.takeBytes();
+}
+
+/// 지금 작품들로 백업 파일 내용과 이름을 만든다
 Future<({Uint8List bytes, String name, int count})> buildBackup() async {
-  final files = <Map<String, Object>>[];
-  final datas = <Uint8List>[];
+  await Store.saveNow();
+  final files = <(String, Uint8List)>[];
   Future<void> add(String id) async {
-    if (files.any((f) => f['id'] == id)) return;
-    final b = await Storage.readFile(id);
-    if (b == null) return;
-    files.add({'id': id, 'size': b.length});
-    datas.add(b);
+    if (files.any((f) => f.$1 == id)) return;
+    final b = await Store.file(id);
+    if (b != null) files.add((id, b));
   }
 
   for (final p in Store.projects) {
@@ -33,24 +51,14 @@ Future<({Uint8List bytes, String name, int count})> buildBackup() async {
       await add(ph);
     }
   }
-  final meta = {
-    'app': _app,
-    'v': 1,
-    'created': DateTime.now().millisecondsSinceEpoch,
-    'projects': [for (final p in Store.projects) p.toJson()],
-    'files': files,
-  };
-  final json = utf8.encode(jsonEncode(meta));
-  final out = BytesBuilder(copy: false)
-    ..add(ascii.encode(_magic))
-    ..add((ByteData(4)..setUint32(0, json.length, Endian.little)).buffer.asUint8List())
-    ..add(json);
-  for (final d in datas) {
-    out.add(d);
-  }
+  final bytes = encodeBackup(
+    created: DateTime.now().millisecondsSinceEpoch,
+    projects: [for (final p in Store.projects) p.toJson()],
+    files: files,
+  );
   final d = DateTime.now();
   String two(int n) => n.toString().padLeft(2, '0');
-  return (bytes: out.takeBytes(), name: '뜨개한단-백업-${d.year}${two(d.month)}${two(d.day)}.knitbak', count: Store.projects.length);
+  return (bytes: bytes, name: '뜨개한단-백업-${d.year}${two(d.month)}${two(d.day)}.knitbak', count: Store.projects.length);
 }
 
 class Backup {
@@ -84,17 +92,7 @@ Backup readBackup(Uint8List buf) {
 
 /// 같은 작품은 백업 내용으로 바꾸고, 나머지 작품은 그대로 둔다. 가져온 작품 수
 Future<int> restoreBackup(Backup b) async {
-  for (final e in b.files.entries) {
-    await Storage.putFile(e.key, Uint8List.fromList(e.value));
-  }
-  var n = 0;
-  for (final j in b.projects) {
-    final p = Project.fromJson(j);
-    Store.projects.removeWhere((x) => x.id == p.id);
-    Store.projects.add(p);
-    await Storage.putProject(p);
-    n++;
-  }
-  Store.touch();
-  return n;
+  final ps = [for (final j in b.projects) Project.fromJson(j)];
+  await Store.putProjects(ps, b.files);
+  return ps.length;
 }

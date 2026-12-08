@@ -1,7 +1,7 @@
 // 파트의 상태 표시: 격자 맞추기 / 시작 전 / N단 / 완료 (작품 화면과 파트 바꾸기 목록이 같이 쓴다)
 import 'package:material_ui/material_ui.dart';
 
-import '../model/models.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import 'icons.dart';
 

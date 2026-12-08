@@ -1,7 +1,8 @@
 // 뜨기 화면 위쪽 줄 (웹앱의 .k-top): 뒤로, 파트 바꾸기, 읽는 방향, 기호·영상·도안
 import 'package:material_ui/material_ui.dart';
 
-import '../../model/models.dart';
+import '../../logic/progress.dart';
+import '../../models/models.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/dialogs.dart';

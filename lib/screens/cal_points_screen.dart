@@ -5,10 +5,11 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../model/calib.dart';
-import '../model/detect.dart';
-import '../model/gridfind.dart';
-import '../model/models.dart';
+import '../data/store.dart';
+import '../logic/calib.dart';
+import '../logic/detect.dart';
+import '../logic/gridfind.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';

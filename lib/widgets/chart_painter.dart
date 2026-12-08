@@ -3,8 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../model/detect.dart';
-import '../model/gridfind.dart';
+import '../logic/detect.dart';
+import '../logic/gridfind.dart';
 import '../theme.dart';
 
 class ChartPainter extends CustomPainter {

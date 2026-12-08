@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../model/models.dart';
-import '../model/storage.dart';
+import '../data/store.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
@@ -50,11 +50,10 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
       fileSize: widget.bytes.length,
       pages: widget.doc.pages.length,
       created: DateTime.now().millisecondsSinceEpoch,
-      doc: widget.doc,
     )..markUsed();
     setState(() => _saving = true);
     try {
-      await Storage.addProject(proj, widget.bytes);
+      await Store.addProject(proj, widget.bytes, widget.doc);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -62,8 +61,6 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
       return;
     }
     if (!mounted) return;
-    Store.projects.add(proj);
-    Store.touch();
     // 작품 화면을 깔고 그 위에 파트 추가를 연다 (뒤로 가면 작품 화면)
     final nav = Navigator.of(context);
     nav.pushReplacement(MaterialPageRoute<void>(builder: (_) => ProjectScreen(project: proj)));

@@ -1,7 +1,8 @@
 // 단 메모: 쓰기 창, 목록, 단 카드를 눌렀을 때의 도구 목록 (웹앱 sheets/memo.js)
 import 'package:material_ui/material_ui.dart';
 
-import '../model/models.dart';
+import '../data/store.dart';
+import '../models/models.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'dialogs.dart';

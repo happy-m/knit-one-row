@@ -6,20 +6,20 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../model/backup.dart';
-import '../model/models.dart';
-import '../model/progress.dart';
-import '../model/storage.dart';
+import '../data/backup.dart';
+import '../data/store.dart';
+import '../logic/progress.dart';
+import '../models/models.dart';
 import '../platform/files.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
-import 'open_part.dart';
 import 'new_project_screen.dart';
+import 'open_part.dart';
 import 'project_screen.dart';
 
-const appVersion = '0.11.5';
+const appVersion = '0.12.0';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -41,13 +41,13 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     Store.changed.addListener(_onChanged);
-    Storage.error.addListener(_onChanged);
+    Store.saveError.addListener(_onChanged);
   }
 
   @override
   void dispose() {
     Store.changed.removeListener(_onChanged);
-    Storage.error.removeListener(_onChanged);
+    Store.saveError.removeListener(_onChanged);
     super.dispose();
   }
 
@@ -83,7 +83,6 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     try {
-      await Storage.saveNow();
       final b = await buildBackup();
       if (!mounted) return;
       final mb = (b.bytes.length / 1024 / 1024).toStringAsFixed(1);
@@ -196,10 +195,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   _BackupCard(onExport: _export, onImport: _import),
                   const SizedBox(height: 20),
                   Text('v$appVersion · Flutter 시험판', textAlign: TextAlign.center, style: numStyle(size: 12, color: Palette.muted)),
-                  if (Storage.error.value != null)
+                  if (Store.saveError.value != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text(Storage.error.value!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Palette.mark)),
+                      child: Text(Store.saveError.value!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Palette.mark)),
                     ),
                 ],
               ),

@@ -1,16 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import 'model/models.dart';
-import 'model/storage.dart';
+import 'data/store.dart';
+import 'models/models.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await pdfrxFlutterInitialize();
-  await Storage.init();
-  Store.projects.addAll(Storage.loadAll());
+  await Store.load();
   runApp(const KnitApp());
 }
 
@@ -23,7 +22,7 @@ class KnitApp extends StatefulWidget {
 
 class _KnitAppState extends State<KnitApp> {
   // 앱을 내리거나 닫을 때 기다리던 저장을 바로 한다
-  late final AppLifecycleListener _life = AppLifecycleListener(onHide: Storage.saveNow, onPause: Storage.saveNow);
+  late final AppLifecycleListener _life = AppLifecycleListener(onHide: Store.saveNow, onPause: Store.saveNow);
 
   @override
   void initState() {

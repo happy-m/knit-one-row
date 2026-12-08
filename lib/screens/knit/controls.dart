@@ -1,8 +1,8 @@
 // 뜨기 화면 아래쪽: 메모 카드, 단 카드와 다음 단·이전 단·메모 버튼, 반복 띠, 그리고 고르는 중 안내 띠
 import 'package:material_ui/material_ui.dart';
 
-import '../../model/models.dart';
-import '../../model/progress.dart';
+import '../../logic/progress.dart';
+import '../../models/models.dart';
 import '../../theme.dart';
 import '../../widgets/icons.dart';
 

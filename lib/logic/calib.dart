@@ -2,70 +2,9 @@
 // 웹앱의 model/knitting.js(axis, validPair)와 model/labels.js(buildTable, autoDetect, nearestLabel)를 옮겼다
 import 'dart:math' as math;
 
-import 'gridfind.dart';
+import '../models/grid.dart';
 
-/// 기준점 하나: 위치(쪽 기준 0~1)와 그 칸의 번호
-class Pin {
-  double? x, y;
-  int? n;
-
-  /// PDF 글자에서 읽은 번호 칸인지, 영역 끝에 맞춰 대략 잡은 것인지
-  bool auto = false, est = false;
-  double hw = 0, hh = 0;
-
-  double? at(String key) => key == 'y' ? y : x;
-  void set(String key, double v) => key == 'y' ? y = v : x = v;
-
-  Map<String, Object?> toJson() => {'x': x, 'y': y, 'n': n, 'auto': auto, 'est': est, 'hw': hw, 'hh': hh};
-  static Pin fromJson(Map? j) {
-    final p = Pin();
-    if (j == null) return p;
-    return p
-      ..x = (j['x'] as num?)?.toDouble()
-      ..y = (j['y'] as num?)?.toDouble()
-      ..n = (j['n'] as num?)?.toInt()
-      ..auto = j['auto'] == true
-      ..est = j['est'] == true
-      ..hw = (j['hw'] as num?)?.toDouble() ?? 0
-      ..hh = (j['hh'] as num?)?.toDouble() ?? 0;
-  }
-
-  static Pin ofLabel(NumberLabel l) => Pin()
-    ..x = l.cx
-    ..y = l.cy
-    ..n = l.n
-    ..auto = true
-    ..hw = l.hw
-    ..hh = l.hh;
-}
-
-/// 한 축(단: y, 코: x)의 두 기준점과, 번호 칸을 읽어 만든 번호별 위치표
-class Pair {
-  Pin a = Pin(), b = Pin();
-  List<(int, double)>? table;
-
-  /// 위치표가 자동으로 찾은 격자에서 온 것인지 (번호 칸 글자가 아니라)
-  bool fromGrid = false;
-
-  Map<String, Object?> toJson() => {
-        'a': a.toJson(),
-        'b': b.toJson(),
-        if (table != null) 'table': [for (final (n, v) in table!) [n, v]],
-        'fromGrid': fromGrid,
-      };
-  static Pair fromJson(Map? j) {
-    final p = Pair();
-    if (j == null) return p;
-    p
-      ..a = Pin.fromJson(j['a'] as Map?)
-      ..b = Pin.fromJson(j['b'] as Map?)
-      ..fromGrid = j['fromGrid'] == true;
-    if (j['table'] is List) {
-      p.table = [for (final r in j['table'] as List) (((r as List)[0] as num).toInt(), (r[1] as num).toDouble())];
-    }
-    return p;
-  }
-}
+export '../models/grid.dart';
 
 bool validPair(Pair p, String key) {
   final a = p.a, b = p.b;
