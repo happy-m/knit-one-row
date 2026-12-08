@@ -1,5 +1,4 @@
 // 작품과 파트. 바뀌면 Store.touch()로 알리고, storage.dart가 저장한다
-import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart' show ValueNotifier;
