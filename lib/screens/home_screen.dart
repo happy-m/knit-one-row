@@ -19,7 +19,7 @@ import 'new_project_screen.dart';
 import 'open_part.dart';
 import 'project_screen.dart';
 
-const appVersion = '0.13.1';
+const appVersion = '0.13.2';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -126,14 +126,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _push(Widget screen) => push<void>(context, screen);
 
-  /// 오른쪽 위 ⋯ : 백업과 앱 정보
+  /// 오른쪽 위 ⋯ : 백업과 앱 정보.
+  /// 파일 고르기는 누른 그 순간에 열어야 한다 (사파리는 창이 닫힌 뒤에 열면 막는다)
   Future<void> _menu() async {
-    final v = await sheet<String>(context, '뜨개한단 v$appVersion', [
-      SheetItem('백업 내보내기', 'export', sub: _backupWhen()),
-      const SheetItem('백업 가져오기', 'import'),
-    ]);
-    if (v == 'export') await _export();
-    if (v == 'import') await _import();
+    Widget row(BuildContext ctx, String label, String? sub, Future<void> Function() act) => SheetRow(
+          onTap: () {
+            Navigator.of(ctx).pop();
+            act();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                Expanded(child: Text(label, style: const TextStyle(fontSize: 16, color: Palette.ink))),
+                if (sub != null) Text(sub, style: const TextStyle(fontSize: 14, color: Palette.muted)),
+              ],
+            ),
+          ),
+        );
+    await showSheet<void>(context, '뜨개한단 v$appVersion', (ctx) => [
+          row(ctx, '백업 내보내기', _backupWhen(), _export),
+          row(ctx, '백업 가져오기', null, _import),
+        ]);
   }
 
   /// 마지막 백업이 언제인지 한 줄
