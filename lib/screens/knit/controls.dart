@@ -102,13 +102,21 @@ class RowCard extends StatelessWidget {
                   const Text('단', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.ink)),
                   const SizedBox(width: 6),
                   Text('/ ${p.lastRow}', style: numStyle(size: 14, color: Palette.muted)),
+                  // 단마다 코 수가 다른 차트: 이 단 코 수
+                  if (sts != null) ...[
+                    const Spacer(),
+                    Text('$sts', style: numStyle(size: 16)),
+                    const Text('코', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.ink)),
+                  ],
                 ],
               ),
               const SizedBox(height: 3),
               Text(
                 p.done
                     ? '${p.name} 완료'
-                    : '${(p.round ?? false) ? '원통 · 오른쪽에서 왼쪽' : '${rs ? '겉면 · 왼쪽' : '안면 · 오른쪽'}으로 읽기'}${sts == null ? '' : ' · 이 단 $sts코'}',
+                    : (p.round ?? false)
+                        ? '원통 · 오른쪽에서 왼쪽'
+                        : '${rs ? '겉면 · 왼쪽' : '안면 · 오른쪽'}으로 읽기',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 14, color: Palette.ink),
