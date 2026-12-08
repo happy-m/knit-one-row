@@ -63,8 +63,10 @@ class _RegionPickScreenState extends State<RegionPickScreen> {
     if (mounted) setState(() => _img = img);
   }
 
+  /// 앞뒤 쪽으로. 끝에서 넘기면 반대쪽 끝으로 돌아간다 (마지막 쪽 다음은 1쪽)
   void _step(int d) {
-    final n = (_page + d).clamp(1, widget.project.pages);
+    final total = widget.project.pages;
+    final n = (_page - 1 + d) % total + 1;
     if (n == _page) return;
     _page = n;
     _load();
@@ -109,8 +111,8 @@ class _RegionPickScreenState extends State<RegionPickScreen> {
             ),
             Footer(
               children: [
-                OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('취소')),
-                FilledButton(onPressed: _area == null ? null : () => Navigator.of(context).pop(Legend(_page, _area!)), child: const Text('저장')),
+                // 닫기는 위의 X로 한다
+                FilledButton(onPressed: _area == null ? null : () => Navigator.of(context).pop(Legend(_page, _area!)), child: const Text('영역 저장')),
               ],
             ),
           ],
