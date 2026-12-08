@@ -111,6 +111,9 @@ class Part {
   bool done = false;
   bool touched = false;
 
+  /// 마지막으로 보던 확대 정도: 한 단이 화면에서 차지하는 높이(px). 없으면 기본값
+  double? rowPx;
+
   /// 전체 반복에서 지금 몇 번째(1부터), 구간 반복별 지금 회차, 지금 단에서 표시한 칸
   int rep = 1;
   Map<String, int> rr = {};
@@ -141,6 +144,7 @@ class Part {
         'row': row,
         'done': done,
         'touched': touched,
+        if (rowPx != null) 'rowPx': rowPx,
         'rep': rep,
         'rr': rr,
         'mark': mark,
@@ -193,6 +197,7 @@ class Part {
       ..row = j['row'] as int? ?? 1
       ..done = j['done'] as bool? ?? false
       ..touched = j['touched'] as bool? ?? false
+      ..rowPx = (j['rowPx'] as num?)?.toDouble()
       ..rep = (j['rep'] as num?)?.toInt() ?? 1
       ..rr = {for (final e in ((j['rr'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num).toInt()}
       ..mark = (j['mark'] as num?)?.toInt()
