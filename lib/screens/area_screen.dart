@@ -124,7 +124,7 @@ class _AreaScreenState extends State<AreaScreen> {
     // 격자를 못 찾았거나 확인 창에서 '직접 맞추기'를 고르면 번호 칸 두 곳으로 맞춘다
     final start = found == null
         ? -1
-        : await push<int>(context, _ConfirmDialog(found: found!), fullscreen: true);
+        : await push<int>(context, _ConfirmDialog(found: found), fullscreen: true);
     if (start == null || !mounted) return;
     if (start < 0) {
       if (found == null) toast(context, '격자 선을 찾지 못했습니다. 번호 칸 두 곳으로 맞춰주세요.');
