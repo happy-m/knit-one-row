@@ -20,11 +20,7 @@ class ChartPainter extends CustomPainter {
     this.markLabel,
     this.repBands = const [],
     this.pins = const [],
-    this.doneBands = const [],
   });
-
-  /// 이미 뜬 단들의 범위 (흰색으로 흐리게 덮는다)
-  final List<(double, double)> doneBands;
 
   /// 지금 단에서 표시한 칸의 왼쪽·오른쪽 (쪽 기준)
   final (double, double)? mark;
@@ -83,9 +79,6 @@ class ChartPainter extends CustomPainter {
           canvas.drawLine(Offset(x(b.xs.first), y(v)), Offset(x(b.xs.last), y(v)), p);
         }
       }
-    }
-    for (final (t, b) in doneBands) {
-      canvas.drawRect(Rect.fromLTRB(0, y(t), size.width, y(b)), Paint()..color = const Color(0x9EFFFFFF));
     }
     final r = band;
     if (r != null) {

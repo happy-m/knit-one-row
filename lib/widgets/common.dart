@@ -362,8 +362,7 @@ class Steps extends StatelessWidget {
 OverlayEntry? _toast;
 Timer? _toastTimer;
 
-/// 위쪽에 잠깐 뜨는 알림. action을 주면 오른쪽에 버튼이 붙는다 (예: 취소)
-void toast(BuildContext context, String message, {Duration duration = const Duration(milliseconds: 2800), String? action, VoidCallback? onAction}) {
+void toast(BuildContext context, String message, {Duration duration = const Duration(milliseconds: 2800)}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   _toast?.remove();
@@ -375,41 +374,17 @@ void toast(BuildContext context, String message, {Duration duration = const Dura
       left: 16,
       right: 16,
       child: IgnorePointer(
-        ignoring: action == null,
         child: Center(
           child: Material(
             color: const Color(0x00000000),
             child: Container(
-              padding: action == null ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12) : const EdgeInsets.fromLTRB(16, 8, 8, 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: Palette.ink,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: const [BoxShadow(color: Color(0x592F3B33), blurRadius: 18, offset: Offset(0, 6))],
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(child: Text(message, style: const TextStyle(fontFamily: 'Pretendard', color: Colors.white, fontSize: 14, height: 1.45))),
-                  if (action != null) ...[
-                    const SizedBox(width: 12),
-                    GestureDetector(
-                      onTap: () {
-                        _toastTimer?.cancel();
-                        _toast?.remove();
-                        _toast = null;
-                        onAction?.call();
-                      },
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 40),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x80FFFFFF))),
-                        child: Text(action, style: const TextStyle(fontFamily: 'Pretendard', color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+              child: Text(message, style: const TextStyle(fontFamily: 'Pretendard', color: Colors.white, fontSize: 14, height: 1.45)),
             ),
           ),
         ),

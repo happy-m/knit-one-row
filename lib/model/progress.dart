@@ -181,19 +181,6 @@ extension Progress on Part {
   /// 지금 단의 위·아래 (쪽 기준). 다 떴으면 null
   (double, double)? get currentBand => done ? null : bandOf(rowIndexOf(row));
 
-  /// 이미 뜬 단들이 차지하는 범위 (덩어리마다 위·아래). 차트에서 흐리게 덮는다
-  List<(double, double)> get doneBands {
-    final from = done ? 0 : rowIndexOf(row) + 1; // 위에서부터 센 줄 번호: 지금 단 바로 아래부터
-    final out = <(double, double)>[];
-    var i = 0;
-    for (final b in blocks!) {
-      final start = from - i < 0 ? 0 : from - i;
-      if (start < b.rows) out.add((b.ys[start], b.ys[b.rows]));
-      i += b.rows;
-    }
-    return out;
-  }
-
   /// 메모가 있는 단들의 위·아래
   List<(double, double)> get memoBands => [
         for (final m in memos)
