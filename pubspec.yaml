@@ -1,7 +1,7 @@
 name: knit_one_row
 description: 뜨개한단 (Knit One Row) - 도안을 보면서 한 단씩 따라가는 뜨개 앱
 publish_to: none
-version: 0.13.2+29
+version: 0.14.0+30
 
 environment:
   sdk: ^3.14.0
@@ -19,6 +19,8 @@ dependencies:
   web: ^1.1.0
   zxing2: ^0.2.4
   url_launcher: ^6.3.0
+  home_widget: ^0.9.4
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:

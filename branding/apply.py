@@ -1,4 +1,5 @@
-"""flutter create가 만든 web/, android/ 위에 뜨개한단 아이콘·이름·시작 화면을 덮어쓴다 (빌드할 때 CI가 실행)."""
+"""flutter create가 만든 web/ 위에 뜨개한단 아이콘·이름·시작 화면을 덮어쓴다 (빌드할 때 CI가 실행).
+android/는 저장소에 들어 있지만, 아이콘을 바꿨을 때 다시 맞출 수 있게 같은 일을 한 번 더 한다."""
 import pathlib
 import re
 import shutil

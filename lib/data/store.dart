@@ -45,11 +45,15 @@ class Store {
     _timer = Timer(const Duration(milliseconds: 300), () => unawaited(saveNow()));
   }
 
+  /// 저장한 뒤에 할 일 (홈 화면 위젯 맞추기). main에서 정한다
+  static Future<void> Function()? afterSave;
+
   /// 기다리던 저장을 바로 한다 (앱을 내릴 때, 백업 전)
-  static Future<void> saveNow() {
+  static Future<void> saveNow() async {
     _timer?.cancel();
     _timer = null;
-    return Storage.saveAll(projects);
+    await Storage.saveAll(projects);
+    await afterSave?.call();
   }
 
   /// 마지막으로 백업을 내보낸 때. 없으면 null

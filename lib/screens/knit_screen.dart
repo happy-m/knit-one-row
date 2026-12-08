@@ -133,6 +133,8 @@ class _KnitScreenState extends State<KnitScreen> {
     widget.project.lastPartId = _p.id;
     // 연 것도 '뜬' 것으로 본다 (홈 목록이 최근 순)
     WidgetsBinding.instance.addPostFrameCallback((_) => _touch());
+    // 홈 화면 위젯에서 단을 옮기고 돌아오면 다시 그린다
+    Store.changed.addListener(_onStore);
     _view.addListener(_rememberZoom);
     _load();
   }
@@ -156,8 +158,13 @@ class _KnitScreenState extends State<KnitScreen> {
     Store.touch();
   }
 
+  void _onStore() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    Store.changed.removeListener(_onStore);
     _view.dispose();
     super.dispose();
   }

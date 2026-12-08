@@ -28,12 +28,11 @@ jobs:
         with:
           channel: stable
           cache: true
-      # android/, web/ 폴더는 저장소에 두지 않고 매번 만든다 (우리 코드는 lib/와 pubspec.yaml뿐)
-      - name: 플랫폼 폴더 만들기
+      # android/은 저장소에 있다 (홈 화면 위젯·서명 설정). web/은 매번 만들고 뜨개한단 아이콘·이름을 덮어쓴다
+      - name: 웹 폴더 만들기
         run: |
-          mkdir -p /tmp/keep && cp -r lib test assets branding pubspec.yaml analysis_options.yaml /tmp/keep/
-          flutter create --platforms=android,web --project-name knit_one_row --org io.github.happym .
-          rm -rf lib test && cp -r /tmp/keep/lib /tmp/keep/test /tmp/keep/assets /tmp/keep/branding . && cp /tmp/keep/pubspec.yaml /tmp/keep/analysis_options.yaml .
+          flutter create --platforms=web --project-name knit_one_row --org io.github.happym .
+          git checkout -- lib test pubspec.yaml analysis_options.yaml android && git clean -fdq -- lib test android
           python3 branding/apply.py
           flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -51,7 +50,20 @@ jobs:
           git -c user.name=ci -c user.email=ci@example.invalid commit -qm "web build ${GITHUB_SHA}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" web-build
           rm -rf .git
+      # 서명 키 (GitHub Secrets). 없으면 디버그 키로 서명한다 (그러면 덮어 설치가 안 된다)
+      - name: 서명 키 준비
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 Secret이 없어 디버그 키로 서명합니다"
+          fi
       - run: flutter build apk --release
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - run: cp build/app/outputs/flutter-apk/app-release.apk build/web/knit-one-row.apk
       - uses: actions/upload-pages-artifact@v3
         with:
