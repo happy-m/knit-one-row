@@ -13,12 +13,12 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
-import 'area_screen.dart';
+import 'open_part.dart';
 import 'knit_screen.dart';
 import 'new_project_screen.dart';
 import 'project_screen.dart';
 
-const appVersion = '0.9.0';
+const appVersion = '0.10.0';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -113,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: _ProjectRow(
                         project: p,
                         onOpen: () => _push(ProjectScreen(project: p)),
-                        onResume: (part) => _push(part.ready ? KnitScreen(project: p, part: part) : AreaScreen(project: p, part: part)),
+                        onResume: (part) => _push(partScreen(p, part)),
                       ),
                     ),
                   if (projects.isEmpty)

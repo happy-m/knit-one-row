@@ -1,9 +1,6 @@
 // 파트: 도안의 한 부분(뒷판, 소매…)과 그 격자·진행·반복·메모·핀
-import 'dart:ui' show Rect;
-
-import 'calib.dart';
-import 'gridfind.dart';
 import 'progress.dart';
+import 'seg.dart';
 
 /// 파트의 상태: 격자 맞추기 전, 시작 전, 뜨는 중, 완료
 enum PartStatus { setup, ready, active, done }
@@ -30,7 +27,10 @@ class WholeRepeat {
 const pinKinds = {'S': 'Start', 'E': 'End', 'M1': 'Marker 1', 'M2': 'Marker 2'};
 
 class KnitPin {
-  KnitPin({required this.x, required this.y, required this.label, required this.at});
+  KnitPin({required this.x, required this.y, required this.label, required this.at, this.seg = 0});
+
+  /// 꽂은 구간 번호
+  final int seg;
 
   /// 꽂은 자리 (쪽 기준 0~1)
   final double x, y;
@@ -42,12 +42,13 @@ class KnitPin {
   /// 짧게: "7단 12칸"
   String get where => label.replaceAll('번 칸', '칸');
 
-  Map<String, Object?> toJson() => {'x': x, 'y': y, 'label': label, 'at': at};
+  Map<String, Object?> toJson() => {'x': x, 'y': y, 'label': label, 'at': at, 'seg': seg};
   static KnitPin fromJson(Map j) => KnitPin(
         x: (j['x'] as num).toDouble(),
         y: (j['y'] as num).toDouble(),
         label: '${j['label'] ?? ''}',
         at: (j['at'] as num?)?.toInt() ?? 0,
+        seg: (j['seg'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -60,20 +61,23 @@ class RowMemo {
 }
 
 class Part {
-  Part({required this.id, required this.name, required this.kind, required this.page});
+  Part({required this.id, required this.name, required this.kind, required List<int> pages}) : segs = [for (final p in pages) Seg(p)];
 
   final String id;
   String name;
   PartKind kind;
 
-  /// 차트가 있는 쪽 (1부터)
-  int page;
+  /// 구간들: 차트가 있는 쪽마다 하나, 뜨는 순서대로 (보통 하나)
+  List<Seg> segs;
 
-  /// 사용자가 잡은 차트 영역 (쪽 기준 0~1)
-  Rect? area;
+  /// 고른 쪽들 (순서대로)
+  List<int> get pages => [for (final s in segs) s.page];
 
-  /// 격자 덩어리들, 위에서 아래로 (선 위치는 쪽 기준 0~1). 위아래로 떨어진 차트를 한 파트로 묶으면 여러 개
-  List<GridBlock>? blocks;
+  /// "8쪽", "8·9쪽"
+  String get pagesLabel => '${pages.toSet().join('·')}쪽';
+
+  /// 마지막으로 보던 확대 정도: 한 단이 화면에서 차지하는 높이(px). 없으면 기본값
+  double? rowPx;
 
   /// 단 메모, 단 번호 순
   List<RowMemo> memos = [];
@@ -93,14 +97,6 @@ class Part {
     }
     return best;
   }
-
-  /// 직접 맞추기에서 찍은 기준점 (단: 세로, 코: 가로). 자동으로 맞췄으면 null
-  Pair? calRows, calCols;
-
-  /// 맨 아래 단 번호, 코 번호가 시작하는 값과 방향
-  int rowStart = 1;
-  int colStart = 1;
-  bool rtl = true;
 
   /// 뜨는 방식: 원통인지, 평면이면 첫 단이 겉면인지. null이면 아직 안 정함
   bool? round;
@@ -127,14 +123,8 @@ class Part {
         'id': id,
         'name': name,
         'kind': kind.name,
-        'page': page,
-        if (area != null) 'area': [area!.left, area!.top, area!.right, area!.bottom],
-        if (blocks != null) 'blocks': [for (final b in blocks!) {'xs': b.xs, 'ys': b.ys}],
-        if (calRows != null) 'calRows': calRows!.toJson(),
-        if (calCols != null) 'calCols': calCols!.toJson(),
-        'rowStart': rowStart,
-        'colStart': colStart,
-        'rtl': rtl,
+        'segs': [for (final s in segs) s.toJson()],
+        if (rowPx != null) 'rowPx': rowPx,
         'round': round,
         'firstRightSide': firstRightSide,
         'memos': [for (final m in memos) {'row': m.row, 'text': m.text}],
@@ -167,23 +157,15 @@ class Part {
   }
 
   static Part fromJson(Map<String, Object?> j) {
-    List<double> nums(Object? v) => [for (final x in v! as List) (x as num).toDouble()];
-    final a = j['area'] == null ? null : nums(j['area']);
     return Part(
       id: j['id']! as String,
       name: j['name']! as String,
       kind: PartKind.values.firstWhere((k) => k.name == j['kind'], orElse: () => PartKind.chart),
-      page: j['page']! as int,
+      pages: const [],
     )
-      ..area = a == null ? null : Rect.fromLTRB(a[0], a[1], a[2], a[3])
-      ..blocks = j['blocks'] == null
-          ? null
-          : [for (final b in j['blocks']! as List) GridBlock(nums((b as Map)['xs']), nums(b['ys']))]
-      ..calRows = j['calRows'] == null ? null : Pair.fromJson(j['calRows'] as Map)
-      ..calCols = j['calCols'] == null ? null : Pair.fromJson(j['calCols'] as Map)
-      ..rowStart = j['rowStart'] as int? ?? 1
-      ..colStart = j['colStart'] as int? ?? 1
-      ..rtl = j['rtl'] as bool? ?? true
+      // 예전 기록은 구간 없이 쪽·격자가 파트에 바로 들어 있다: 구간 하나로 읽는다
+      ..segs = j['segs'] is List ? [for (final s in j['segs']! as List) Seg.fromJson(s as Map)] : [Seg.fromJson(j)]
+      ..rowPx = (j['rowPx'] as num?)?.toDouble()
       ..round = j['round'] as bool?
       ..firstRightSide = j['firstRightSide'] as bool? ?? true
       ..memos = [
@@ -220,12 +202,30 @@ class Part {
               ? PartStatus.active
               : PartStatus.ready;
 
-  bool get hasGrid => blocks != null && blocks!.isNotEmpty;
+  /// 모든 구간의 격자를 맞췄는지
+  bool get hasGrid => segs.isNotEmpty && segs.every((s) => s.hasGrid);
   bool get ready => hasGrid && round != null;
-  int get rows => hasGrid ? blocks!.fold(0, (a, b) => a + b.rows) : 0;
-  int get cols => hasGrid ? blocks!.fold(0, (a, b) => b.cols > a ? b.cols : a) : 0;
-  int get firstRow => rowStart;
-  int get lastRow => rowStart + rows - 1;
+
+  /// 파트 전체의 단 범위: 구간들의 단 번호를 모두 합친 것
+  int get firstRow => segs.where((s) => s.hasGrid).fold<int?>(null, (m, s) => m == null || s.firstRow < m ? s.firstRow : m) ?? 1;
+  int get lastRow => segs.where((s) => s.hasGrid).fold<int?>(null, (m, s) => m == null || s.lastRow > m ? s.lastRow : m) ?? 1;
+  int get rows => lastRow - firstRow + 1;
+
+  /// 그 단이 들어 있는 구간 번호. 어느 구간에도 없으면 가장 가까운 구간
+  int segIndexFor(int row) {
+    var best = 0;
+    var bd = 1 << 30;
+    for (final (i, s) in segs.indexed) {
+      if (!s.hasGrid) continue;
+      if (s.contains(row)) return i;
+      final d = row < s.firstRow ? s.firstRow - row : row - s.lastRow;
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    }
+    return best;
+  }
 
   /// 지금 단이 겉면인지 (원통은 늘 겉면). 반복으로 실제로 뜬 순서를 따른다
   bool get rightSideNow {
@@ -238,19 +238,5 @@ class Part {
     if (round ?? false) return true;
     final even = (r - firstRow) % 2 == 0;
     return even ? firstRightSide : !firstRightSide;
-  }
-
-  /// 단 번호 → 위에서부터 센 줄 번호
-  int rowIndexOf(int r) => rows - 1 - (r - rowStart);
-
-  /// 위에서부터 센 줄 번호 → 그 줄의 위·아래 위치 (쪽 기준 0~1)
-  (double, double) bandOf(int index) {
-    var i = index.clamp(0, rows - 1);
-    for (final b in blocks!) {
-      if (i < b.rows) return (b.ys[i], b.ys[i + 1]);
-      i -= b.rows;
-    }
-    final last = blocks!.last;
-    return (last.ys[last.rows - 1], last.ys[last.rows]);
   }
 }

@@ -11,6 +11,7 @@ import '../widgets/icons.dart';
 import '../widgets/memo.dart';
 import '../widgets/part_badge.dart';
 import 'area_screen.dart';
+import 'open_part.dart';
 import 'doc_screen.dart';
 import 'info_screen.dart';
 import 'knit_screen.dart';
@@ -50,13 +51,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
 
   void _openPart(Part part) {
     final p = widget.project;
-    if (part.ready) {
-      _go(KnitScreen(project: p, part: part));
-    } else if (part.hasGrid) {
-      _go(ModeScreen(project: p, part: part));
-    } else {
-      _go(AreaScreen(project: p, part: part));
-    }
+    _go(partScreen(p, part));
   }
 
   /// 작품 메뉴 (웹앱의 작품 설정)
@@ -179,7 +174,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final bits = <String>[];
     if (x.ready) bits.add((x.round ?? false) ? '원통' : '평면');
     if (x.hasGrid) bits.add('${x.firstRow}~${x.lastRow}단');
-    bits.add('${x.page}쪽');
+    bits.add(x.pagesLabel);
     if (x.ranges.isNotEmpty) bits.add('구간 반복 ${x.ranges.length}개');
     if (x.whole != null) bits.add('전체 ${x.whole!.times == null ? '횟수 미정' : '${x.whole!.times}번'}');
     return bits.join(' · ');

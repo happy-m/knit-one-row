@@ -17,7 +17,7 @@ class PartAddScreen extends StatefulWidget {
 
   final Project project;
 
-  /// 있으면 이 파트의 페이지를 다시 고른다 (격자 맞추기의 '페이지 다시 고르기')
+  /// 있으면 이 파트의 이름·페이지를 고친다 (격자 맞추기의 '페이지 다시 고르기', 파트 메뉴의 고치기)
   final Part? part;
 
   @override
@@ -27,7 +27,9 @@ class PartAddScreen extends StatefulWidget {
 class _PartAddScreenState extends State<PartAddScreen> {
   late final _name = TextEditingController(text: widget.part?.name ?? '');
   late PartKind _kind = widget.part?.kind ?? PartKind.chart;
-  late int? _page = widget.part?.page;
+  /// 고른 쪽들, 고른 순서대로 (차트가 여러 쪽에 걸쳐 있으면 뜨는 순서대로 고른다)
+  late final List<int> _pages = [...?widget.part?.pages];
+  late final String _before = widget.part?.pages.join(',') ?? '';
   final Map<int, Future<ui.Image?>> _thumbs = {};
 
   @override
@@ -46,23 +48,29 @@ class _PartAddScreenState extends State<PartAddScreen> {
       _thumbs.putIfAbsent(page, () => widget.project.openDoc().then((d) => renderPage(d.pages[page - 1], longSide: 260)));
 
   Future<void> _tap(int page) async {
-    if (_page == page) {
-      setState(() => _page = null);
+    if (_pages.contains(page)) {
+      setState(() => _pages.remove(page));
       return;
     }
-    final ok = await push<bool>(context, _PagePreview(project: widget.project, page: page), fullscreen: true);
-    if (ok == true && mounted) setState(() => _page = page);
+    final label = _pages.isEmpty ? '이 페이지로 고르기' : '${_pages.length + 1}번째로 고르기';
+    final ok = await push<bool>(context, _PagePreview(project: widget.project, page: page, pickLabel: label), fullscreen: true);
+    if (ok == true && mounted) setState(() => _pages.add(page));
   }
 
   void _next() {
     final old = widget.part;
     if (old != null) {
-      if (old.page != _page) {
-        old
-          ..page = _page!
-          ..area = null
-          ..blocks = null;
-      }
+      // 그대로 남은 쪽은 맞춰 둔 격자를 유지하고, 새로 고른 쪽만 빈 구간으로 둔다
+      final keep = [...old.segs];
+      old.segs = [
+        for (final pg in _pages)
+          () {
+            final i = keep.indexWhere((s) => s.page == pg);
+            return i < 0 ? Seg(pg) : keep.removeAt(i);
+          }(),
+      ];
+      // 구간이 바뀌면 그 구간에 꽂았던 핀은 자리가 맞지 않으므로 뺀다
+      if (old.pages.join(',') != _before) old.pins = {};
       old
         ..name = _name.text.trim()
         ..kind = _kind;
@@ -70,7 +78,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
       Navigator.of(context).pop();
       return;
     }
-    final part = Part(id: Store.uid(), name: _name.text.trim(), kind: _kind, page: _page!);
+    final part = Part(id: Store.uid(), name: _name.text.trim(), kind: _kind, pages: _pages);
     widget.project.parts.add(part);
     Store.touch();
     replaceWith(context, AreaScreen(project: widget.project, part: part));
@@ -79,9 +87,10 @@ class _PartAddScreenState extends State<PartAddScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.project;
-    final can = _name.text.trim().isNotEmpty && _page != null;
+    final can = _name.text.trim().isNotEmpty && _pages.isNotEmpty;
+    final many = _pages.length > 1;
     return Scaffold(
-      appBar: Header(title: widget.part == null ? '파트 추가' : '페이지 다시 고르기', sub: '${p.name}${p.size.isNotEmpty ? ' · 사이즈 ${p.size}' : ''}'),
+      appBar: Header(title: widget.part == null ? '파트 추가' : '파트 고치기', sub: '${p.name}${p.size.isNotEmpty ? ' · 사이즈 ${p.size}' : ''}'),
       body: SafeArea(
         top: false,
         child: Column(
@@ -97,7 +106,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
                         Field(
                           label: '도안 형태',
                           strong: true,
-                          child: Seg<PartKind>(
+                          child: Choice<PartKind>(
                             value: _kind,
                             options: const {PartKind.chart: '기호 차트', PartKind.circ: '원형 차트', PartKind.text: '글 설명만'},
                             onChanged: (k) {
@@ -112,9 +121,14 @@ class _PartAddScreenState extends State<PartAddScreen> {
                         const Text('차트가 있는 페이지를 고르세요', style: labelStyle),
                         const SizedBox(height: 6),
                         const Text(
-                          '페이지를 탭하면 크게 보고 고를 수 있습니다. 고른 페이지를 다시 누르면 빠집니다.',
+                          '페이지를 탭하면 크게 보고 고를 수 있습니다. 고른 페이지를 다시 누르면 빠집니다. 차트가 여러 쪽에 걸쳐 있으면 뜨는 순서대로 모두 고르세요.',
                           style: hintStyle,
                         ),
+                        if (many)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text('고른 순서  ${_pages.map((p) => '$p쪽').join(' → ')}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.mocha)),
+                          ),
                         const SizedBox(height: 10),
                       ],
                     ),
@@ -131,7 +145,8 @@ class _PartAddScreenState extends State<PartAddScreen> {
                       itemCount: p.pages,
                       itemBuilder: (context, i) {
                         final page = i + 1;
-                        final on = _page == page;
+                        final order = _pages.indexOf(page);
+                        final on = order >= 0;
                         return GestureDetector(
                           onTap: () => _tap(page),
                           child: Column(
@@ -161,7 +176,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
                                             width: 26,
                                             height: 26,
                                             decoration: const BoxDecoration(color: Palette.mocha, shape: BoxShape.circle),
-                                            child: Center(child: Text('1', style: numStyle(size: 13, color: Colors.white))),
+                                            child: Center(child: Text('${order + 1}', style: numStyle(size: 13, color: Colors.white))),
                                           ),
                                         ),
                                     ],
@@ -179,7 +194,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
                 ],
               ),
             ),
-            Footer(children: [FilledButton(onPressed: can ? _next : null, child: Text(widget.part == null ? '다음: 영역 지정' : '이 페이지로 바꾸기'))]),
+            Footer(children: [FilledButton(onPressed: can ? _next : null, child: Text('${widget.part == null ? '다음: 영역 지정' : '저장'}${many ? ' (구간 ${_pages.length}개)' : ''}'))]),
           ],
         ),
       ),
@@ -189,7 +204,9 @@ class _PartAddScreenState extends State<PartAddScreen> {
 
 /// 페이지를 크게 보고 고를지 정한다 (웹앱의 페이지 미리보기: 전체 화면, 확대 가능)
 class _PagePreview extends StatelessWidget {
-  const _PagePreview({required this.project, required this.page});
+  const _PagePreview({required this.project, required this.page, required this.pickLabel});
+
+  final String pickLabel;
 
   final Project project;
   final int page;
@@ -227,7 +244,7 @@ class _PagePreview extends StatelessWidget {
             Footer(
               children: [
                 OutlinedButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('닫기')),
-                FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('이 페이지로 고르기')),
+                FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(pickLabel)),
               ],
             ),
           ],

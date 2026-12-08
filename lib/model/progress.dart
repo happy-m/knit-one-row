@@ -1,5 +1,6 @@
 // 뜨는 진행과 반복 계산: 다음 단·이전 단, 구간 반복, 전체 반복 (웹앱 model/progress.js)
 import 'part.dart';
+import 'seg.dart';
 
 enum StepResult { next, range, repeat, finished }
 
@@ -136,70 +137,23 @@ extension Progress on Part {
     return null;
   }
 
-  /// 쪽 기준 y → 가장 가까운 단 번호
-  int rowAtY(double y) {
-    var best = firstRow;
-    var bd = double.infinity;
-    var i = 0;
-    for (final b in blocks!) {
-      for (var k = 0; k < b.rows; k++, i++) {
-        final c = (b.ys[k] + b.ys[k + 1]) / 2;
-        final d = (c - y).abs();
-        if (d < bd) {
-          bd = d;
-          best = rowStart + rows - 1 - i;
-        }
-      }
-    }
-    return best;
-  }
+  // ---- 차트 위에 그릴 것들: 구간 하나(sg) 안에서의 위치 (쪽 기준) ----
 
-  /// 코 칸들 (가장 넓은 덩어리 기준): 번호와 왼쪽·오른쪽 위치
-  List<(int, double, double)> get colCells {
-    final bl = blocks!.reduce((a, b) => a.cols >= b.cols ? a : b);
-    return [
-      for (var j = 0; j < bl.cols; j++) (rtl ? colStart + bl.cols - 1 - j : colStart + j, bl.xs[j], bl.xs[j + 1]),
-    ];
-  }
-
-  int colAtX(double x) {
-    final cs = colCells;
-    var best = cs.first;
-    for (final c in cs) {
-      if (((c.$2 + c.$3) / 2 - x).abs() < ((best.$2 + best.$3) / 2 - x).abs()) best = c;
-    }
-    return best.$1;
-  }
-
-  (double, double)? colSpan(int n) {
-    for (final c in colCells) {
-      if (c.$1 == n) return (c.$2, c.$3);
-    }
-    return null;
-  }
-
-  /// 지금 단의 위·아래 (쪽 기준). 다 떴으면 null
-  (double, double)? get currentBand => done ? null : bandOf(rowIndexOf(row));
+  /// 지금 단의 위·아래. 다 떴거나 지금 단이 이 구간에 없으면 null
+  (double, double)? bandIn(Seg sg) => done || !sg.contains(row) ? null : sg.bandOf(row);
 
   /// 메모가 있는 단들의 위·아래
-  List<(double, double)> get memoBands => [
+  List<(double, double)> memoBandsIn(Seg sg) => [
         for (final m in memos)
-          if (m.row >= firstRow && m.row <= lastRow) bandOf(rowIndexOf(m.row)),
+          if (sg.contains(m.row)) sg.bandOf(m.row),
       ];
 
   /// 구간 반복들의 위·아래 (끝 단의 위 ~ 시작 단의 아래)
-  List<(double, double)> get repBands => [
+  List<(double, double)> repBandsIn(Seg sg) => [
         for (final g in ranges)
-          if (g.from <= lastRow && g.to >= firstRow)
-            (bandOf(rowIndexOf(g.to.clamp(firstRow, lastRow))).$1, bandOf(rowIndexOf(g.from.clamp(firstRow, lastRow))).$2),
+          if (g.from <= sg.lastRow && g.to >= sg.firstRow) (sg.bandOf(g.to.clamp(sg.firstRow, sg.lastRow)).$1, sg.bandOf(g.from.clamp(sg.firstRow, sg.lastRow)).$2),
       ];
 
   /// 표시한 칸의 왼쪽·오른쪽
-  (double, double)? get markSpan => done || mark == null ? null : colSpan(mark!);
-
-  /// 단 번호 → 그 단 가운데 y (쪽 기준)
-  double rowCenter(int r) {
-    final (t, b) = bandOf(rowIndexOf(r.clamp(firstRow, lastRow)));
-    return (t + b) / 2;
-  }
+  (double, double)? markSpanIn(Seg sg) => done || mark == null || !sg.contains(row) ? null : sg.colSpan(mark!);
 }

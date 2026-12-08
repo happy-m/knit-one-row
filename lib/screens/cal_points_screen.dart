@@ -20,7 +20,10 @@ const _weak = Color(0x597A6252);
 const _guide = Color(0x73D7263D);
 
 class CalPointsScreen extends StatefulWidget {
-  const CalPointsScreen({super.key, required this.project, required this.part, required this.isRow, this.hint});
+  const CalPointsScreen({super.key, required this.project, required this.part, this.seg = 0, required this.isRow, this.hint});
+
+  /// 맞출 구간 번호
+  final int seg;
 
   final Project project;
   final Part part;
@@ -51,14 +54,15 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
   final Map<String, Timer> _timers = {};
 
   Part get _p => widget.part;
+  Seg get _s => _p.segs[widget.seg];
 
   @override
   void initState() {
     super.initState();
     if (widget.isRow) {
-      _pair = _p.calRows ??= Pair();
+      _pair = _s.calRows ??= Pair();
     } else {
-      _pair = _p.calCols ??= Pair();
+      _pair = _s.calCols ??= Pair();
     }
     _nA.text = _pair.a.n?.toString() ?? '';
     _nB.text = _pair.b.n?.toString() ?? '';
@@ -84,7 +88,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
 
   /// 보여줄 범위: 영역에 번호 칸이 들어오도록 조금 넓힌다
   Rect get _show {
-    final a = _p.area!;
+    final a = _s.area!;
     return Rect.fromLTRB(
       math.max(0, a.left - a.width * 0.04),
       math.max(0, a.top - a.height * 0.04),
@@ -95,7 +99,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
 
   Future<void> _load() async {
     try {
-      final page = (await widget.project.openDoc()).pages[_p.page - 1];
+      final page = (await widget.project.openDoc()).pages[_s.page - 1];
       final c = await renderCrop(page, _show, longSide: 2400).timeout(const Duration(seconds: 40));
       final s = _show;
       final labels = (await readNumberLabels(page)).where((l) => s.contains(Offset(l.cx, l.cy))).toList();
@@ -149,7 +153,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
     final p = pairFromBlocks(
       h.blocks,
       isRow: widget.isRow,
-      rowStart: widget.isRow ? h.numbers.rowStart : _p.rowStart,
+      rowStart: widget.isRow ? h.numbers.rowStart : _s.rowStart,
       colStart: h.numbers.colStart,
       rtl: h.numbers.rtl,
     );
@@ -221,7 +225,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
     }
     bool est(Pin q) => q.at(_key) == null || q.est;
     if (!est(_pair.a) || !est(_pair.b) || other.n == null || other.n == n) return null;
-    final a = _p.area!;
+    final a = _s.area!;
     final lo = math.min(_pair.a.n!, _pair.b.n!), hi = math.max(_pair.a.n!, _pair.b.n!);
     final cnt = hi - lo + 1;
     for (final q in [_pair.a, _pair.b]) {
@@ -297,24 +301,22 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
 
   Future<void> _next() async {
     if (widget.isRow) {
-      final done = await push<bool>(context, CalPointsScreen(project: widget.project, part: _p, isRow: false, hint: widget.hint));
+      final done = await push<bool>(context, CalPointsScreen(project: widget.project, part: _p, seg: widget.seg, isRow: false, hint: widget.hint));
       if (done == true && mounted) Navigator.of(context).pop(true);
       return;
     }
-    final rows = _p.calRows;
+    final rows = _s.calRows;
     if (rows == null || !validPair(rows, 'y')) {
       toast(context, '단 번호를 먼저 맞춰주세요');
       return;
     }
     final r = blocksOf(rows, _pair);
-    _p
+    _s
       ..blocks = r.blocks
       ..rowStart = r.rowStart
       ..colStart = r.colStart
-      ..rtl = r.rtl;
-    if (_p.row < _p.firstRow || _p.row > _p.lastRow) _p.row = _p.firstRow;
-    final a = _p.area!;
-    _p.area = a.expandToInclude(boundsOf(_p.blocks!).inflate(0.004));
+      ..rtl = r.rtl
+      ..area = _s.area!.expandToInclude(boundsOf(r.blocks).inflate(0.004));
     Store.touch();
     // 단 번호 화면, 영역 화면 순으로 닫히고 영역 화면이 뜨는 방식으로 넘어간다
     Navigator.of(context).pop(true);
@@ -438,7 +440,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
     }
     final mq = MediaQuery.of(context);
     return Scaffold(
-      appBar: Header(title: '격자 맞추기', sub: '${_p.name} · ${_p.page}쪽'),
+      appBar: Header(title: '격자 맞추기', sub: '${_p.name} · ${_s.page}쪽${_p.segs.length > 1 ? ' · 구간 ${widget.seg + 1}/${_p.segs.length}' : ''}'),
       body: SafeArea(
         top: false,
         child: Column(
@@ -480,7 +482,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
                                     crop: crop,
                                     pair: _pair,
                                     key2: _key,
-                                    rows: widget.isRow ? null : _p.calRows,
+                                    rows: widget.isRow ? null : _s.calRows,
                                     grid: _grid && _active == null,
                                     active: _active,
                                     zoom: _view.value.getMaxScaleOnAxis(),
@@ -579,7 +581,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
                   style: _grid ? OutlinedButton.styleFrom(side: const BorderSide(color: Palette.ink, width: 2)) : null,
                   child: const Text('격자 겹쳐 보기'),
                 ),
-                FilledButton(onPressed: ok ? _next : null, child: Text(widget.isRow ? '다음: 코 번호' : '다음: 뜨는 방식')),
+                FilledButton(onPressed: ok ? _next : null, child: Text(widget.isRow ? '다음: 코 번호' : widget.seg + 1 < _p.segs.length ? '다음 구간 (${_p.segs[widget.seg + 1].page}쪽)' : '다음: 뜨는 방식')),
               ],
             ),
           ],

@@ -125,8 +125,8 @@ InputDecoration inputDecoration({String? hint}) {
 const inputStyle = TextStyle(fontSize: 16, color: Palette.ink);
 
 /// 나란히 놓인 선택 버튼, 하나만 고른다 (웹앱의 .seg: 고른 것은 모카색으로 채움)
-class Seg<T> extends StatelessWidget {
-  const Seg({super.key, required this.value, required this.options, required this.onChanged});
+class Choice<T> extends StatelessWidget {
+  const Choice({super.key, required this.value, required this.options, required this.onChanged});
 
   final T value;
   final Map<T, String> options;

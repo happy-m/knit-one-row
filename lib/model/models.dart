@@ -6,6 +6,7 @@ import 'storage.dart';
 
 export 'part.dart';
 export 'project.dart';
+export 'seg.dart';
 
 
 class Store {

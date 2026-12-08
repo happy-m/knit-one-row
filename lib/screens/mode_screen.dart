@@ -46,7 +46,7 @@ class _ModeScreenState extends State<ModeScreen> {
     final part = widget.part;
     final lo = part.firstRow;
     return Scaffold(
-      appBar: Header(title: '격자 맞추기', sub: '${part.name} · ${part.page}쪽'),
+      appBar: Header(title: '격자 맞추기', sub: '${part.name} · ${part.pagesLabel}'),
       body: SafeArea(
         top: false,
         child: Column(
@@ -60,7 +60,7 @@ class _ModeScreenState extends State<ModeScreen> {
                     label: '어떻게 뜨나요?',
                     strong: true,
                     hint: '평면은 단마다 읽는 방향이 바뀌고, 원통은 항상 같은 방향입니다',
-                    child: Seg<bool>(
+                    child: Choice<bool>(
                       value: _round,
                       options: const {false: '평면뜨기', true: '원통뜨기'},
                       onChanged: (v) => setState(() => _round = v),
@@ -70,7 +70,7 @@ class _ModeScreenState extends State<ModeScreen> {
                     Field(
                       label: '첫 단($lo단)은 어느 면인가요?',
                       strong: true,
-                      child: Seg<bool>(
+                      child: Choice<bool>(
                         value: _firstRs,
                         options: const {true: '겉면', false: '안면'},
                         onChanged: (v) => setState(() => _firstRs = v),

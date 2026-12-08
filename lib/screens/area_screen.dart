@@ -10,16 +10,20 @@ import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/rect_picker.dart';
+import '../widgets/seg_chips.dart';
 import '../widgets/zoom.dart';
 import 'cal_points_screen.dart';
 import 'mode_screen.dart';
 import 'part_add_screen.dart';
 
 class AreaScreen extends StatefulWidget {
-  const AreaScreen({super.key, required this.project, required this.part});
+  const AreaScreen({super.key, required this.project, required this.part, this.seg = 0});
 
   final Project project;
   final Part part;
+
+  /// 맞출 구간 번호 (차트가 여러 쪽에 걸친 파트는 구간마다 맞춘다)
+  final int seg;
 
   @override
   State<AreaScreen> createState() => _AreaScreenState();
@@ -32,16 +36,20 @@ class _AreaScreenState extends State<AreaScreen> {
   bool _finding = false;
   Rect? _area;
 
+  Part get _p => widget.part;
+  Seg get _s => _p.segs[widget.seg.clamp(0, _p.segs.length - 1)];
+  bool get _last => widget.seg >= _p.segs.length - 1;
+
   @override
   void initState() {
     super.initState();
-    _area = widget.part.area;
+    _area = _s.area;
     _load();
   }
 
   Future<void> _load() async {
     try {
-      final page = (await widget.project.openDoc()).pages[widget.part.page - 1];
+      final page = (await widget.project.openDoc()).pages[_s.page - 1];
       final img = await renderPage(page).timeout(const Duration(seconds: 40));
       if (!mounted) return;
       setState(() {
@@ -65,7 +73,7 @@ class _AreaScreenState extends State<AreaScreen> {
     setState(() => _finding = true);
     Detected? g;
     try {
-      g = await detectGrid((await widget.project.openDoc()).pages[widget.part.page - 1], const Rect.fromLTWH(0, 0, 1, 1));
+      g = await detectGrid((await widget.project.openDoc()).pages[_s.page - 1], const Rect.fromLTWH(0, 0, 1, 1));
     } catch (_) {
       g = null;
     }
@@ -88,80 +96,108 @@ class _AreaScreenState extends State<AreaScreen> {
     toast(context, '차트 영역을 자동으로 잡았습니다. 맞지 않으면 모서리를 끌어 고치세요.');
   }
 
-  /// 페이지 다시 고르기: 파트 추가 화면을 고치기로 열고, 바뀌면 새 페이지로 다시 그린다
+  /// 페이지 다시 고르기: 파트 추가 화면을 고치기로 열고, 쪽이 바뀌면 이 화면을 새로 연다
   Future<void> _repick() async {
-    final before = widget.part.page;
-    await push<void>(context, PartAddScreen(project: widget.project, part: widget.part));
-    if (!mounted || widget.part.page == before) return;
-    setState(() {
-      _image = null;
-      _area = null;
-      _loading = true;
-    });
-    await _load();
+    final before = _p.pages.join(',');
+    await push<void>(context, PartAddScreen(project: widget.project, part: _p));
+    if (!mounted || _p.pages.join(',') == before) return;
+    // 아직 맞추지 않은 첫 구간부터 다시
+    final i = _p.segs.indexWhere((s) => !s.hasGrid);
+    await replaceWith(context, AreaScreen(project: widget.project, part: _p, seg: i < 0 ? 0 : i));
+  }
+
+  /// 이 구간을 다 맞춘 뒤: 다음 구간이 있으면 그 구간으로, 없으면 뜨는 방식으로
+  Future<void> _done() async {
+    final p = _p;
+    // 진행 중이던 단은 그대로 둔다. 새 단 범위를 벗어났을 때만 첫 단으로
+    if (p.hasGrid && (p.row < p.firstRow || p.row > p.lastRow)) {
+      p
+        ..row = p.firstRow
+        ..done = false;
+    }
+    Store.touch();
+    await replaceWith(
+      context,
+      _last ? ModeScreen(project: widget.project, part: p) : AreaScreen(project: widget.project, part: p, seg: widget.seg + 1),
+    );
   }
 
   Future<void> _next() async {
     final area = _area;
     if (area == null) return;
-    final part = widget.part;
-    if (part.area != area) {
+    final sg = _s;
+    if (sg.area != area) {
       // 영역이 바뀌면 예전 기준점은 다시 잡도록 지운다
-      part
+      sg
         ..calRows = null
         ..calCols = null;
     }
-    part.area = area;
+    sg.area = area;
     setState(() => _finding = true);
     Detected? found;
     try {
-      found = await detectGrid((await widget.project.openDoc()).pages[part.page - 1], area);
+      found = await detectGrid((await widget.project.openDoc()).pages[sg.page - 1], area);
     } catch (_) {
       found = null;
     }
     if (!mounted) return;
     setState(() => _finding = false);
+    // 단 번호를 읽지 못한 뒤쪽 구간은 앞 구간에 이어지는 번호를 먼저 권한다
+    final prev = widget.seg > 0 ? _p.segs[widget.seg - 1] : null;
+    final suggest = found == null
+        ? 1
+        : (!found.numbers.read && prev != null && prev.hasGrid)
+            ? prev.lastRow + 1
+            : found.numbers.rowStart;
     // 격자를 못 찾았거나 확인 창에서 '직접 맞추기'를 고르면 번호 칸 두 곳으로 맞춘다
-    final start = found == null
-        ? -1
-        : await push<int>(context, _ConfirmDialog(found: found), fullscreen: true);
+    final start = found == null ? -1 : await push<int>(context, _ConfirmDialog(found: found, start: suggest), fullscreen: true);
     if (start == null || !mounted) return;
     if (start < 0) {
       if (found == null) toast(context, '격자 선을 찾지 못했습니다. 번호 칸 두 곳으로 맞춰주세요.');
       Store.touch();
-      final ok = await push<bool>(context, CalPointsScreen(project: widget.project, part: part, isRow: true, hint: found));
-      if (ok == true && mounted) {
-        await replaceWith(context, ModeScreen(project: widget.project, part: part));
-      }
+      final ok = await push<bool>(context, CalPointsScreen(project: widget.project, part: _p, seg: widget.seg, isRow: true, hint: found));
+      if (ok == true && mounted) await _done();
       return;
     }
     final g = found!;
-    part
+    sg
       ..calRows = null
       ..calCols = null
       ..blocks = g.blocks
       ..rowStart = start
       ..colStart = g.numbers.colStart
       ..rtl = g.numbers.rtl
-      ..row = start
-      ..done = false;
-    // 격자가 영역 밖으로 나갔으면 영역을 그만큼 넓힌다
-    part.area = area.expandToInclude(g.bounds.inflate(0.004));
-    Store.touch();
-    await replaceWith(context, ModeScreen(project: widget.project, part: part));
+      // 격자가 영역 밖으로 나갔으면 영역을 그만큼 넓힌다
+      ..area = area.expandToInclude(g.bounds.inflate(0.004));
+    await _done();
   }
 
   @override
   Widget build(BuildContext context) {
     final img = _image;
     final part = widget.part;
+    final many = part.segs.length > 1;
     return Scaffold(
-      appBar: Header(title: '격자 맞추기', sub: '${part.name} · ${part.page}쪽'),
+      appBar: Header(title: '격자 맞추기', sub: '${part.name} · ${_s.page}쪽${many ? ' · 구간 ${widget.seg + 1}/${part.segs.length}' : ''}'),
       body: SafeArea(
         top: false,
         child: Column(
           children: [
             const Steps(now: 1),
+            if (many)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: SegChips(
+                    labels: [for (final (i, x) in part.segs.indexed) '${i + 1} · ${x.page}쪽${x.hasGrid ? ' · 맞춤' : ''}'],
+                    current: widget.seg,
+                    onTap: (i) {
+                      if (i != widget.seg) replaceWith(context, AreaScreen(project: widget.project, part: part, seg: i));
+                    },
+                  ),
+                ),
+              ),
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
               child: Text(
@@ -206,16 +242,19 @@ class _AreaScreenState extends State<AreaScreen> {
 
 /// 찾은 격자를 보여주고 맨 아래 단 번호를 확인받는다. 돌려주는 값: 맨 아래 단 번호 (닫으면 null)
 class _ConfirmDialog extends StatefulWidget {
-  const _ConfirmDialog({required this.found});
+  const _ConfirmDialog({required this.found, required this.start});
 
   final Detected found;
+
+  /// 처음 보여 줄 맨 아래 단 번호
+  final int start;
 
   @override
   State<_ConfirmDialog> createState() => _ConfirmDialogState();
 }
 
 class _ConfirmDialogState extends State<_ConfirmDialog> {
-  late final TextEditingController _start = TextEditingController(text: '${widget.found.numbers.rowStart}');
+  late final TextEditingController _start = TextEditingController(text: '${widget.start}');
   final _view = TransformationController();
   bool _lines = true;
 
@@ -333,7 +372,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                 FilledButton(
                   onPressed: () {
                     final v = int.tryParse(_start.text.trim());
-                    Navigator.of(context).pop(v != null && v >= 0 ? v : n.rowStart);
+                    Navigator.of(context).pop(v != null && v >= 0 ? v : widget.start);
                   },
                   child: const Text('이대로 쓰기'),
                 ),

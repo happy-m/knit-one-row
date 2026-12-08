@@ -6,21 +6,23 @@ import 'package:material_ui/material_ui.dart';
 import '../model/detect.dart';
 import '../model/models.dart';
 import '../model/progress.dart';
+import '../model/storage.dart';
 import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/keypad.dart';
 import '../widgets/legend.dart';
 import '../widgets/memo.dart';
 import '../widgets/reps.dart';
 import '../widgets/row_menu.dart';
+import '../widgets/seg_chips.dart';
 import '../widgets/videos.dart';
 import '../widgets/zoom.dart';
-import 'area_screen.dart';
 import 'doc_screen.dart';
 import 'knit/controls.dart';
 import 'knit/top_bar.dart';
-import 'mode_screen.dart';
+import 'open_part.dart';
 
 class KnitScreen extends StatefulWidget {
   const KnitScreen({super.key, required this.project, required this.part});
@@ -41,8 +43,44 @@ class _KnitScreenState extends State<KnitScreen> {
   Size _viewport = Size.zero;
   bool _placed = false;
 
-  /// 한 단이 화면에서 이 정도 높이(px)로 보이게 처음 확대한다
+  /// 한 단이 화면에서 이 정도 높이(px)로 보이게 처음 확대한다 (파트마다 마지막으로 보던 크기를 기억한다)
   static const double _rowPx = 26;
+
+  /// 확대하지 않았을 때 한 단의 높이(px)와, 마지막으로 적어 둔 확대 정도
+  double _rowH1 = 0;
+  double _lastScale = 0;
+
+  /// 손으로 확대·축소하면 그 크기를 파트에 적어 둔다
+  void _rememberZoom() {
+    final s = _view.value.getMaxScaleOnAxis();
+    if (!_placed || _rowH1 <= 0 || (s - _lastScale).abs() < 0.001) return;
+    _lastScale = s;
+    _p.rowPx = s * _rowH1;
+    Storage.scheduleSave();
+  }
+
+  /// 지금 화면에 띄운 구간 (차트가 여러 쪽에 걸친 파트는 단이 넘어가면 바뀐다)
+  late int _seg = _p.segIndexFor(_p.row);
+  Seg get _s => _p.segs[_seg];
+
+  /// 구간 i의 차트를 띄운다
+  Future<void> _showSeg(int i) async {
+    setState(() {
+      _placed = false;
+      _seg = i;
+      _crop = null;
+    });
+    _view.value = Matrix4.identity();
+    await _load();
+  }
+
+  /// 단이 바뀐 뒤: 다른 구간으로 넘어갔으면 그 구간 차트로 바꾸고, 아니면 지금 단을 따라간다
+  Future<void> _settle({bool note = false}) async {
+    final want = _p.segIndexFor(_p.row);
+    if (want == _seg) return _follow();
+    await _showSeg(want);
+    if (note && mounted) toast(context, '${_s.page}쪽 차트로 넘어왔어요');
+  }
 
   /// 지금 단이 창 가운데에 오게 옮긴다. first면 확대 정도와 좌우 위치도 정한다
   void _follow({bool first = false}) {
@@ -59,16 +97,18 @@ class _KnitScreenState extends State<KnitScreen> {
     }
     final left = (vp.width - w) / 2;
     final top = (vp.height - h) / 2;
-    final band = p.bandOf(p.rowIndexOf(p.row));
+    final band = _s.bandOf(p.row);
     final rowH = (band.$2 - band.$1) / crop.rect.height * h;
+    _rowH1 = rowH;
     final yc = top + ((band.$1 + band.$2) / 2 - crop.rect.top) / crop.rect.height * h;
     final m = _view.value;
     var s = m.getMaxScaleOnAxis();
     var tx = m.storage[12];
     if (first) {
-      s = (_rowPx / rowH).clamp(1.0, 14.0);
+      s = ((p.rowPx ?? _rowPx) / rowH).clamp(1.0, 14.0);
+      _lastScale = s;
       // 격자의 가운데가 창 가운데에 오게 (좁아지는 차트는 가운데부터 칸이 있다)
-      final gb = boundsOf(p.blocks!);
+      final gb = _s.bounds;
       final gx = left + (gb.center.dx - crop.rect.left) / crop.rect.width * w;
       tx = vp.width / 2 - gx * s;
     }
@@ -81,8 +121,8 @@ class _KnitScreenState extends State<KnitScreen> {
 
   /// 화면에 보여줄 범위: 사용자가 잡은 영역 (번호 칸까지 보이게)
   Rect get _show {
-    final b = boundsOf(_p.blocks!);
-    final a = _p.area ?? b;
+    final b = _s.bounds;
+    final a = _s.area ?? b;
     final r = a.expandToInclude(b.inflate(0.004));
     return Rect.fromLTRB(r.left.clamp(0.0, 1.0), r.top.clamp(0.0, 1.0), r.right.clamp(0.0, 1.0), r.bottom.clamp(0.0, 1.0));
   }
@@ -91,12 +131,13 @@ class _KnitScreenState extends State<KnitScreen> {
   void initState() {
     super.initState();
     widget.project.lastPartId = _p.id;
+    _view.addListener(_rememberZoom);
     _load();
   }
 
   Future<void> _load() async {
     try {
-      final c = await renderCrop((await widget.project.openDoc()).pages[_p.page - 1], _show, longSide: 2600).timeout(const Duration(seconds: 40));
+      final c = await renderCrop((await widget.project.openDoc()).pages[_s.page - 1], _show, longSide: 2600).timeout(const Duration(seconds: 40));
       if (!mounted) return;
       setState(() {
         _crop = c;
@@ -119,7 +160,7 @@ class _KnitScreenState extends State<KnitScreen> {
       res = _p.nextRow();
       _p.touched = true;
     });
-    _follow();
+    _settle(note: true);
     Store.touch();
     // 평소에는 알림 없이 넘어간다. 반복이 새로 시작될 때만 짧게 알린다
     final note = repNote(_p, res);
@@ -133,7 +174,7 @@ class _KnitScreenState extends State<KnitScreen> {
       toast(context, '첫 단입니다');
       return;
     }
-    _follow();
+    _settle(note: true);
     Store.touch();
   }
 
@@ -167,7 +208,8 @@ class _KnitScreenState extends State<KnitScreen> {
 
   void _chartTap(double x, double y) {
     final p = _p;
-    final r = p.rowAtY(y);
+    final sg = _s;
+    final r = sg.rowAtY(y);
     if (_picking != null) {
       final f = _pickFrom;
       if (f == null) {
@@ -180,11 +222,11 @@ class _KnitScreenState extends State<KnitScreen> {
     final k = _arming;
     if (k != null) {
       // 칸 한가운데에 맞춰 꽂는다
-      final c = p.colAtX(x);
-      final span = p.colSpan(c)!;
+      final c = sg.colAtX(x);
+      final span = sg.colSpan(c)!;
       setState(() {
         _arming = null;
-        p.pins[k] = KnitPin(x: (span.$1 + span.$2) / 2, y: p.rowCenter(r), label: '$r단 $c번 칸', at: DateTime.now().millisecondsSinceEpoch);
+        p.pins[k] = KnitPin(x: (span.$1 + span.$2) / 2, y: sg.rowCenter(r), label: '$r단 $c번 칸', at: DateTime.now().millisecondsSinceEpoch, seg: _seg);
       });
       Store.touch();
       toast(context, '${pinKinds[k]} 핀을 꽂았습니다 · $r단 $c번 칸');
@@ -195,7 +237,7 @@ class _KnitScreenState extends State<KnitScreen> {
       toast(context, '다른 단으로 가려면 그 단을 길게 누르세요');
       return;
     }
-    final c = p.colAtX(x);
+    final c = sg.colAtX(x);
     setState(() {
       p
         ..mark = p.mark == c ? null : c
@@ -206,7 +248,7 @@ class _KnitScreenState extends State<KnitScreen> {
 
   void _chartLongPress(double x, double y) {
     if (_picking != null || _arming != null) return _chartTap(x, y);
-    final r = _p.rowAtY(y);
+    final r = _s.rowAtY(y);
     if (r != _p.row || _p.done) _goTo(r);
   }
 
@@ -230,7 +272,7 @@ class _KnitScreenState extends State<KnitScreen> {
     if (!mounted || a == null) return;
     switch (a.act) {
       case RowAct.jump:
-        final r = await askNumber(context, '단 이동', value: p.row, label: '몇 단으로 갈까요? (${p.firstRow}~${p.lastRow})', ok: '이동');
+        final r = await keypad(context, lo: p.firstRow, hi: p.lastRow, current: p.row);
         if (r != null && mounted) _goTo(r);
       case RowAct.memo:
         await _memo();
@@ -258,7 +300,7 @@ class _KnitScreenState extends State<KnitScreen> {
   Future<void> _reps() async {
     if (await repeatSheet(context, _p, _pickRows)) {
       if (mounted) setState(() {});
-      _follow();
+      _settle();
     }
   }
 
@@ -273,7 +315,7 @@ class _KnitScreenState extends State<KnitScreen> {
         ..jumpTo(r)
         ..touched = true;
     });
-    _follow();
+    _settle();
     Store.touch();
     toast(context, '$r단으로 이동했습니다');
   }
@@ -284,14 +326,7 @@ class _KnitScreenState extends State<KnitScreen> {
     final proj = widget.project;
     final pick = await pickPart(context, proj, _p);
     if (pick == null || pick.id == _p.id || !mounted) return;
-    await replaceWith(
-      context,
-      pick.ready
-          ? KnitScreen(project: proj, part: pick)
-          : pick.hasGrid
-              ? ModeScreen(project: proj, part: pick)
-              : AreaScreen(project: proj, part: pick),
-    );
+    await replaceWith(context, partScreen(proj, pick));
   }
 
   /// 기호 설명을 띄우는지
@@ -345,14 +380,17 @@ class _KnitScreenState extends State<KnitScreen> {
                     painter: ChartPainter(
                       crop: crop,
                       view: crop.rect,
-                      blocks: p.blocks!,
-                      band: p.currentBand,
+                      blocks: _s.blocks!,
+                      band: p.bandIn(_s),
                       zoom: _view.value.getMaxScaleOnAxis(),
-                      memoBands: p.memoBands,
-                      mark: p.markSpan,
+                      memoBands: p.memoBandsIn(_s),
+                      mark: p.markSpanIn(_s),
                       markLabel: p.mark == null ? null : '${p.mark}번 칸',
-                      repBands: p.repBands,
-                      pins: [for (final e in p.pins.entries) (e.key, e.value.x, e.value.y)],
+                      repBands: p.repBandsIn(_s),
+                      pins: [
+                        for (final e in p.pins.entries)
+                          if (e.value.seg == _seg) (e.key, e.value.x, e.value.y),
+                      ],
                     ),
                   ),
                 ),
@@ -388,6 +426,21 @@ class _KnitScreenState extends State<KnitScreen> {
                     onVideo: () => videoMenu(context, proj),
                     onDoc: () => push<void>(context, DocScreen(project: proj)),
                   ),
+                  if (p.segs.length > 1)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SegChips(
+                        labels: [for (final x in p.segs) '${x.page}쪽 · ${x.firstRow}~${x.lastRow}단'],
+                        current: _seg,
+                        here: p.segIndexFor(p.row),
+                        onTap: (i) async {
+                          if (i == _seg) return;
+                          await _showSeg(i);
+                          final at = p.segIndexFor(p.row);
+                          if (i != at && mounted) toast(context, '${p.segs[i].page}쪽 차트를 보는 중입니다. 지금 단은 ${p.segs[at].page}쪽에 있어요.');
+                        },
+                      ),
+                    ),
                   Expanded(
                     child: _error != null
                         ? Center(child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)))
