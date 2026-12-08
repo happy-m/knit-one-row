@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import '../logic/detect.dart';
 import '../logic/progress.dart';
+import '../logic/stitch_cells.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/chart_painter.dart';
@@ -82,6 +83,22 @@ class _KnitScreenState extends State<KnitScreen> {
     if (note && mounted) toast(context, '${_s.page}쪽 차트로 넘어왔어요');
   }
 
+  /// 단(쪽 기준 위·아래)의 화면 y 위치. ChartMarksPainter와 같은 계산
+  (double, double) _screenYs(Crop crop, Size size, (double, double) band) {
+    final aspect = crop.image.width / crop.image.height;
+    var cw = size.width, ch = size.width / aspect;
+    if (ch > size.height) {
+      ch = size.height;
+      cw = ch * aspect;
+    }
+    final oy = (size.height - ch) / 2;
+    final m = _view.value;
+    final s = m.getMaxScaleOnAxis();
+    final ty = m.storage[13];
+    double y(double v) => (oy + (v - crop.rect.top) / crop.rect.height * ch) * s + ty;
+    return (y(band.$1), y(band.$2));
+  }
+
   /// 지금 단이 창 가운데에 오게 옮긴다. first면 확대 정도와 좌우 위치도 정한다
   void _follow({bool first = false}) {
     final crop = _crop;
@@ -135,6 +152,7 @@ class _KnitScreenState extends State<KnitScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _touch());
     // 홈 화면 위젯에서 단을 옮기고 돌아오면 다시 그린다
     Store.changed.addListener(_onStore);
+    _checkCells();
     _view.addListener(_rememberZoom);
     _load();
   }
@@ -156,6 +174,19 @@ class _KnitScreenState extends State<KnitScreen> {
   void _touch() {
     widget.project.markUsed();
     Store.touch();
+  }
+
+  /// 예전에 만든 파트: 단마다 뜨는 칸을 한 번 찾아 둔다 (코 번호·코 수 안내에 쓴다)
+  Future<void> _checkCells() async {
+    final todo = [for (final sg in _p.segs) if (sg.hasGrid && !sg.cellsChecked) sg];
+    if (todo.isEmpty) return;
+    try {
+      final doc = await widget.project.openDoc();
+      for (final sg in todo) {
+        await fillInsideCells(doc, sg);
+      }
+      _touch();
+    } catch (_) {}
   }
 
   void _onStore() {
@@ -236,15 +267,17 @@ class _KnitScreenState extends State<KnitScreen> {
     }
     final k = _arming;
     if (k != null) {
-      // 칸 한가운데에 맞춰 꽂는다
-      final c = sg.colAtX(x);
-      final span = sg.colSpan(c)!;
+      // 칸 한가운데에 맞춰 꽂는다. 코 번호는 그 단에서 뜨기 시작하는 쪽 끝부터 센다
+      final fr = p.readsFromRight(r);
+      final c = sg.stitchAt(r, x, fromRight: fr);
+      final span = c == null ? null : sg.stitchSpan(r, c, fromRight: fr);
+      final where = c == null ? '$r단' : '$r단 $c번 칸';
       setState(() {
         _arming = null;
-        p.pins[k] = KnitPin(x: (span.$1 + span.$2) / 2, y: sg.rowCenter(r), label: '$r단 $c번 칸', at: DateTime.now().millisecondsSinceEpoch, seg: _seg);
+        p.pins[k] = KnitPin(x: span == null ? x : (span.$1 + span.$2) / 2, y: sg.rowCenter(r), label: where, at: DateTime.now().millisecondsSinceEpoch, seg: _seg);
       });
       _touch();
-      toast(context, '${pinKinds[k]} 핀을 꽂았습니다 · $r단 $c번 칸');
+      toast(context, '${pinKinds[k]} 핀을 꽂았습니다 · $where');
       return;
     }
     if (p.done) return;
@@ -252,7 +285,11 @@ class _KnitScreenState extends State<KnitScreen> {
       toast(context, '다른 단으로 가려면 그 단을 길게 누르세요');
       return;
     }
-    final c = sg.colAtX(x);
+    final c = sg.stitchAt(r, x, fromRight: p.readsFromRight(r));
+    if (c == null) {
+      toast(context, '이 단에서는 뜨지 않는 칸이에요');
+      return;
+    }
     setState(() {
       p
         ..mark = p.mark == c ? null : c
@@ -392,8 +429,35 @@ class _KnitScreenState extends State<KnitScreen> {
                         for (final e in p.pins.entries)
                           if (e.value.seg == _seg) (e.key, e.value.x, e.value.y),
                       ],
+                      rowLabel: p.done ? null : '${p.row}단',
+                      rowArrow: (p.round ?? false) || p.rightSideNow ? '←' : '→',
                     ),
                   ),
+                ),
+              ),
+            ),
+            // 지금 단이 화면 밖이면 위·아래 끝의 꼬리표를 눌러 그 단으로 간다
+            Positioned.fill(
+              child: LayoutBuilder(
+                builder: (context, box) => AnimatedBuilder(
+                  animation: _view,
+                  builder: (context, _) {
+                    final b = p.bandIn(_s);
+                    if (b == null || p.done) return const SizedBox.shrink();
+                    final ys = _screenYs(crop, box.biggest, b);
+                    final t = rowTag(box.biggest, ys.$1, ys.$2, '${p.row}단', '←');
+                    if (!t.offscreen) return const SizedBox.shrink();
+                    return Stack(children: [
+                      Positioned.fromRect(
+                        rect: t.rect.inflate(6),
+                        child: Semantics(
+                          button: true,
+                          label: '지금 단으로 가기',
+                          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _follow),
+                        ),
+                      ),
+                    ]);
+                  },
                 ),
               ),
             ),
@@ -423,6 +487,7 @@ class _KnitScreenState extends State<KnitScreen> {
                       view: crop.rect,
                       blocks: _s.blocks!,
                       band: p.bandIn(_s),
+                      bandX: p.bandXIn(_s),
                       zoom: _view.value.getMaxScaleOnAxis(),
                     ),
                   ),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:zxing2/qrcode.dart';
 
@@ -74,6 +75,8 @@ String _captionNear(List<_Ch> chars, Rect box) {
 }
 
 /// 회색 그림에서 QR 코드를 모두 읽는다: 하나 읽으면 그 자리를 하얗게 지우고 다시 찾는다
+List<(String, Rect)> _readQrsArgs((Uint8List, int, int) a) => _readQrs(a.$1, a.$2, a.$3);
+
 List<(String, Rect)> _readQrs(Uint8List gray, int w, int h) {
   final out = <(String, Rect)>[];
   final argb = Int32List(w * h);
@@ -136,7 +139,8 @@ Future<List<Video>> scanVideos(PdfDocument doc, void Function(int, int)? onProgr
     try {
       final g = await renderGray(page, longSide: 1700);
       if (g != null) {
-        for (final (text, box) in _readQrs(g.$1, g.$2, g.$3)) {
+        // QR 읽기는 오래 걸려서 앱에서는 따로 돌린다 (웹은 그 자리에서)
+        for (final (text, box) in await compute(_readQrsArgs, (g.$1, g.$2, g.$3))) {
           add(text, _captionNear(chars, box), pn, 'qr');
         }
       }

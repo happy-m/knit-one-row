@@ -25,6 +25,23 @@ extension Progress on Part {
     return (knitIndex % 2 == 0) == firstRightSide;
   }
 
+  /// 그 단을 오른쪽 끝부터 뜨는지 (원통이나 겉면 단). 코 번호 1번이 그쪽 끝이다
+  bool readsFromRight(int r) => (round ?? false) || (r == row ? rightSideNow : isRightSide(r));
+
+  /// 그 단의 코 수 (단마다 뜨는 칸을 알 때만)
+  int? stitchesAt(int r) {
+    if (r < firstRow || r > lastRow) return null;
+    final sg = segs[segIndexFor(r)];
+    if (sg.cells == null || !sg.contains(r)) return null;
+    return sg.stitchesIn(r);
+  }
+
+  /// 지난 단(한 단 아래)보다 몇 코 늘었는지 (줄었으면 음수). 모르면 null
+  int? stitchDiff(int r) {
+    final a = stitchesAt(r), b = stitchesAt(r - 1);
+    return a == null || b == null ? null : a - b;
+  }
+
   bool get hasReps => ranges.isNotEmpty || whole != null;
 
   /// 차트를 한 번 다 뜨는 데 드는 단 수 (횟수 미정 구간은 1번으로 센다)
@@ -160,5 +177,8 @@ extension Progress on Part {
       ];
 
   /// 표시한 칸의 왼쪽·오른쪽
-  (double, double)? markSpanIn(Seg sg) => done || mark == null || !sg.contains(row) ? null : sg.colSpan(mark!);
+  (double, double)? markSpanIn(Seg sg) => done || mark == null || !sg.contains(row) ? null : sg.stitchSpan(row, mark!, fromRight: readsFromRight(row));
+
+  /// 지금 단 띠를 칠할 가로 범위 (뜨는 칸만). 단이 이 구간에 없으면 null
+  (double, double)? bandXIn(Seg sg) => done || !sg.contains(row) || sg.cells == null ? null : sg.insideX(row);
 }

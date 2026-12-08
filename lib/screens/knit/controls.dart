@@ -69,6 +69,9 @@ class RowCard extends StatelessWidget {
             ? '다음 메모 ${next.row}단 · ${next.row - p.row}단 남음'
             : null;
     const small = TextStyle(fontSize: 12, color: Palette.muted);
+    // 단마다 코 수가 다른 차트: 이 단 코 수와, 지난 단보다 늘거나 줄었는지
+    final sts = p.done ? null : p.stitchesAt(p.row);
+    final diff = p.done ? null : p.stitchDiff(p.row);
     return Semantics(
       button: true,
       label: '단 이동·메모·반복·핀',
@@ -103,7 +106,9 @@ class RowCard extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                p.done ? '${p.name} 완료' : ((p.round ?? false) ? '원통 · 오른쪽에서 왼쪽' : '${rs ? '겉면 · 왼쪽' : '안면 · 오른쪽'}으로 읽기'),
+                p.done
+                    ? '${p.name} 완료'
+                    : '${(p.round ?? false) ? '원통 · 오른쪽에서 왼쪽' : '${rs ? '겉면 · 왼쪽' : '안면 · 오른쪽'}으로 읽기'}${sts == null ? '' : ' · 이 단 $sts코'}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 14, color: Palette.ink),
@@ -116,6 +121,13 @@ class RowCard extends StatelessWidget {
                     const TextSpan(text: '단째'),
                   ]),
                   style: small,
+                ),
+              if (diff != null && diff != 0)
+                Text(
+                  '지난 단보다 ${diff.abs()}코 ${diff < 0 ? '줄임' : '늘림'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.mark),
                 ),
               if (memoHint != null)
                 Row(

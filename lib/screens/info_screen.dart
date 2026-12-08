@@ -249,7 +249,7 @@ class _InfoScreenState extends State<InfoScreen> {
             height: 48,
             child: OutlinedButton(
               onPressed: () async {
-                await runVideoScan(context, widget.project);
+                await runVideoScan(context, widget.project, again: widget.project.videosScanned);
                 if (mounted) setState(() {});
               },
               child: Text(widget.project.videosScanned ? '도안에서 다시 찾기' : '도안의 QR 코드·링크에서 찾기'),

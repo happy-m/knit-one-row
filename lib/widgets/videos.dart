@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/store.dart';
+import '../data/video_prefetch.dart';
 import '../logic/videos.dart';
 import '../models/models.dart';
 import 'common.dart';
@@ -20,56 +21,54 @@ Future<void> openExternal(BuildContext context, String url) async {
   if (!ok && context.mounted) toast(context, '링크를 열지 못했습니다');
 }
 
-/// 도안에서 영상·링크를 찾아 목록을 바꾼다
-Future<void> runVideoScan(BuildContext context, Project proj) async {
-  final msg = ValueNotifier('도안에서 QR 코드와 링크를 찾는 중…');
+/// 도안에서 영상·링크를 찾아 목록을 바꾼다. 뒤에서 이미 찾는 중이면 그 결과를 기다린다
+Future<void> runVideoScan(BuildContext context, Project proj, {bool again = false}) async {
+  final f = VideoPrefetch.start(proj, again: again);
+  final note = VideoPrefetch.progress[proj.id];
   var closed = false;
-  // 찾는 동안 띄워 두는 창
-  showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (ctx) => PopScope(
-      canPop: false,
-      child: Dialog(
-        backgroundColor: const Color(0xFF2F3B33),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
-              const SizedBox(width: 14),
-              Expanded(
-                child: ValueListenableBuilder(
-                  valueListenable: msg,
-                  builder: (_, v, _) => Text(v, style: const TextStyle(fontSize: 14, color: Colors.white)),
+  final shown = VideoPrefetch.isRunning(proj);
+  if (shown) {
+    // 찾는 동안 띄워 두는 창
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: Dialog(
+          backgroundColor: const Color(0xFF2F3B33),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: note == null
+                      ? const Text('도안에서 QR 코드와 링크를 찾는 중…', style: TextStyle(fontSize: 14, color: Colors.white))
+                      : ValueListenableBuilder(
+                          valueListenable: note,
+                          builder: (_, v, _) => Text(
+                            v == null ? '도안에서 QR 코드와 링크를 찾는 중…' : '도안에서 QR 코드와 링크를 찾는 중… ${v.$1}/${v.$2}쪽',
+                            style: const TextStyle(fontSize: 14, color: Colors.white),
+                          ),
+                        ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  ).whenComplete(() => closed = true);
-  List<Video>? found;
-  try {
-    final doc = await proj.openDoc();
-    found = await scanVideos(doc, (n, total) => msg.value = '도안에서 QR 코드와 링크를 찾는 중… $n/$total쪽');
-  } catch (_) {
-    found = null;
+    ).whenComplete(() => closed = true);
   }
-  if (!closed && context.mounted) Navigator.of(context).pop();
-  msg.dispose();
+  final found = await f;
+  if (shown && !closed && context.mounted) Navigator.of(context).pop();
   if (!context.mounted) return;
   if (found == null) {
     toast(context, 'QR 코드를 읽지 못했습니다');
     return;
   }
-  proj
-    ..videos = mergeVideos(proj.videos, found)
-    ..videosScanned = true;
-  Store.touch();
-  toast(context, found.isNotEmpty ? '영상·링크 ${found.length}개를 찾았습니다' : '도안에서 QR 코드나 링크를 찾지 못했습니다');
+  if (shown) toast(context, found.isNotEmpty ? '영상·링크 ${found.length}개를 찾았습니다' : '도안에서 QR 코드나 링크를 찾지 못했습니다');
 }
 
 /// 링크를 물어서 목록에 더한다. 더했으면 true
@@ -120,7 +119,7 @@ Future<void> videoMenu(BuildContext context, Project proj) async {
     if (v == null || !context.mounted) return;
     if (v is int) return openExternal(context, list[v].url);
     if (v == 'rescan') {
-      await runVideoScan(context, proj);
+      await runVideoScan(context, proj, again: true);
     } else if (v == 'add') {
       await addVideoLink(context, proj);
     } else if (v == 'edit') {

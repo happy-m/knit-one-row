@@ -18,7 +18,14 @@ class Seg {
   /// 직접 맞추기에서 찍은 기준점 (단: 세로, 코: 가로). 자동으로 맞췄으면 null
   Pair? calRows, calCols;
 
-  /// 맨 아래 단 번호, 코 번호가 시작하는 값과 방향
+  /// 단마다 실제로 뜨는 칸 (위에서부터 센 줄 순서, 그 줄 덩어리의 왼쪽부터 센 칸 구간들).
+  /// null이면 줄 전체가 뜨는 칸 (못 찾았거나 아직 안 찾음)
+  List<List<(int, int)>>? cells;
+
+  /// 뜨는 칸을 찾아 봤는지 (못 찾아서 cells가 null인 것과 아직 안 찾은 것을 가른다)
+  bool cellsChecked = false;
+
+  /// 맨 아래 단 번호, 코 번호가 시작하는 값과 방향 (도안에 인쇄된 번호. 화면의 코 번호는 단마다 따로 센다)
   int rowStart = 1;
   int colStart = 1;
   bool rtl = true;
@@ -35,6 +42,8 @@ class Seg {
   void clearGrid() {
     area = null;
     blocks = null;
+    cells = null;
+    cellsChecked = false;
     calRows = null;
     calCols = null;
   }
@@ -73,7 +82,87 @@ class Seg {
     return best;
   }
 
-  /// 코 칸들 (가장 넓은 덩어리 기준): 번호와 왼쪽·오른쪽 위치
+  // ---- 단마다 센 코 번호 ----
+
+  /// 그 단이 있는 덩어리와, 위에서부터 센 줄 번호
+  (GridBlock, int) _lineOf(int row) {
+    final i = (rows - 1 - (row - rowStart)).clamp(0, rows - 1);
+    var k = i;
+    for (final b in blocks!) {
+      if (k < b.rows) return (b, i);
+      k -= b.rows;
+    }
+    return (blocks!.last, i);
+  }
+
+  /// 그 단에서 뜨는 칸들 (덩어리 왼쪽부터 센 칸 번호, 왼쪽부터 차례로)
+  List<int> insideCells(int row) {
+    final (b, i) = _lineOf(row);
+    final c = cells;
+    if (c == null || i >= c.length) return [for (var j = 0; j < b.cols; j++) j];
+    return [
+      for (final (l, r) in c[i])
+        for (var j = l; j <= r && j < b.cols; j++) j,
+    ];
+  }
+
+  /// 그 단의 코 수
+  int stitchesIn(int row) => insideCells(row).length;
+
+  /// 단마다 코 수가 다른 차트인지
+  bool get stitchesVary {
+    if (cells == null || !hasGrid) return false;
+    final n = {for (var r = firstRow; r <= lastRow; r++) stitchesIn(r)};
+    return n.length > 1;
+  }
+
+  /// 가장 많은 단의 코 수
+  int get maxStitches {
+    if (!hasGrid) return 0;
+    var m = 0;
+    for (var r = firstRow; r <= lastRow; r++) {
+      final n = stitchesIn(r);
+      if (n > m) m = n;
+    }
+    return m;
+  }
+
+  /// 칸 위치 → 그 단의 코 번호. 뜨기 시작하는 쪽 끝이 1번 (fromRight면 오른쪽 끝). 뜨지 않는 칸이면 null
+  int? stitchAt(int row, double x, {required bool fromRight}) {
+    final (b, _) = _lineOf(row);
+    var j = 0;
+    var bd = double.infinity;
+    for (var k = 0; k < b.cols; k++) {
+      final d = ((b.xs[k] + b.xs[k + 1]) / 2 - x).abs();
+      if (d < bd) {
+        bd = d;
+        j = k;
+      }
+    }
+    final inside = insideCells(row);
+    final at = inside.indexOf(j);
+    if (at < 0) return null;
+    return fromRight ? inside.length - at : at + 1;
+  }
+
+  /// 그 단의 n번 코 칸의 왼쪽·오른쪽 위치
+  (double, double)? stitchSpan(int row, int n, {required bool fromRight}) {
+    final inside = insideCells(row);
+    if (n < 1 || n > inside.length) return null;
+    final j = inside[fromRight ? inside.length - n : n - 1];
+    final (b, _) = _lineOf(row);
+    return (b.xs[j], b.xs[j + 1]);
+  }
+
+  /// 그 단에서 뜨는 칸이 차지하는 왼쪽 끝·오른쪽 끝 (지금 단 띠를 그 안에만 칠한다)
+  (double, double) insideX(int row) {
+    final inside = insideCells(row);
+    final (b, _) = _lineOf(row);
+    if (inside.isEmpty) return (b.xs.first, b.xs.last);
+    return (b.xs[inside.first], b.xs[inside.last + 1]);
+  }
+
+  /// 코 칸들 (가장 넓은 덩어리 기준): 도안에 인쇄된 번호와 왼쪽·오른쪽 위치
   List<(int, double, double)> get colCells {
     final bl = blocks!.reduce((a, b) => a.cols >= b.cols ? a : b);
     return [
@@ -106,6 +195,8 @@ class Seg {
         'rowStart': rowStart,
         'colStart': colStart,
         'rtl': rtl,
+        if (cells != null) 'cells': [for (final line in cells!) [for (final (l, r) in line) ...[l, r]]],
+        if (cellsChecked) 'cellsChecked': true,
       };
 
   static Seg fromJson(Map j) {
@@ -118,6 +209,15 @@ class Seg {
       ..calCols = j['calCols'] == null ? null : Pair.fromJson(j['calCols'] as Map)
       ..rowStart = (j['rowStart'] as num?)?.toInt() ?? 1
       ..colStart = (j['colStart'] as num?)?.toInt() ?? 1
-      ..rtl = j['rtl'] as bool? ?? true;
+      ..rtl = j['rtl'] as bool? ?? true
+      ..cells = j['cells'] == null
+          ? null
+          : [
+              for (final line in j['cells'] as List)
+                [
+                  for (var k = 0; k + 1 < (line as List).length; k += 2) ((line[k] as num).toInt(), (line[k + 1] as num).toInt()),
+                ],
+            ]
+      ..cellsChecked = j['cellsChecked'] == true;
   }
 }

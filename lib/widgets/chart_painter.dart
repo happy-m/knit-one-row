@@ -14,8 +14,12 @@ class ChartPainter extends CustomPainter {
     required this.blocks,
     this.showLines = false,
     this.band,
+    this.bandX,
     this.zoom = 1,
   });
+
+  /// 지금 단 띠를 칠할 가로 범위 (뜨는 칸만, 쪽 기준). null이면 화면 너비 전체
+  final (double, double)? bandX;
 
   /// 그려 둔 그림과 그 그림이 쪽의 어디인지
   final Crop crop;
@@ -66,12 +70,22 @@ class ChartPainter extends CustomPainter {
     if (r != null) {
       final top = y(r.$1);
       final bot = y(r.$2);
-      canvas.drawRect(Rect.fromLTRB(0, top, size.width, bot), Paint()..color = Palette.highlight.withValues(alpha: 0.35));
+      // 단마다 코 수가 다른 차트는 뜨는 칸에만 칠한다 (차트 바깥 빈 칸은 연한 회색)
+      final bx = bandX;
+      final l = bx == null ? 0.0 : x(bx.$1), rr = bx == null ? size.width : x(bx.$2);
+      if (bx != null && blocks.isNotEmpty) {
+        final out = Paint()..color = Palette.track.withValues(alpha: 0.6);
+        final bl = x(blocks.map((b) => b.xs.first).reduce((a, b) => a < b ? a : b));
+        final br = x(blocks.map((b) => b.xs.last).reduce((a, b) => a > b ? a : b));
+        if (l > bl) canvas.drawRect(Rect.fromLTRB(bl, top, l, bot), out);
+        if (rr < br) canvas.drawRect(Rect.fromLTRB(rr, top, br, bot), out);
+      }
+      canvas.drawRect(Rect.fromLTRB(l, top, rr, bot), Paint()..color = Palette.highlight.withValues(alpha: 0.35));
       final line = Paint()
         ..color = Palette.highlightLine
         ..strokeWidth = 2 / zoom;
-      canvas.drawLine(Offset(0, top), Offset(size.width, top), line);
-      canvas.drawLine(Offset(0, bot), Offset(size.width, bot), line);
+      canvas.drawLine(Offset(l, top), Offset(rr, top), line);
+      canvas.drawLine(Offset(l, bot), Offset(rr, bot), line);
     }
     canvas.restore();
   }
@@ -96,7 +110,15 @@ class ChartMarksPainter extends CustomPainter {
     this.repBands = const [],
     this.memoBands = const [],
     this.pins = const [],
+    this.rowLabel,
+    this.rowArrow = '←',
   });
+
+  /// 지금 단 꼬리표 글자 ('9단'). null이면 꼬리표를 그리지 않는다
+  final String? rowLabel;
+
+  /// 지금 단을 읽는 방향 화살표 (← 또는 →)
+  final String rowArrow;
 
   /// 그림이 보여주는 범위 (쪽 기준 0~1)
   final ui.Rect view;
@@ -210,9 +232,48 @@ class ChartMarksPainter extends CustomPainter {
       )..layout();
       tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
     }
+    // 지금 단 꼬리표: 화면 왼쪽 끝에 붙어 지금 단 높이를 따라간다. 화면 밖이면 위·아래 끝에 ↑/↓
+    final rb = band, label = rowLabel;
+    if (rb != null && label != null) {
+      final t = rowTag(size, y(rb.$1), y(rb.$2), label, rowArrow);
+      final path = Path()
+        ..moveTo(t.rect.left + 6, t.rect.top)
+        ..lineTo(t.rect.right - 9, t.rect.top)
+        ..lineTo(t.rect.right, t.rect.center.dy)
+        ..lineTo(t.rect.right - 9, t.rect.bottom)
+        ..lineTo(t.rect.left + 6, t.rect.bottom)
+        ..arcToPoint(Offset(t.rect.left, t.rect.bottom - 6), radius: const Radius.circular(6))
+        ..lineTo(t.rect.left, t.rect.top + 6)
+        ..arcToPoint(Offset(t.rect.left + 6, t.rect.top), radius: const Radius.circular(6))
+        ..close();
+      canvas.drawShadow(path, Colors.black, 2, false);
+      canvas.drawPath(path, Paint()..color = Palette.mocha);
+      final tp = rowTagText(t.text);
+      tp.paint(canvas, Offset(t.rect.left + 8, t.rect.center.dy - tp.height / 2));
+    }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(ChartMarksPainter old) => true;
+}
+
+/// 꼬리표 글자 모양
+TextPainter rowTagText(String text) => TextPainter(
+      text: TextSpan(text: text, style: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+/// 지금 단 꼬리표의 자리와 글자. 단이 화면 안이면 그 단 높이에(단보다 살짝 크게),
+/// 화면 위·아래로 벗어났으면 그쪽 끝에 붙이고 화살표를 ↑/↓로 바꾼다. offscreen이면 눌러서 그 단으로 갈 수 있다
+({Rect rect, String text, bool offscreen}) rowTag(Size size, double top, double bottom, String label, String arrow) {
+  const pad = 4.0;
+  final above = bottom < 0, below = top > size.height;
+  final text = '$label ${above ? '↑' : below ? '↓' : arrow}';
+  final tp = rowTagText(text);
+  final h = (bottom - top + 6).clamp(tp.height + 8, 44.0);
+  final w = tp.width + 8 + 14;
+  var cy = (top + bottom) / 2;
+  cy = cy.clamp(h / 2 + pad, size.height - h / 2 - pad);
+  return (rect: Rect.fromLTWH(pad, cy - h / 2, w, h), text: text, offscreen: above || below);
 }

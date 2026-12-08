@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 import '../logic/detect.dart';
+import '../logic/stitch_cells.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/chart_painter.dart';
@@ -136,10 +137,15 @@ class _AreaScreenState extends State<AreaScreen> {
     sg.area = area;
     setState(() => _finding = true);
     Detected? found;
+    List<List<(int, int)>>? cells;
     try {
-      found = await detectGrid((await widget.project.openDoc()).pages[sg.page - 1], area);
+      final page = (await widget.project.openDoc()).pages[sg.page - 1];
+      found = await detectGrid(page, area);
+      // 단마다 실제로 뜨는 칸 (옆선에서 늘리고 줄이는 차트)
+      final g = found == null ? null : await renderGray(page, longSide: 2000);
+      if (g != null) cells = findInsideCells(g.$1, g.$2, g.$3, found!.blocks);
     } catch (_) {
-      found = null;
+      // 찾지 못했으면 직접 맞추기로 간다
     }
     if (!mounted) return;
     setState(() => _finding = false);
@@ -151,10 +157,13 @@ class _AreaScreenState extends State<AreaScreen> {
             ? prev.lastRow + 1
             : found.numbers.rowStart;
     // 격자를 못 찾았거나 확인 창에서 '직접 맞추기'를 고르면 번호 칸 두 곳으로 맞춘다
-    final start = found == null ? -1 : await push<int>(context, _ConfirmDialog(found: found, start: suggest), fullscreen: true);
+    final start = found == null ? -1 : await push<int>(context, _ConfirmDialog(found: found, start: suggest, cells: cells), fullscreen: true);
     if (start == null || !mounted) return;
     if (start < 0) {
       if (found == null) toast(context, '격자 선을 찾지 못했습니다. 번호 칸 두 곳으로 맞춰주세요.');
+      sg
+        ..cells = null
+        ..cellsChecked = false;
       Store.touch();
       final ok = await push<bool>(context, CalPointsScreen(project: widget.project, part: _p, seg: widget.seg, isRow: true, hint: found));
       if (ok == true && mounted) await _done();
@@ -165,6 +174,8 @@ class _AreaScreenState extends State<AreaScreen> {
       ..calRows = null
       ..calCols = null
       ..blocks = g.blocks
+      ..cells = cells
+      ..cellsChecked = true
       ..rowStart = start
       ..colStart = g.numbers.colStart
       ..rtl = g.numbers.rtl
@@ -243,9 +254,12 @@ class _AreaScreenState extends State<AreaScreen> {
 
 /// 찾은 격자를 보여주고 맨 아래 단 번호를 확인받는다. 돌려주는 값: 맨 아래 단 번호 (닫으면 null)
 class _ConfirmDialog extends StatefulWidget {
-  const _ConfirmDialog({required this.found, required this.start});
+  const _ConfirmDialog({required this.found, required this.start, this.cells});
 
   final Detected found;
+
+  /// 단마다 뜨는 칸 (못 찾았으면 null)
+  final List<List<(int, int)>>? cells;
 
   /// 처음 보여 줄 맨 아래 단 번호
   final int start;
@@ -269,8 +283,11 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
   @override
   Widget build(BuildContext context) {
     final f = widget.found;
-    final n = f.numbers;
-    final side = n.rtl ? '오른쪽' : '왼쪽';
+    // 단마다 코 수: 가장 많은 단 기준으로 보여 준다
+    final probe = Seg(1)
+      ..blocks = f.blocks
+      ..cells = widget.cells;
+    final vary = probe.stitchesVary;
     // 격자 범위에 여백을 조금 두고 보여준다 (옆의 번호 칸도 보이게)
     final b = f.bounds;
     final view = Rect.fromLTRB(
@@ -335,11 +352,11 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                 TextSpan(
                   children: [
                     TextSpan(text: '${f.rows}', style: numStyle(size: 22)),
-                    const TextSpan(text: '단 × '),
-                    TextSpan(text: '${f.cols}', style: numStyle(size: 22)),
+                    TextSpan(text: vary ? '단 · 최대 ' : '단 × '),
+                    TextSpan(text: '${vary ? probe.maxStitches : f.cols}', style: numStyle(size: 22)),
                     const TextSpan(text: '코'),
+                    if (vary) TextSpan(text: '  (단마다 코 수가 달라요)', style: muted),
                     if (f.blocks.length > 1) TextSpan(text: '  · 차트 ${f.blocks.length}개를 이어서', style: muted),
-                    TextSpan(text: '  · 코 번호 $side부터 ${n.colStart}~${n.colStart + f.cols - 1}번', style: muted),
                   ],
                 ),
                 style: const TextStyle(fontSize: 16, color: Palette.ink),

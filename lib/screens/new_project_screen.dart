@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../data/store.dart';
+import '../data/video_prefetch.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -54,6 +55,8 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
     setState(() => _saving = true);
     try {
       await Store.addProject(proj, widget.bytes, widget.doc);
+      // 참고 영상(QR·링크)은 뒤에서 미리 찾아 둔다
+      VideoPrefetch.start(proj);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);

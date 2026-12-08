@@ -314,6 +314,8 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
     final r = blocksOf(rows, _pair);
     _s
       ..blocks = r.blocks
+      ..cells = null
+      ..cellsChecked = false
       ..rowStart = r.rowStart
       ..colStart = r.colStart
       ..rtl = r.rtl

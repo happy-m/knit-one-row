@@ -14,15 +14,20 @@ import 'icons.dart';
 import 'rect_picker.dart';
 import 'zoom.dart';
 
-/// 기호 설명이 있을 법한 페이지: 뜨개 약어·기호 이름이 가장 많이 나오는 페이지
-Future<int> guessLegendPage(PdfDocument doc) async {
-  final re = RegExp(r'기호|약어|범례|겉뜨기|안뜨기|걸러뜨기|K2tog|SSK|SSP|P2tog|M1[LR]?|yo\b|symbol|legend', caseSensitive: false);
-  var best = 1, bestN = 0;
+/// 기호 설명이 있을 법한 쪽: 뜨개 약어·기호 이름이 많이 나오는 쪽.
+/// '기호·약어' 같은 제목 낱말은 더 무겁게 세고, 파트로 쓰는 차트 쪽은 빼며, 비슷하면 앞쪽(설명 쪽)을 고른다
+Future<int> guessLegendPage(PdfDocument doc, {Set<int> skip = const {}}) async {
+  final head = RegExp(r'기호|약어|범례|symbol|legend|abbreviation', caseSensitive: false);
+  final word = RegExp(r'겉뜨기|안뜨기|걸러뜨기|걸기코|오른코|왼코|겹치기|K2tog|SSK|SSP|P2tog|M1[LR]?|yo\b', caseSensitive: false);
+  var best = 1;
+  var bestScore = 0.0;
   for (var n = 1; n <= doc.pages.length; n++) {
+    if (skip.contains(n)) continue;
     try {
-      final c = re.allMatches((await doc.pages[n - 1].loadStructuredText()).fullText).length;
-      if (c > bestN) {
-        bestN = c;
+      final t = (await doc.pages[n - 1].loadStructuredText()).fullText;
+      final score = head.allMatches(t).length * 5 + word.allMatches(t).length - n * 0.05;
+      if (score > bestScore) {
+        bestScore = score;
         best = n;
       }
     } catch (_) {}
@@ -34,12 +39,15 @@ String legendPages(Project p) => {for (final l in p.legends) l.page}.join('·');
 
 /// 쪽에서 사각형 영역 하나를 고른다. 쪽은 ‹ › 로 넘긴다
 class RegionPickScreen extends StatefulWidget {
-  const RegionPickScreen({super.key, required this.project, required this.title, required this.page, this.area});
+  const RegionPickScreen({super.key, required this.project, required this.title, required this.page, this.area, this.intro});
 
   final Project project;
   final String title;
   final int page;
   final Rect? area;
+
+  /// 처음 쓸 때 위에 보일 안내 한 줄
+  final String? intro;
 
   @override
   State<RegionPickScreen> createState() => _RegionPickScreenState();
@@ -97,9 +105,18 @@ class _RegionPickScreenState extends State<RegionPickScreen> {
                 SizedBox(width: 48, child: OutlinedButton(onPressed: () => _step(1), style: OutlinedButton.styleFrom(padding: EdgeInsets.zero), child: const Text('›', style: TextStyle(fontSize: 22)))),
               ],
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 10, 20, 10),
-              child: Text('기호 설명 부분을 손가락으로 끌어서 감싸주세요. 모서리를 끌면 크기를 바꿉니다.', style: hintStyle),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.intro != null) ...[
+                    Text(widget.intro!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink, height: 1.4)),
+                    const SizedBox(height: 4),
+                  ],
+                  const Text('기호 설명 부분을 손가락으로 끌어서 감싸주세요. 모서리를 끌면 크기를 바꿉니다.', style: hintStyle),
+                ],
+              ),
             ),
             Expanded(
               child: Padding(
@@ -127,7 +144,8 @@ Future<bool> pickLegend(BuildContext context, Project proj, [int? i]) async {
   final L = proj.legends;
   final old = i != null ? L[i] : null;
   final last = L.isEmpty ? null : L.last;
-  final page = old?.page ?? (last != null ? (last.page + 1).clamp(1, proj.pages) : await guessLegendPage(await proj.openDoc()));
+  final chartPages = {for (final x in proj.parts) ...x.pages};
+  final page = old?.page ?? (last != null ? (last.page + 1).clamp(1, proj.pages) : await guessLegendPage(await proj.openDoc(), skip: chartPages));
   if (!context.mounted) return false;
   final r = await push<Legend>(
     context,
@@ -136,6 +154,7 @@ Future<bool> pickLegend(BuildContext context, Project proj, [int? i]) async {
       title: old != null ? '기호 설명 ${i! + 1} 다시 잡기' : '기호 설명 영역 ${L.length + 1}',
       page: page,
       area: old?.area,
+      intro: L.isEmpty ? '도안의 기호표를 감싸 두면 뜨는 중에 언제든 볼 수 있어요.' : null,
     ),
     fullscreen: true,
   );
