@@ -321,6 +321,40 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
     Navigator.of(context).pop(true);
   }
 
+  /// 지금 상태에 맞는 안내: 무엇이 잡혀 있고, 무엇을 하면 되는지
+  List<InlineSpan> _lead() {
+    const b = TextStyle(fontWeight: FontWeight.w700);
+    final r = widget.isRow;
+    final what = r ? '단' : '코';
+    final ends = r ? '맨 아래 단(A)과 맨 위 단(B)' : '1번 코(A)와 마지막 코(B)';
+    final move = r ? '▲▼' : '◀▶';
+    final fix = TextSpan(text: ' 어긋나면 $move로 위치를, 간격 −/+로 길이를 맞춰주세요.');
+    if (_pair.fromGrid) {
+      return [
+        const TextSpan(text: '자동으로 찾은 격자를 불러왔습니다. '),
+        TextSpan(text: '빨간 선이 $what마다 칸에 맞는지', style: b),
+        const TextSpan(text: ' 확대해서 보세요.'),
+        fix,
+      ];
+    }
+    if (_pair.a.auto && _pair.b.auto && validPair(_pair, _key)) {
+      return [
+        TextSpan(text: '도안의 $what 번호를 읽어 $ends을 잡아 두었습니다. '),
+        TextSpan(text: '빨간 선이 칸에 맞는지', style: b),
+        const TextSpan(text: ' 확인하세요.'),
+        fix,
+      ];
+    }
+    if (validPair(_pair, _key)) {
+      return [TextSpan(text: '빨간 선이 칸에 맞는지', style: b), const TextSpan(text: ' 확인하세요.'), fix];
+    }
+    return [
+      TextSpan(text: '차트에서 $ends을 차례로 찍고,'),
+      TextSpan(text: ' 그 칸의 $what 번호', style: b),
+      const TextSpan(text: '를 아래에 적어주세요. 그 사이를 나눠 격자를 만듭니다.'),
+    ];
+  }
+
   Widget _pinBtn(String k) {
     final on = _active == k;
     final set = _pin(k).at(_key) != null;
@@ -416,11 +450,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                 child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: widget.isRow ? '단 번호 칸' : '코 번호 칸', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    TextSpan(text: widget.isRow ? '의 맨 아래와 맨 위를 기준으로 삼습니다. ' : '의 양 끝을 기준으로 삼습니다. '),
-                    const TextSpan(text: '글자로 된 도안은 자동으로 잡아 둡니다. 번호만 적어도 그 칸을 찾아가니, 꼭 찍지 않아도 됩니다.'),
-                  ]),
+                  TextSpan(children: _lead()),
                   style: const TextStyle(fontSize: 15, height: 1.5, color: Palette.ink),
                 ),
               ),
