@@ -165,8 +165,19 @@ Future<int?> memoList(BuildContext context, Part part, {bool canJump = false, in
   return a == 'jump' ? v : null;
 }
 
-/// 단 카드를 눌렀을 때 뜨는 도구 목록: 'jump' | 'memo' | 'list' | null
-Future<String?> rowMenu(BuildContext context, Part part, int row) {
+/// 단 카드를 눌렀을 때 뜨는 도구 목록: 'jump' | 'memo' | 'reps' | 'list' | 'pinS' | 'unpinS' … | null
+Future<String?> rowMenu(BuildContext context, Part part, int row) async {
+  final v = await _rowMenu(context, part, row);
+  if (v == null || !v.startsWith('has') || !context.mounted) return v;
+  // 꽂힌 핀: 옮길지 뺄지 고른다
+  final k = v.substring(3);
+  return sheet(context, '${pinKinds[k]} 핀 · ${part.pins[k]!.where}', [
+    SheetItem('옮기기', 'pin$k'),
+    SheetItem('빼기', 'unpin$k', danger: true),
+  ]);
+}
+
+Future<String?> _rowMenu(BuildContext context, Part part, int row) {
   Widget tile(BuildContext ctx, String icon, String label, String v) => Expanded(
         child: InkWell(
           onTap: () => Navigator.of(ctx).pop(v),
@@ -200,8 +211,24 @@ Future<String?> rowMenu(BuildContext context, Part part, int row) {
               padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
               child: Text('지금 $row단', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.muted)),
             ),
-            Row(children: [tile(ctx, Ico.updown, '단 이동', 'jump'), const SizedBox(width: 8), tile(ctx, Ico.memo, '메모 입력', 'memo')]),
+            Row(children: [
+              tile(ctx, Ico.updown, '단 이동', 'jump'),
+              const SizedBox(width: 8),
+              tile(ctx, Ico.memo, '메모 입력', 'memo'),
+              const SizedBox(width: 8),
+              tile(ctx, Ico.repeat, '반복', 'reps'),
+            ]),
             if (part.memos.isNotEmpty) LinkButton(label: '메모 전체 보기 (${part.memos.length}개)', onTap: () => Navigator.of(ctx).pop('list')),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(0, 10, 0, 6),
+              child: Text('핀 · 누르고 도안을 탭하면 꽂힙니다', style: labelStyle),
+            ),
+            Row(children: [
+              for (final (i, e) in pinKinds.entries.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _pinTile(ctx, e.key, e.value, part.pins[e.key])),
+              ],
+            ]),
             InkWell(
               onTap: () => Navigator.of(ctx).pop(),
               child: Container(
@@ -218,3 +245,40 @@ Future<String?> rowMenu(BuildContext context, Part part, int row) {
     ),
   );
 }
+
+const _pinColors = {'S': Color(0xFF3E7CB1), 'E': Palette.mark, 'M1': Color(0xFF5E8C61), 'M2': Color(0xFF5E8C61)};
+
+Widget _pinTile(BuildContext ctx, String k, String name, KnitPin? pin) => Semantics(
+      button: true,
+      label: '$name 핀${pin != null ? ' (${pin.where})' : ' 꽂기'}',
+      child: InkWell(
+        onTap: () => Navigator.of(ctx).pop(pin == null ? 'pin$k' : 'has$k'),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
+          decoration: BoxDecoration(
+            color: Palette.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: pin != null ? Palette.ink : Palette.line, width: 1.5),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: pin != null ? _pinColors[k] : Palette.white,
+                  shape: BoxShape.circle,
+                  border: pin != null ? null : Border.all(color: const Color(0xFFBBBBB6), width: 1.5),
+                ),
+                child: Text(k, style: TextStyle(fontSize: k.length > 1 ? 11 : 13, fontWeight: FontWeight.w800, color: pin != null ? Colors.white : const Color(0xFFA3A3A0))),
+              ),
+              const SizedBox(height: 3),
+              Text(name, maxLines: 1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.ink)),
+              Text(pin?.where ?? '없음', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Palette.muted)),
+            ],
+          ),
+        ),
+      ),
+    );

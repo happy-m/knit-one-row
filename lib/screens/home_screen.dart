@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../model/models.dart';
+import '../model/progress.dart';
 import '../model/storage.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -16,7 +17,7 @@ import 'knit_screen.dart';
 import 'new_project_screen.dart';
 import 'project_screen.dart';
 
-const appVersion = '0.7.1';
+const appVersion = '0.8.0';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -197,7 +198,7 @@ class _ProjectRow extends StatelessWidget {
         center = const LineIcon(Ico.check, size: 22, stroke: 2.6, color: Palette.mocha);
       } else {
         add(TextSpan(text: '${cur.row} / ${cur.lastRow}단'));
-        pct = ((cur.row - cur.firstRow) / cur.rows).clamp(0.0, 1.0);
+        pct = cur.progressFrac;
         center = Text('${cur.row}단', style: _ringText(Palette.ink, '${cur.row}'.length > 2 ? 12 : 15));
       }
       add(TextSpan(text: '파트 $doneCount/${p.parts.length}'));

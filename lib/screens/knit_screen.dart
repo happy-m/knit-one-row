@@ -1,13 +1,17 @@
 // 뜨기 화면: 차트 위에 지금 단을 띠로 표시하고 다음 단·이전 단으로 옮긴다
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../model/detect.dart';
 import '../model/models.dart';
+import '../model/progress.dart';
 import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
 import '../widgets/memo.dart';
+import '../widgets/reps.dart';
 import '../widgets/zoom.dart';
 import 'area_screen.dart';
 import 'mode_screen.dart';
@@ -104,32 +108,121 @@ class _KnitScreenState extends State<KnitScreen> {
   }
 
   void _next() {
+    late StepResult res;
     setState(() {
-      if (_p.row >= _p.lastRow) {
-        _p.done = true;
-      } else {
-        _p.row++;
-      }
+      res = _p.nextRow();
       _p.touched = true;
     });
     _follow();
     Store.touch();
+    // 평소에는 알림 없이 넘어간다. 반복이 새로 시작될 때만 짧게 알린다
+    final note = repNote(_p, res);
+    if (note != null) toast(context, note, duration: const Duration(milliseconds: 1800));
   }
 
   void _prev() {
-    if (!_p.done && _p.row <= _p.firstRow) {
+    var ok = false;
+    setState(() => ok = _p.prevRow());
+    if (!ok) {
       toast(context, '첫 단입니다');
       return;
     }
-    setState(() {
-      if (_p.done) {
-        _p.done = false;
-      } else {
-        _p.row--;
-      }
-    });
     _follow();
     Store.touch();
+  }
+
+  // ---- 도안을 탭해서 하는 일: 칸 표시, 반복 단 고르기, 핀 꽂기 ----
+
+  /// 반복 시작·끝 단을 고르는 중이면 (첫 단, 끝날 때 알릴 곳)
+  int? _pickFrom;
+  Completer<(int, int)?>? _picking;
+
+  /// 다음 탭에 꽂을 핀 종류
+  String? _arming;
+
+  Future<(int, int)?> _pickRows() {
+    _picking?.complete(null);
+    final c = Completer<(int, int)?>();
+    setState(() {
+      _picking = c;
+      _pickFrom = null;
+    });
+    return c.future;
+  }
+
+  void _endPick((int, int)? v) {
+    final c = _picking;
+    setState(() {
+      _picking = null;
+      _pickFrom = null;
+    });
+    c?.complete(v);
+  }
+
+  void _chartTap(double x, double y) {
+    final p = _p;
+    final r = p.rowAtY(y);
+    if (_picking != null) {
+      final f = _pickFrom;
+      if (f == null) {
+        setState(() => _pickFrom = r);
+      } else {
+        _endPick((f < r ? f : r, f < r ? r : f));
+      }
+      return;
+    }
+    final k = _arming;
+    if (k != null) {
+      // 칸 한가운데에 맞춰 꽂는다
+      final c = p.colAtX(x);
+      final span = p.colSpan(c)!;
+      setState(() {
+        _arming = null;
+        p.pins[k] = KnitPin(x: (span.$1 + span.$2) / 2, y: p.rowCenter(r), label: '$r단 $c번 칸', at: DateTime.now().millisecondsSinceEpoch);
+      });
+      Store.touch();
+      toast(context, '${pinKinds[k]} 핀을 꽂았습니다 · $r단 $c번 칸');
+      return;
+    }
+    if (p.done) return;
+    if (r != p.row) {
+      toast(context, '다른 단으로 가려면 그 단을 길게 누르세요');
+      return;
+    }
+    final c = p.colAtX(x);
+    setState(() {
+      p
+        ..mark = p.mark == c ? null : c
+        ..touched = true;
+    });
+    Store.touch();
+  }
+
+  void _chartLongPress(double x, double y) {
+    if (_picking != null || _arming != null) return _chartTap(x, y);
+    final r = _p.rowAtY(y);
+    if (r != _p.row || _p.done) _goTo(r);
+  }
+
+  /// 단 카드 메뉴에서 고른 핀 동작
+  void _pinAct(String act) {
+    final un = act.startsWith('unpin');
+    final k = act.substring(un ? 5 : 3);
+    if (un) {
+      setState(() => _p.pins.remove(k));
+      Store.touch();
+      toast(context, '${pinKinds[k]} 핀을 뺐습니다');
+    } else {
+      setState(() => _arming = k);
+      toast(context, '${pinKinds[k]} 핀을 꽂을 자리를 도안에서 탭하세요', duration: const Duration(seconds: 5));
+    }
+  }
+
+  Future<void> _reps() async {
+    if (await repeatSheet(context, _p, _pickRows)) {
+      if (mounted) setState(() {});
+      _follow();
+    }
   }
 
   /// 단 카드를 눌렀을 때: 단 이동, 메모 입력, 메모 목록
@@ -138,6 +231,8 @@ class _KnitScreenState extends State<KnitScreen> {
     final act = await rowMenu(context, p, p.row);
     if (!mounted || act == null) return;
     if (act == 'jump') return _jump();
+    if (act == 'reps') return _reps();
+    if (act.contains('pin')) return _pinAct(act);
     if (act == 'memo') {
       if (await editMemo(context, p, p.row)) setState(() {});
       return;
@@ -158,9 +253,9 @@ class _KnitScreenState extends State<KnitScreen> {
       return;
     }
     setState(() {
-      p.row = r;
-      p.done = false;
-      p.touched = true;
+      p
+        ..jumpTo(r)
+        ..touched = true;
     });
     _follow();
     Store.touch();
@@ -253,7 +348,8 @@ class _KnitScreenState extends State<KnitScreen> {
   Widget build(BuildContext context) {
     final p = _p;
     final crop = _crop;
-    final rs = p.isRightSide(p.row);
+    final rs = p.rightSideNow;
+    final repBar = repBarText(p);
     final round = p.round ?? false;
     final proj = widget.project;
     final idx = proj.parts.indexOf(p);
@@ -266,7 +362,59 @@ class _KnitScreenState extends State<KnitScreen> {
             : null;
     return Scaffold(
       body: SafeArea(
-        child: Column(
+        child: Stack(
+          children: [
+            Positioned.fill(child: _body(context, p, crop, rs, round, proj, idx, memoHere, memoHint, repBar)),
+            if (_picking != null || _arming != null)
+              Positioned(
+                left: 12,
+                right: 12,
+                top: 10,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+                  decoration: BoxDecoration(
+                    color: Palette.ink,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 20, offset: Offset(0, 6))],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _picking != null
+                              ? (_pickFrom == null ? '반복 시작 단을 도안에서 탭하세요' : '시작 ${_pickFrom}단 · 끝 단을 탭하세요')
+                              : '${pinKinds[_arming]} 핀을 꽂을 자리를 탭하세요',
+                          style: const TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          if (_picking != null) {
+                            _endPick(null);
+                          } else {
+                            setState(() => _arming = null);
+                          }
+                        },
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 36),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: const Color(0x2EFFFFFF), borderRadius: BorderRadius.circular(10)),
+                          child: const Text('취소', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, Part p, Crop? crop, bool rs, bool round, Project proj, int idx, RowMemo? memoHere, String? memoHint, String? repBar) {
+    return Column(
           children: [
             // 위쪽 줄 (웹앱의 .k-top): 뒤로, 파트 바꾸기, 읽는 방향
             Padding(
@@ -348,9 +496,25 @@ class _KnitScreenState extends State<KnitScreen> {
                               controller: _view,
                               maxScale: 14,
                               margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                              child: AnimatedBuilder(
+                              child: LayoutBuilder(
+                                builder: (context, cb) {
+                                  Offset norm(Offset o) => Offset(
+                                        crop.rect.left + o.dx / cb.maxWidth * crop.rect.width,
+                                        crop.rect.top + o.dy / cb.maxHeight * crop.rect.height,
+                                      );
+                                  return GestureDetector(
+                                    onTapUp: (d) {
+                                      final n = norm(d.localPosition);
+                                      _chartTap(n.dx, n.dy);
+                                    },
+                                    onLongPressStart: (d) {
+                                      final n = norm(d.localPosition);
+                                      _chartLongPress(n.dx, n.dy);
+                                    },
+                                    child: AnimatedBuilder(
                                 animation: _view,
                                 builder: (context, _) => CustomPaint(
+                                  size: cb.biggest,
                                   painter: ChartPainter(
                                     crop: crop,
                                     view: crop.rect,
@@ -361,8 +525,22 @@ class _KnitScreenState extends State<KnitScreen> {
                                         if (m.row >= p.firstRow && m.row <= p.lastRow) p.bandOf(p.rowIndexOf(m.row)),
                                     ],
                                     zoom: _view.value.getMaxScaleOnAxis(),
+                                    mark: p.done || p.mark == null ? null : p.colSpan(p.mark!),
+                                    markLabel: p.mark == null ? null : '${p.mark}번 칸',
+                                    repBands: [
+                                      for (final g in p.ranges)
+                                        if (g.from <= p.lastRow && g.to >= p.firstRow)
+                                          (
+                                            p.bandOf(p.rowIndexOf(g.to.clamp(p.firstRow, p.lastRow))).$1,
+                                            p.bandOf(p.rowIndexOf(g.from.clamp(p.firstRow, p.lastRow))).$2,
+                                          ),
+                                    ],
+                                    pins: [for (final e in p.pins.entries) (e.key, e.value.x, e.value.y)],
                                   ),
                                 ),
+                                    ),
+                                  );
+                                },
                               ),
                             );
                           },
@@ -434,7 +612,7 @@ class _KnitScreenState extends State<KnitScreen> {
                                     Expanded(child: Text(p.done ? '완료' : '지금', style: const TextStyle(fontSize: 12, color: Palette.muted))),
                                     const LineIcon(Ico.edit, size: 14, color: Palette.ink),
                                     const SizedBox(width: 3),
-                                    const Text('이동', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Palette.ink)),
+                                    const Text('이동·핀', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Palette.ink)),
                                   ],
                                 ),
                                 const SizedBox(height: 3),
@@ -458,6 +636,15 @@ class _KnitScreenState extends State<KnitScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 13, color: Palette.ink),
                                 ),
+                                if (p.hasReps && !p.done)
+                                  Text.rich(
+                                    TextSpan(children: [
+                                      const TextSpan(text: '처음부터 '),
+                                      TextSpan(text: '${p.knitIndex + 1}', style: numStyle(size: 12, color: Palette.muted)),
+                                      const TextSpan(text: '단째'),
+                                    ]),
+                                    style: const TextStyle(fontSize: 12, color: Palette.muted),
+                                  ),
                                 if (memoHint != null)
                                   Row(children: [
                                     if (memoHere != null) const Padding(padding: EdgeInsets.only(right: 3), child: LineIcon(Ico.memo, size: 13, stroke: 2.4, color: Palette.mark)),
@@ -538,9 +725,38 @@ class _KnitScreenState extends State<KnitScreen> {
                 ),
               ),
             ),
+            if (repBar != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: GestureDetector(
+                  onTap: _reps,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.centerLeft,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF3EEEA),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Palette.mocha),
+                    ),
+                    child: Row(
+                      children: [
+                        const LineIcon(Ico.repeat, size: 16, color: Palette.mocha),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            repBar,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.mocha),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
-        ),
-      ),
-    );
+        );
   }
 }
