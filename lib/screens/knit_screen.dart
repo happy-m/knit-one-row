@@ -260,7 +260,7 @@ class _KnitScreenState extends State<KnitScreen> {
     final memoHere = p.done ? null : p.memoAt(p.row);
     final nextM = p.done ? null : p.nextMemo(p.row);
     final memoHint = memoHere != null
-        ? '✎ 이 단에 메모'
+        ? '이 단에 메모'
         : nextM != null
             ? '다음 메모 ${nextM.row}단 · ${nextM.row - p.row}단 남음'
             : null;
@@ -459,7 +459,9 @@ class _KnitScreenState extends State<KnitScreen> {
                                   style: const TextStyle(fontSize: 13, color: Palette.ink),
                                 ),
                                 if (memoHint != null)
-                                  Text(
+                                  Row(children: [
+                                    if (memoHere != null) const Padding(padding: EdgeInsets.only(right: 3), child: LineIcon(Ico.memo, size: 13, stroke: 2.4, color: Palette.mark)),
+                                    Flexible(child: Text(
                                     memoHint,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -468,7 +470,8 @@ class _KnitScreenState extends State<KnitScreen> {
                                       fontWeight: memoHere != null ? FontWeight.w700 : FontWeight.w500,
                                       color: memoHere != null ? Palette.mark : Palette.muted,
                                     ),
-                                  ),
+                                  )),
+                                  ]),
                               ],
                             ),
                           ),

@@ -5,6 +5,7 @@ import '../model/models.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'dialogs.dart';
+import 'icons.dart';
 
 /// 메모 쓰기 창. 단 번호도 여기서 고친다. 바뀌었으면 true
 Future<bool> editMemo(BuildContext context, Part part, int row) async {
@@ -175,7 +176,7 @@ Future<String?> rowMenu(BuildContext context, Part part, int row) {
             decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: Palette.line)),
             child: Column(
               children: [
-                Text(icon, style: const TextStyle(fontSize: 22, height: 1, color: Palette.ink)),
+                LineIcon(icon, size: 24, color: Palette.ink),
                 const SizedBox(height: 6),
                 Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
               ],
@@ -199,7 +200,7 @@ Future<String?> rowMenu(BuildContext context, Part part, int row) {
               padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
               child: Text('지금 $row단', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.muted)),
             ),
-            Row(children: [tile(ctx, '⇅', '단 이동', 'jump'), const SizedBox(width: 8), tile(ctx, '✎', '메모 입력', 'memo')]),
+            Row(children: [tile(ctx, Ico.updown, '단 이동', 'jump'), const SizedBox(width: 8), tile(ctx, Ico.memo, '메모 입력', 'memo')]),
             if (part.memos.isNotEmpty) LinkButton(label: '메모 전체 보기 (${part.memos.length}개)', onTap: () => Navigator.of(ctx).pop('list')),
             InkWell(
               onTap: () => Navigator.of(ctx).pop(),

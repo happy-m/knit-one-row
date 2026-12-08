@@ -82,11 +82,14 @@ class ChartPainter extends CustomPainter {
       final r = 11 / zoom;
       for (final cx in [4 / zoom + r, size.width - 4 / zoom - r]) {
         canvas.drawCircle(Offset(cx, cy), r, Paint()..color = Palette.mark);
-        final tp = TextPainter(
-          text: TextSpan(text: '✎', style: TextStyle(fontSize: 12 / zoom, color: Colors.white, height: 1)),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        tp.paint(canvas, Offset(cx - tp.width / 2, cy - tp.height / 2));
+        // 흰 연필 표시
+        final u = 1 / zoom;
+        final pen = Paint()
+          ..color = Colors.white
+          ..strokeWidth = 2.4 * u
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(Offset(cx - 3.5 * u, cy + 3.5 * u), Offset(cx + 3.5 * u, cy - 3.5 * u), pen);
+        canvas.drawLine(Offset(cx - 5 * u, cy + 5.5 * u), Offset(cx - 1 * u, cy + 5.5 * u), pen..strokeWidth = 1.4 * u);
       }
     }
     canvas.restore();
