@@ -14,7 +14,6 @@ import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import 'open_part.dart';
-import 'knit_screen.dart';
 import 'new_project_screen.dart';
 import 'project_screen.dart';
 

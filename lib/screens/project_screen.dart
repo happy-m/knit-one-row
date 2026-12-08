@@ -14,8 +14,6 @@ import 'area_screen.dart';
 import 'open_part.dart';
 import 'doc_screen.dart';
 import 'info_screen.dart';
-import 'knit_screen.dart';
-import 'mode_screen.dart';
 import 'part_add_screen.dart';
 
 class ProjectScreen extends StatefulWidget {
