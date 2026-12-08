@@ -101,8 +101,9 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
         _labels = labels;
         _error = c == null ? '차트를 그리지 못했습니다.' : null;
       });
+      // 자동으로 찾은 격자가 있으면 그것에서 시작하고, 없으면 번호 칸 글자에서 찾는다
       if (!validPair(_pair, _key)) {
-        if (!_runAuto(quiet: true)) _fromHint();
+        if (!_fromHint()) _runAuto(quiet: true);
       }
     } catch (e) {
       if (mounted) setState(() => _error = '차트를 그리지 못했습니다.\n$e');
@@ -135,43 +136,27 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
     return true;
   }
 
-  /// 번호 글자가 없는 도안: 자동으로 찾은 격자의 양 끝 칸을 처음 기준점으로 둔다
-  void _fromHint() {
+  /// 자동으로 찾은 격자를 그대로 기준점과 칸별 위치표로 옮긴다. 미세 조정은 여기서부터
+  bool _fromHint() {
     final h = widget.hint;
-    if (h == null || h.blocks.isEmpty) return;
-    final b = boundsOf(h.blocks);
-    if (widget.isRow) {
-      final top = h.blocks.first, bot = h.blocks.last;
-      final x = b.right - (b.width / math.max(1, h.cols)) / 2;
-      _pair
-        ..a = (Pin()
-          ..x = x
-          ..y = (bot.ys[bot.rows - 1] + bot.ys[bot.rows]) / 2
-          ..n = h.numbers.rowStart)
-        ..b = (Pin()
-          ..x = x
-          ..y = (top.ys[0] + top.ys[1]) / 2
-          ..n = h.numbers.rowStart + h.rows - 1);
-    } else {
-      final bl = h.blocks.reduce((p, q) => p.cols >= q.cols ? p : q);
-      final y = b.bottom - (bl.ys[bl.rows] - bl.ys[bl.rows - 1]) / 2;
-      final l = (bl.xs[0] + bl.xs[1]) / 2, r = (bl.xs[bl.cols - 1] + bl.xs[bl.cols]) / 2;
-      final n0 = h.numbers.colStart, n1 = h.numbers.colStart + bl.cols - 1;
-      _pair
-        ..a = (Pin()
-          ..x = h.numbers.rtl ? r : l
-          ..y = y
-          ..n = n0)
-        ..b = (Pin()
-          ..x = h.numbers.rtl ? l : r
-          ..y = y
-          ..n = n1);
-    }
+    if (h == null || h.blocks.isEmpty) return false;
+    final p = pairFromBlocks(
+      h.blocks,
+      isRow: widget.isRow,
+      rowStart: widget.isRow ? h.numbers.rowStart : _p.rowStart,
+      colStart: h.numbers.colStart,
+      rtl: h.numbers.rtl,
+    );
+    _pair
+      ..a = p.a
+      ..b = p.b
+      ..table = p.table;
     _nA.text = '${_pair.a.n}';
     _nB.text = '${_pair.b.n}';
     _active = null;
     _grid = true;
     _changed();
+    return true;
   }
 
   /// 차트를 찍었을 때 (쪽 기준 좌표)
@@ -305,9 +290,9 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
       toast(context, '단 번호를 먼저 맞춰주세요');
       return;
     }
-    final r = blockOf(rows, _pair);
+    final r = blocksOf(rows, _pair);
     _p
-      ..blocks = [r.block]
+      ..blocks = r.blocks
       ..rowStart = r.rowStart
       ..colStart = r.colStart
       ..rtl = r.rtl;
@@ -556,11 +541,13 @@ class _CalPainter extends CustomPainter {
       final paint = Paint()
         ..color = c
         ..strokeWidth = w;
-      for (final v in axisLines(ax)) {
-        if (k == 'y') {
-          canvas.drawLine(Offset(0, py(v)), Offset(size.width, py(v)), paint);
-        } else {
-          canvas.drawLine(Offset(px(v), 0), Offset(px(v), size.height), paint);
+      for (final g in axisGroups(ax)) {
+        for (final v in g) {
+          if (k == 'y') {
+            canvas.drawLine(Offset(0, py(v)), Offset(size.width, py(v)), paint);
+          } else {
+            canvas.drawLine(Offset(px(v), 0), Offset(px(v), size.height), paint);
+          }
         }
       }
     }

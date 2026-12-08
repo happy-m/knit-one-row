@@ -228,18 +228,81 @@ NumberLabel? nearestLabel(List<NumberLabel> labels, double nx, double ny) {
   return bd <= 4 ? best : null;
 }
 
-/// 칸 경계선들 (번호 순서대로 lo-½ … hi+½)
-List<double> axisLines(Axis ax) => [
-      for (var n = ax.lo; n <= ax.hi; n++) ax.at(n) - ax.pitchAt(n) / 2 * (ax.at(ax.hi) >= ax.at(ax.lo) ? 1 : -1),
-      ax.at(ax.hi) + ax.pitchAt(ax.hi) / 2 * (ax.at(ax.hi) >= ax.at(ax.lo) ? 1 : -1),
-    ];
+/// 칸 경계선들을 화면 순서(작은 값부터)로, 칸 사이가 크게 벌어진 곳(위아래로 떨어진 차트 사이)에서 끊어 묶는다
+List<List<double>> axisGroups(Axis ax) {
+  final cells = [for (var n = ax.lo; n <= ax.hi; n++) (ax.at(n), ax.pitchAt(n))]..sort((p, q) => p.$1.compareTo(q.$1));
+  final groups = <List<(double, double)>>[];
+  for (final c in cells) {
+    if (groups.isNotEmpty) {
+      final last = groups.last.last;
+      if (c.$1 - last.$1 <= 1.5 * math.max(c.$2, last.$2)) {
+        groups.last.add(c);
+        continue;
+      }
+    }
+    groups.add([c]);
+  }
+  return [
+    for (final g in groups)
+      [
+        g.first.$1 - g.first.$2 / 2,
+        for (var i = 0; i + 1 < g.length; i++) (g[i].$1 + g[i + 1].$1) / 2,
+        g.last.$1 + g.last.$2 / 2,
+      ],
+  ];
+}
 
-/// 두 축으로 격자 덩어리 하나를 만든다: 선은 위에서 아래, 왼쪽에서 오른쪽으로.
+/// 두 축으로 격자 덩어리를 만든다: 단 사이가 벌어진 곳에서 덩어리를 나눈다 (위에서 아래 순).
 /// 단은 아래가 작은 번호, 코는 번호가 커지는 쪽으로 rtl을 정한다
-({GridBlock block, int rowStart, int colStart, bool rtl}) blockOf(Pair rows, Pair cols) {
+({List<GridBlock> blocks, int rowStart, int colStart, bool rtl}) blocksOf(Pair rows, Pair cols) {
   final ry = axis(rows, 'y'), cx = axis(cols, 'x');
-  final ys = axisLines(ry)..sort();
-  final xs = axisLines(cx)..sort();
+  final xg = axisGroups(cx);
+  // 코는 한 줄로 본다 (가로로 떨어진 칸은 양 끝을 잇는다)
+  final xs = xg.length == 1 ? xg.first : [for (final g in xg) ...g]..sort();
   final rtl = cx.at(cx.hi) < cx.at(cx.lo);
-  return (block: GridBlock(xs, ys), rowStart: ry.lo, colStart: cx.lo, rtl: rtl);
+  return (blocks: [for (final ys in axisGroups(ry)) GridBlock(xs, ys)], rowStart: ry.lo, colStart: cx.lo, rtl: rtl);
+}
+
+/// 자동으로 찾은 격자에서 기준점과 칸별 위치표를 만든다 (직접 맞추기를 자동 결과에서 시작할 때)
+Pair pairFromBlocks(List<GridBlock> blocks, {required bool isRow, required int rowStart, required int colStart, required bool rtl}) {
+  final p = Pair();
+  final table = <(int, double)>[];
+  if (isRow) {
+    final rows = blocks.fold(0, (a, b) => a + b.rows);
+    var i = 0;
+    for (final b in blocks) {
+      for (var k = 0; k < b.rows; k++, i++) {
+        table.add((rowStart + rows - 1 - i, (b.ys[k] + b.ys[k + 1]) / 2));
+      }
+    }
+    final x = blocks.map((b) => b.xs.last).reduce(math.max) - 0.004;
+    final bot = table.last, top = table.first;
+    p
+      ..a = (Pin()
+        ..x = x
+        ..y = bot.$2
+        ..n = bot.$1)
+      ..b = (Pin()
+        ..x = x
+        ..y = top.$2
+        ..n = top.$1);
+  } else {
+    final bl = blocks.reduce((a, b) => a.cols >= b.cols ? a : b);
+    for (var j = 0; j < bl.cols; j++) {
+      table.add((rtl ? colStart + bl.cols - 1 - j : colStart + j, (bl.xs[j] + bl.xs[j + 1]) / 2));
+    }
+    final y = bl.ys.last - 0.004;
+    final first = table.firstWhere((t) => t.$1 == colStart), last = table.firstWhere((t) => t.$1 == colStart + bl.cols - 1);
+    p
+      ..a = (Pin()
+        ..x = first.$2
+        ..y = y
+        ..n = first.$1)
+      ..b = (Pin()
+        ..x = last.$2
+        ..y = y
+        ..n = last.$1);
+  }
+  p.table = table..sort((a, b) => a.$1.compareTo(b.$1));
+  return p;
 }
