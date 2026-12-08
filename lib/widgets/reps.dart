@@ -92,8 +92,11 @@ Future<Map<String, Object?>?> _form(BuildContext context, String title, String h
                             keyboardType: TextInputType.number,
                             style: numStyle(size: 16),
                             decoration: inputDecoration(hint: f.optional ? '미정' : null).copyWith(
-                              suffixText: f.unit,
-                              suffixStyle: const TextStyle(fontSize: 13, color: Palette.muted),
+                              suffixIcon: Padding(
+                                padding: const EdgeInsets.only(right: 12),
+                                child: Text(f.unit, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                              ),
+                              suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                             ),
                           ),
                         ],
