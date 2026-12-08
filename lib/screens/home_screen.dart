@@ -19,7 +19,7 @@ import 'open_part.dart';
 import 'new_project_screen.dart';
 import 'project_screen.dart';
 
-const appVersion = '0.11.0';
+const appVersion = '0.11.1';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
