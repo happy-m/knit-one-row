@@ -2,7 +2,7 @@
 import 'progress.dart';
 import 'seg.dart';
 
-/// 파트의 상태: 격자 맞추기 전, 시작 전, 뜨는 중, 완료
+/// 파트의 상태: 격자 맞추기 전, 시작 전, 진행 중, 완료
 enum PartStatus { setup, ready, active, done }
 
 enum PartKind { chart, circ, text }
@@ -193,7 +193,7 @@ class Part {
       ..pins = {for (final e in ((j['pins'] as Map?) ?? const {}).entries) '${e.key}': KnitPin.fromJson(e.value as Map)};
   }
 
-  /// 상태: 격자 맞추기 전(setup), 다 뜸(done), 뜨는 중(active), 아직 시작 전(ready). 웹앱의 partStatus와 같다
+  /// 상태: 격자 맞추기 전(setup), 다 뜸(done), 진행 중(active), 아직 시작 전(ready). 웹앱의 partStatus와 같다
   PartStatus get status => !ready
       ? PartStatus.setup
       : done

@@ -283,7 +283,7 @@ class _InfoScreenState extends State<InfoScreen> {
             );
         return [
           _two(date('시작한 날', _i.start, (v) => _i.start = v), date('완성한 날', _i.end, (v) => _i.end = v)),
-          const Text("완성한 날을 비워 두면 '뜨는 중'으로 보입니다.", style: hintStyle),
+          const Text("완성한 날을 비워 두면 '진행 중'으로 보입니다.", style: hintStyle),
         ];
     }
   }

@@ -117,7 +117,7 @@ List<(String, String)> infoLines(ProjectInfo info) {
   if (both) gl.add('세탁 후 ${one(info.after)}');
   if (gl.isNotEmpty) out.add(('게이지', [...gl, if (info.gaugeNote.isNotEmpty) info.gaugeNote].join('\n')));
   if (info.start.isNotEmpty || info.end.isNotEmpty) {
-    out.add(('기간', '${info.start.isEmpty ? '?' : fmtDate(info.start)} ~ ${info.end.isEmpty ? '뜨는 중' : fmtDate(info.end)}'));
+    out.add(('기간', '${info.start.isEmpty ? '?' : fmtDate(info.start)} ~ ${info.end.isEmpty ? '진행 중' : fmtDate(info.end)}'));
   }
   final ms = info.memos.where((m) => m.text.isNotEmpty || m.photos.isNotEmpty).toList();
   if (ms.isNotEmpty) {
