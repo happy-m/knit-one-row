@@ -357,6 +357,32 @@ class _KnitScreenState extends State<KnitScreen> {
           controller: _view,
           maxScale: 14,
           margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          // 칸 표시·핀·메모 표시는 확대 바깥에서 늘 같은 크기로 그린다
+          overlay: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _view,
+                  builder: (context, _) => CustomPaint(
+                    painter: ChartMarksPainter(
+                      view: crop.rect,
+                      aspect: crop.image.width / crop.image.height,
+                      matrix: _view.value,
+                      band: p.bandIn(_s),
+                      mark: p.markSpanIn(_s),
+                      markLabel: p.mark == null ? null : '${p.mark}번 칸',
+                      repBands: p.repBandsIn(_s),
+                      memoBands: p.memoBandsIn(_s),
+                      pins: [
+                        for (final e in p.pins.entries)
+                          if (e.value.seg == _seg) (e.key, e.value.x, e.value.y),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
           child: LayoutBuilder(
             builder: (context, cb) {
               // 화면 위치 → 쪽 기준 위치
@@ -383,14 +409,6 @@ class _KnitScreenState extends State<KnitScreen> {
                       blocks: _s.blocks!,
                       band: p.bandIn(_s),
                       zoom: _view.value.getMaxScaleOnAxis(),
-                      memoBands: p.memoBandsIn(_s),
-                      mark: p.markSpanIn(_s),
-                      markLabel: p.mark == null ? null : '${p.mark}번 칸',
-                      repBands: p.repBandsIn(_s),
-                      pins: [
-                        for (final e in p.pins.entries)
-                          if (e.value.seg == _seg) (e.key, e.value.x, e.value.y),
-                      ],
                     ),
                   ),
                 ),

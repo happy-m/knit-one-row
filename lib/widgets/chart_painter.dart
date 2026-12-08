@@ -15,25 +15,7 @@ class ChartPainter extends CustomPainter {
     this.showLines = false,
     this.band,
     this.zoom = 1,
-    this.memoBands = const [],
-    this.mark,
-    this.markLabel,
-    this.repBands = const [],
-    this.pins = const [],
   });
-
-  /// 지금 단에서 표시한 칸의 왼쪽·오른쪽 (쪽 기준)
-  final (double, double)? mark;
-  final String? markLabel;
-
-  /// 구간 반복의 위·아래 (왼쪽 가장자리에 꺾쇠)
-  final List<(double, double)> repBands;
-
-  /// 핀: 종류, x, y (쪽 기준)
-  final List<(String, double, double)> pins;
-
-  /// 메모가 있는 단들의 위·아래 위치. 양 끝에 ✎ 표시
-  final List<(double, double)> memoBands;
 
   /// 그려 둔 그림과 그 그림이 쪽의 어디인지
   final Crop crop;
@@ -91,79 +73,132 @@ class ChartPainter extends CustomPainter {
       canvas.drawLine(Offset(0, top), Offset(size.width, top), line);
       canvas.drawLine(Offset(0, bot), Offset(size.width, bot), line);
     }
-    final u = 1 / zoom;
+    canvas.restore();
+  }
+
+  @override
+  // 파트의 진행·메모·핀이 그 자리에서 바뀌므로 늘 다시 그린다 (그리는 양이 적다)
+  bool shouldRepaint(ChartPainter old) => true;
+}
+
+
+/// 차트 위 표시들(칸 표시·꼬리표, 반복 꺾쇠, 메모 표시, 핀)을 화면 좌표로 그린다.
+/// 확대된 그림 안에 그리면 글자가 아주 작게 그려졌다 커지면서 크기·모양이 확대할 때마다 달라지므로,
+/// 확대 바깥(화면)에 늘 같은 크기로 그린다
+class ChartMarksPainter extends CustomPainter {
+  ChartMarksPainter({
+    required this.view,
+    required this.aspect,
+    required this.matrix,
+    this.band,
+    this.mark,
+    this.markLabel,
+    this.repBands = const [],
+    this.memoBands = const [],
+    this.pins = const [],
+  });
+
+  /// 그림이 보여주는 범위 (쪽 기준 0~1)
+  final ui.Rect view;
+
+  /// 그림의 가로/세로 비율 (상자 안에서 가운데에 맞춰 놓인다)
+  final double aspect;
+
+  /// 확대·이동 행렬 (TransformationController 값)
+  final Matrix4 matrix;
+
+  final (double, double)? band;
+  final (double, double)? mark;
+  final String? markLabel;
+  final List<(double, double)> repBands;
+  final List<(double, double)> memoBands;
+  final List<(String, double, double)> pins;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 확대 전 그림의 자리: 상자 가운데에 비율을 지켜 놓인다
+    var cw = size.width, ch = size.width / aspect;
+    if (ch > size.height) {
+      ch = size.height;
+      cw = ch * aspect;
+    }
+    final ox = (size.width - cw) / 2, oy = (size.height - ch) / 2;
+    final s = matrix.getMaxScaleOnAxis();
+    final tx = matrix.storage[12], ty = matrix.storage[13];
+    // 쪽 기준 → 화면
+    double x(double v) => (ox + (v - view.left) / view.width * cw) * s + tx;
+    double y(double v) => (oy + (v - view.top) / view.height * ch) * s + ty;
+    final left = x(view.left), right = x(view.right);
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+
     // 표시한 칸: 빨간 테두리와 위에 번호 꼬리표
-    final mk = mark;
+    final r = band, mk = mark;
     if (r != null && mk != null) {
       final rect = Rect.fromLTRB(x(mk.$1), y(r.$1), x(mk.$2), y(r.$2));
       canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, Radius.circular(4 * u)),
+        RRect.fromRectAndRadius(rect, const Radius.circular(4)),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 3 * u
+          ..strokeWidth = 3
           ..color = Palette.mark,
       );
       if (markLabel != null) {
         final tp = TextPainter(
-          text: TextSpan(text: markLabel, style: TextStyle(fontFamily: 'Pretendard', fontSize: 13 * u, fontWeight: FontWeight.w700, color: Colors.white)),
+          text: TextSpan(text: markLabel, style: const TextStyle(fontFamily: 'Pretendard', fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, height: 1.2)),
           textDirection: TextDirection.ltr,
         )..layout();
-        final tag = Rect.fromCenter(center: Offset(rect.center.dx, rect.top - 4 * u - (tp.height + 4 * u) / 2), width: tp.width + 12 * u, height: tp.height + 4 * u);
-        canvas.drawRRect(RRect.fromRectAndRadius(tag, Radius.circular(6 * u)), Paint()..color = Palette.mark);
+        final h = tp.height + 6;
+        final tag = Rect.fromCenter(center: Offset(rect.center.dx, rect.top - 4 - h / 2), width: tp.width + 14, height: h);
+        canvas.drawRRect(RRect.fromRectAndRadius(tag, const Radius.circular(6)), Paint()..color = Palette.mark);
         tp.paint(canvas, tag.center - Offset(tp.width / 2, tp.height / 2));
       }
     }
-    // 구간 반복: 왼쪽 가장자리에 꺾쇠
+    // 구간 반복: 차트 왼쪽 가장자리에 꺾쇠
     for (final (t, b) in repBands) {
-      final path = Path()
-        ..moveTo(7 * u, y(t))
-        ..lineTo(1 * u, y(t))
-        ..lineTo(1 * u, y(b))
-        ..lineTo(7 * u, y(b));
+      final lx = left + 1;
       canvas.drawPath(
-        path,
+        Path()
+          ..moveTo(lx + 6, y(t))
+          ..lineTo(lx, y(t))
+          ..lineTo(lx, y(b))
+          ..lineTo(lx + 6, y(b)),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2 * u
+          ..strokeWidth = 2
           ..color = Palette.mocha,
       );
     }
+    // 메모가 있는 단: 차트 양 끝에 빨간 연필 표시
     for (final (t, b) in memoBands) {
       final cy = (y(t) + y(b)) / 2;
-      final r = 11 / zoom;
-      for (final cx in [4 / zoom + r, size.width - 4 / zoom - r]) {
-        canvas.drawCircle(Offset(cx, cy), r, Paint()..color = Palette.mark);
-        // 흰 연필 표시
+      const rad = 11.0;
+      for (final cx in [left + 4 + rad, right - 4 - rad]) {
+        canvas.drawCircle(Offset(cx, cy), rad, Paint()..color = Palette.mark);
         final pen = Paint()
           ..color = Colors.white
-          ..strokeWidth = 2.4 * u
+          ..strokeWidth = 2.4
           ..strokeCap = StrokeCap.round;
-        canvas.drawLine(Offset(cx - 3.5 * u, cy + 3.5 * u), Offset(cx + 3.5 * u, cy - 3.5 * u), pen);
-        canvas.drawLine(Offset(cx - 5 * u, cy + 5.5 * u), Offset(cx - 1 * u, cy + 5.5 * u), pen..strokeWidth = 1.4 * u);
+        canvas.drawLine(Offset(cx - 3.5, cy + 3.5), Offset(cx + 3.5, cy - 3.5), pen);
+        canvas.drawLine(Offset(cx - 5, cy + 5.5), Offset(cx - 1, cy + 5.5), pen..strokeWidth = 1.4);
       }
     }
     // 핀: 뾰족한 끝이 꽂은 자리를 가리킨다
     for (final (k, px, py) in pins) {
       final tip = Offset(x(px), y(py));
-      final color = pinColor(k);
-      final c = tip + Offset(0, -21 * u);
-      final rr = 13 * u;
-      final drop = Path()
-        ..addOval(Rect.fromCircle(center: c, radius: rr))
-        ..moveTo(c.dx - rr * 0.7, c.dy + rr * 0.7)
+      final c = tip + const Offset(0, -21);
+      const rr = 13.0;
+      Path drop(double rad) => Path()
+        ..addOval(Rect.fromCircle(center: c, radius: rad))
+        ..moveTo(c.dx - rad * 0.7, c.dy + rad * 0.7)
         ..lineTo(tip.dx, tip.dy)
-        ..lineTo(c.dx + rr * 0.7, c.dy + rr * 0.7)
+        ..lineTo(c.dx + rad * 0.7, c.dy + rad * 0.7)
         ..close();
-      canvas.drawShadow(drop, Colors.black, 2 * u, false);
-      canvas.drawPath(drop, Paint()..color = Colors.white);
-      canvas.save();
-      canvas.translate(c.dx, c.dy);
-      canvas.scale((rr - 2 * u) / rr);
-      canvas.translate(-c.dx, -c.dy);
-      canvas.drawPath(drop, Paint()..color = color);
-      canvas.restore();
+      canvas.drawShadow(drop(rr), Colors.black, 2, false);
+      canvas.drawPath(drop(rr), Paint()..color = Colors.white);
+      canvas.drawPath(drop(rr - 2), Paint()..color = pinColor(k));
       final tp = TextPainter(
-        text: TextSpan(text: k, style: TextStyle(fontFamily: 'Pretendard', fontSize: (k.length > 1 ? 10 : 13) * u, fontWeight: FontWeight.w800, color: Colors.white)),
+        text: TextSpan(text: k, style: TextStyle(fontFamily: 'Pretendard', fontSize: k.length > 1 ? 10 : 13, fontWeight: FontWeight.w800, color: Colors.white)),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
@@ -172,6 +207,5 @@ class ChartPainter extends CustomPainter {
   }
 
   @override
-  // 파트의 진행·메모·핀이 그 자리에서 바뀌므로 늘 다시 그린다 (그리는 양이 적다)
-  bool shouldRepaint(ChartPainter old) => true;
+  bool shouldRepaint(ChartMarksPainter old) => true;
 }
