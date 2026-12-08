@@ -28,26 +28,48 @@ Future<List<_Ch>> _chars(PdfPage page) async {
   }
 }
 
-/// QR이나 링크 바로 아래(없으면 위)에 붙은 설명 글자를 제목으로 쓴다
-String _captionNear(List<_Ch> chars, Rect box) {
-  String pick(bool below) {
-    final got = <_Ch>[];
-    for (final ch in chars) {
-      if (ch.c.trim().isEmpty && ch.c != ' ') continue;
-      final inX = ch.x > box.left - box.width * 0.4 && ch.x < box.right + box.width * 0.4;
-      final dy = below ? ch.y - box.bottom : box.top - ch.y;
-      if (inX && dy > -0.004 && dy < 0.05) got.add(ch);
-    }
-    // 줄(y)마다 모아 위에서 아래, 왼쪽에서 오른쪽
-    got.sort((a, b) {
-      final dy = a.y - b.y;
-      if (dy.abs() > 0.006) return dy.sign.toInt();
-      return a.x.compareTo(b.x);
-    });
-    return got.map((g) => g.c).join().replaceAll(RegExp(r'\s+'), ' ').trim();
+/// 글자들을 한 줄에서 붙어 있는 덩어리(낱말·글귀)로 묶는다. 웹앱의 텍스트 조각처럼 쓴다
+List<({String s, double x, double y})> _runs(List<_Ch> chars) {
+  final out = <({String s, double x, double y})>[];
+  var buf = StringBuffer();
+  double? x0, x1, y0;
+  void flush() {
+    final t = buf.toString().trim();
+    if (t.isNotEmpty) out.add((s: t, x: (x0! + x1!) / 2, y: y0!));
+    buf = StringBuffer();
+    x0 = x1 = y0 = null;
   }
 
-  final s = pick(true).isNotEmpty ? pick(true) : pick(false);
+  for (final ch in chars) {
+    if (ch.c == '\n' || ch.c == '\r') {
+      flush();
+      continue;
+    }
+    final same = y0 != null && (ch.y - y0!).abs() < 0.004 && (ch.x - x1!) < 0.012 && ch.x >= x0! - 0.002;
+    if (!same) flush();
+    buf.write(ch.c);
+    x0 ??= ch.x;
+    y0 ??= ch.y;
+    x1 = ch.x;
+  }
+  flush();
+  return out;
+}
+
+/// QR이나 링크 바로 아래(없으면 위)에 붙은 설명 글자를 제목으로 쓴다
+String _captionNear(List<_Ch> chars, Rect box) {
+  final runs = _runs(chars);
+  String pick(bool below) {
+    final got = [
+      for (final r in runs)
+        if (r.x > box.left - box.width * 0.4 && r.x < box.right + box.width * 0.4)
+          if ((below ? r.y - box.bottom : box.top - r.y) case final dy when dy > -0.004 && dy < 0.05) r,
+    ]..sort((a, b) => (a.y - b.y).abs() > 0.004 ? a.y.compareTo(b.y) : a.x.compareTo(b.x));
+    return got.map((g) => g.s).join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  final below = pick(true);
+  final s = below.isNotEmpty ? below : pick(false);
   return s.length > 40 ? s.substring(0, 40) : s;
 }
 
