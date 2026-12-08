@@ -54,12 +54,20 @@ jobs:
       - name: 서명 키 준비
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          if [ -z "$KS" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 Secret이 없어 디버그 키로 서명합니다"
+            exit 0
+          fi
+          echo "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          PW_TRIM="$(printf %s "$PW" | tr -d '\r\n' | sed 's/^ *//;s/ *$//')"
+          # 비밀 값은 찍지 않고, 맞는지 가늠할 수 있는 것만 찍는다 (파일 지문 앞부분, 비밀번호 글자 수)
+          echo "keystore sha256: $(sha256sum "$RUNNER_TEMP/upload.jks" | cut -c1-16), password length: ${#PW_TRIM}"
+          if keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$PW_TRIM" > /dev/null 2>&1; then
             echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 Secret이 없어 디버그 키로 서명합니다"
+            echo "::warning::서명 키 비밀번호가 맞지 않아 이번에는 디버그 키로 서명합니다. ANDROID_KEYSTORE_PASSWORD를 확인해 주세요"
           fi
       - run: flutter build apk --release
         env:
