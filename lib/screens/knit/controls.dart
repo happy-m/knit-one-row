@@ -71,7 +71,7 @@ class RowCard extends StatelessWidget {
     const small = TextStyle(fontSize: 12, color: Palette.muted);
     // 단마다 코 수가 다른 차트: 이 단 코 수와, 지난 단보다 늘거나 줄었는지
     final sts = p.done ? null : p.stitchesAt(p.row);
-    final diff = p.done ? null : p.stitchDiff(p.row);
+    final note = p.done ? null : p.stitchNote(p.row);
     return Semantics(
       button: true,
       label: '단 이동·메모·반복·핀',
@@ -130,9 +130,9 @@ class RowCard extends StatelessWidget {
                   ]),
                   style: small,
                 ),
-              if (diff != null && diff != 0)
+              if (note != null)
                 Text(
-                  '지난 단보다 ${diff.abs()}코 ${diff < 0 ? '줄임' : '늘림'}',
+                  note,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.mark),
