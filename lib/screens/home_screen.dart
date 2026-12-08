@@ -17,7 +17,7 @@ import 'knit_screen.dart';
 import 'new_project_screen.dart';
 import 'project_screen.dart';
 
-const appVersion = '0.8.0';
+const appVersion = '0.9.0';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});

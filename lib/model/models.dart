@@ -54,6 +54,49 @@ class KnitPin {
       );
 }
 
+/// 기호 설명 영역 하나: 쪽과 그 안의 사각형 (쪽 기준 0~1)
+class Legend {
+  Legend(this.page, this.area);
+
+  final int page;
+  final Rect area;
+}
+
+/// 참고 영상·링크. src: 'qr' | 'link' | 'manual'
+class Video {
+  Video({required this.url, this.title = '', this.page, required this.src, this.renamed = false});
+
+  final String url;
+  String title;
+  final int? page;
+  final String src;
+  bool renamed;
+
+  bool get isYoutube => RegExp(r'(^|//)(www\.|m\.)?(youtube\.com|youtu\.be)/', caseSensitive: false).hasMatch(url);
+  String get host {
+    final h = Uri.tryParse(url)?.host ?? '';
+    return h.startsWith('www.') ? h.substring(4) : h;
+  }
+
+  String get name => title.isNotEmpty ? title : '${page != null ? '$page쪽 ' : ''}${isYoutube ? '영상' : '링크'}';
+
+  /// 종류 · 어디서 왔는지 · 사이트
+  String get sub {
+    final kind = isYoutube ? '유튜브' : RegExp('영상|동영상|video', caseSensitive: false).hasMatch(title) ? '영상' : '링크';
+    final from = page != null ? '$page쪽 ${src == 'qr' ? 'QR' : '링크'}' : '직접 추가';
+    return '$kind · $from · $host';
+  }
+
+  Map<String, Object?> toJson() => {'url': url, 'title': title, 'page': page, 'src': src, 'renamed': renamed};
+  static Video fromJson(Map j) => Video(
+        url: '${j['url']}',
+        title: '${j['title'] ?? ''}',
+        page: (j['page'] as num?)?.toInt(),
+        src: '${j['src'] ?? 'manual'}',
+        renamed: j['renamed'] == true,
+      );
+}
+
 /// 단 메모 (웹앱의 part.memos)
 class RowMemo {
   RowMemo(this.row, this.text);
@@ -277,6 +320,13 @@ class Project {
   String? lastPartId;
   ProjectInfo info = ProjectInfo();
 
+  /// 기호 설명 영역들 (여러 페이지·여러 군데)
+  List<Legend> legends = [];
+
+  /// 참고 영상·링크 목록과, 도안에서 한 번 찾아봤는지
+  List<Video> videos = [];
+  bool videosScanned = false;
+
   PdfDocument? _doc;
   Future<PdfDocument>? _opening;
 
@@ -320,6 +370,9 @@ class Project {
         'created': created,
         'lastPartId': lastPartId,
         'info': info.toJson(),
+        'legends': [for (final l in legends) {'page': l.page, 'area': [l.area.left, l.area.top, l.area.width, l.area.height]}],
+        'videos': [for (final v in videos) v.toJson()],
+        'videosScanned': videosScanned,
         'parts': [for (final x in parts) x.toJson()],
       };
 
@@ -334,6 +387,20 @@ class Project {
       )
         ..lastPartId = j['lastPartId'] as String?
         ..info = ProjectInfo.fromJson(j['info'] as Map?)
+        ..legends = [
+          for (final l in (j['legends'] as List? ?? const []))
+            Legend(
+              ((l as Map)['page'] as num).toInt(),
+              Rect.fromLTWH(
+                ((l['area'] as List)[0] as num).toDouble(),
+                ((l['area'] as List)[1] as num).toDouble(),
+                ((l['area'] as List)[2] as num).toDouble(),
+                ((l['area'] as List)[3] as num).toDouble(),
+              ),
+            ),
+        ]
+        ..videos = [for (final v in (j['videos'] as List? ?? const [])) Video.fromJson(v as Map)]
+        ..videosScanned = j['videosScanned'] == true
         ..parts.addAll([for (final x in (j['parts'] as List? ?? const [])) Part.fromJson((x as Map).cast<String, Object?>())]);
 }
 

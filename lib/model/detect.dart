@@ -194,3 +194,20 @@ Future<Detected?> detectGrid(PdfPage page, ui.Rect user) async {
     img.dispose();
   }
 }
+
+/// 쪽 전체를 긴 쪽이 longSide px쯤 되게 그려 회색 값으로 (QR 코드 읽기용)
+Future<(Uint8List, int, int)?> renderGray(PdfPage page, {double longSide = 1700}) async {
+  final raw = await _renderRaw(page, const ui.Rect.fromLTWH(0, 0, 1, 1), longSide);
+  if (raw == null) return null;
+  try {
+    final img = raw.img;
+    final px = img.pixels; // BGRA
+    final gray = Uint8List(img.width * img.height);
+    for (var i = 0, j = 0; j < gray.length; i += 4, j++) {
+      gray[j] = (px[i + 2] * 299 + px[i + 1] * 587 + px[i] * 114) ~/ 1000;
+    }
+    return (gray, img.width, img.height);
+  } finally {
+    raw.img.dispose();
+  }
+}

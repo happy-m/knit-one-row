@@ -48,8 +48,21 @@ Future<T?> sheet<T>(BuildContext context, String title, List<SheetItem<T>> items
                   row(
                     Row(
                       children: [
-                        Expanded(child: Text(it.label, style: TextStyle(fontSize: 16, color: it.danger ? Palette.mark : Palette.ink))),
-                        if (it.sub != null) Text(it.sub!, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(it.label, style: TextStyle(fontSize: 16, color: it.danger ? Palette.mark : Palette.ink)),
+                                // 긴 설명은 아래 줄에
+                                if (it.sub != null && it.sub!.length > 14)
+                                  Text(it.sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (it.sub != null && it.sub!.length <= 14) Text(it.sub!, style: const TextStyle(fontSize: 13, color: Palette.muted)),
                       ],
                     ),
                     () => Navigator.of(ctx).pop(it.value),

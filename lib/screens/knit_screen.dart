@@ -13,7 +13,10 @@ import '../widgets/icons.dart';
 import '../widgets/memo.dart';
 import '../widgets/reps.dart';
 import '../widgets/zoom.dart';
+import '../widgets/legend.dart';
+import '../widgets/videos.dart';
 import 'area_screen.dart';
+import 'doc_screen.dart';
 import 'mode_screen.dart';
 
 class KnitScreen extends StatefulWidget {
@@ -218,6 +221,29 @@ class _KnitScreenState extends State<KnitScreen> {
     }
   }
 
+  /// 기호 설명을 띄우는지
+  bool _legend = false;
+
+  Future<void> _toggleLegend() async {
+    if (_legend) return setState(() => _legend = false);
+    if (widget.project.legends.isEmpty && !await setupLegend(context, widget.project)) return;
+    if (mounted && widget.project.legends.isNotEmpty) setState(() => _legend = true);
+  }
+
+  Widget _topBtn(String label, VoidCallback onTap, {bool on = false}) => SizedBox(
+        height: 44,
+        child: OutlinedButton(
+          onPressed: onTap,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            side: on ? const BorderSide(color: Palette.ink, width: 2) : null,
+            textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          child: Text(label),
+        ),
+      );
+
   Future<void> _reps() async {
     if (await repeatSheet(context, _p, _pickRows)) {
       if (mounted) setState(() {});
@@ -365,6 +391,21 @@ class _KnitScreenState extends State<KnitScreen> {
         child: Stack(
           children: [
             Positioned.fill(child: _body(context, p, crop, rs, round, proj, idx, memoHere, memoHint, repBar)),
+            if (_legend)
+              Positioned(
+                left: 10,
+                right: 10,
+                top: 64,
+                height: (MediaQuery.sizeOf(context).height * 0.48).clamp(0.0, 420.0),
+                child: LegendPanel(
+                  project: proj,
+                  onClose: () => setState(() => _legend = false),
+                  onEdit: () async {
+                    await manageLegends(context, proj);
+                    if (mounted) setState(() => _legend = proj.legends.isNotEmpty);
+                  },
+                ),
+              ),
             if (_picking != null || _arming != null)
               Positioned(
                 left: 12,
@@ -460,6 +501,7 @@ class _KnitScreenState extends State<KnitScreen> {
                     ),
                   ),
                   const Spacer(),
+                  const SizedBox(width: 6),
                   Container(
                     height: 32,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -473,6 +515,12 @@ class _KnitScreenState extends State<KnitScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  _topBtn('기호', _toggleLegend, on: _legend),
+                  const SizedBox(width: 6),
+                  _topBtn('영상', () => videoMenu(context, widget.project)),
+                  const SizedBox(width: 6),
+                  _topBtn('도안', () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DocScreen(project: widget.project)))),
                 ],
               ),
             ),

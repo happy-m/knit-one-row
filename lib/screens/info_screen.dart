@@ -6,8 +6,10 @@ import '../model/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/icons.dart';
+import '../widgets/videos.dart';
 
-const _tabs = [('yarn', '실'), ('needle', '바늘'), ('gauge', '게이지'), ('memo', '메모'), ('date', '기간')];
+const _tabs = [('yarn', '실'), ('needle', '바늘'), ('gauge', '게이지'), ('memo', '메모'), ('video', '영상'), ('date', '기간')];
 
 /// 마지막으로 본 탭 (웹앱처럼 다시 열면 그 탭)
 String _lastTab = 'yarn';
@@ -37,6 +39,7 @@ class _InfoScreenState extends State<InfoScreen> {
       'yarn' => _i.yarns.length,
       'needle' => _i.needles.length,
       'memo' => _i.memos.length,
+      'video' => widget.project.videos.length,
       'gauge' => _i.hasGauge ? -1 : 0,
       _ => _i.start.isNotEmpty ? -1 : 0,
     };
@@ -183,6 +186,63 @@ class _InfoScreenState extends State<InfoScreen> {
                 _change(() => _i.memos.remove(m));
               },
             ),
+        ];
+      case 'video':
+        final vs = widget.project.videos;
+        return [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text("뜨기 화면의 '영상' 버튼과 같은 목록입니다. 누르면 유튜브(또는 그 링크)로 열립니다.", style: hintStyle),
+          ),
+          if (vs.isEmpty) _empty(widget.project.videosScanned ? '도안에서 찾은 영상이 없습니다.' : '아직 영상이 없습니다.'),
+          for (final (i, x) in vs.indexed)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Palette.line)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => openExternal(context, x.url),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(x.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+                            Text(x.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Palette.muted)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconBtn(
+                    paths: Ico.more,
+                    label: '이름 바꾸기·빼기',
+                    onTap: () async {
+                      if (await editVideo(context, widget.project, i)) setState(() {});
+                    },
+                  ),
+                ],
+              ),
+            ),
+          DashedButton(
+            label: '링크 직접 추가',
+            onTap: () async {
+              if (await addVideoLink(context, widget.project)) setState(() {});
+            },
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 48,
+            child: OutlinedButton(
+              onPressed: () async {
+                await runVideoScan(context, widget.project);
+                if (mounted) setState(() {});
+              },
+              child: Text(widget.project.videosScanned ? '도안에서 다시 찾기' : '도안의 QR 코드·링크에서 찾기'),
+            ),
+          ),
         ];
       default:
         Widget date(String label, String value, ValueChanged<String> set) => Field(

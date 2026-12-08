@@ -10,6 +10,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import '../widgets/memo.dart';
 import 'area_screen.dart';
+import 'doc_screen.dart';
 import 'info_screen.dart';
 import 'knit_screen.dart';
 import 'mode_screen.dart';
@@ -218,6 +219,11 @@ class _ProjectScreenState extends State<ProjectScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
+            SizedBox(
+              height: 48,
+              child: OutlinedButton(onPressed: () => _go(DocScreen(project: p)), child: const Text('도안 보기')),
+            ),
+            const SizedBox(height: 12),
             _infoCard(),
             const SizedBox(height: 16),
             const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('뜨는 순서', style: labelStyle)),
