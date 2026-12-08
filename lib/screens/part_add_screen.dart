@@ -42,7 +42,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
   }
 
   Future<ui.Image?> _thumb(int page) =>
-      _thumbs.putIfAbsent(page, () => renderPage(widget.project.doc.pages[page - 1], longSide: 260));
+      _thumbs.putIfAbsent(page, () => widget.project.openDoc().then((d) => renderPage(d.pages[page - 1], longSide: 260)));
 
   Future<void> _tap(int page) async {
     if (_page == page) {
@@ -199,7 +199,6 @@ class _PagePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pg = project.doc.pages[page - 1];
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -216,12 +215,12 @@ class _PagePreview extends StatelessWidget {
             Expanded(
               child: Center(
                 child: FutureBuilder<ui.Image?>(
-                  future: renderPage(pg, longSide: 1600),
+                  future: project.openDoc().then((d) => renderPage(d.pages[page - 1], longSide: 1600)),
                   builder: (context, snap) => snap.data == null
                       ? const CircularProgressIndicator()
                       : ZoomBox(
                           margin: const EdgeInsets.symmetric(horizontal: 20),
-                          aspect: pg.width / pg.height,
+                          aspect: snap.data!.width / snap.data!.height,
                           maxScale: 8,
                           child: RawImage(image: snap.data, fit: BoxFit.fill),
                         ),

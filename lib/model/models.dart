@@ -1,4 +1,4 @@
-// 작품과 파트. 지금은 메모리에만 둔다 (저장은 다음 단계에서 붙인다)
+// 작품과 파트. 바뀌면 Store.touch()로 알리고, storage.dart가 저장한다
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:pdfrx/pdfrx.dart';
 
 import 'gridfind.dart';
+import 'storage.dart';
 
 enum PartKind { chart, circ, text }
 
@@ -39,6 +40,46 @@ class Part {
   int row = 1;
   bool done = false;
   bool touched = false;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'kind': kind.name,
+        'page': page,
+        if (area != null) 'area': [area!.left, area!.top, area!.right, area!.bottom],
+        if (blocks != null) 'blocks': [for (final b in blocks!) {'xs': b.xs, 'ys': b.ys}],
+        'rowStart': rowStart,
+        'colStart': colStart,
+        'rtl': rtl,
+        'round': round,
+        'firstRightSide': firstRightSide,
+        'row': row,
+        'done': done,
+        'touched': touched,
+      };
+
+  static Part fromJson(Map<String, Object?> j) {
+    List<double> nums(Object? v) => [for (final x in v! as List) (x as num).toDouble()];
+    final a = j['area'] == null ? null : nums(j['area']);
+    return Part(
+      id: j['id']! as String,
+      name: j['name']! as String,
+      kind: PartKind.values.firstWhere((k) => k.name == j['kind'], orElse: () => PartKind.chart),
+      page: j['page']! as int,
+    )
+      ..area = a == null ? null : Rect.fromLTRB(a[0], a[1], a[2], a[3])
+      ..blocks = j['blocks'] == null
+          ? null
+          : [for (final b in j['blocks']! as List) GridBlock(nums((b as Map)['xs']), nums(b['ys']))]
+      ..rowStart = j['rowStart'] as int? ?? 1
+      ..colStart = j['colStart'] as int? ?? 1
+      ..rtl = j['rtl'] as bool? ?? true
+      ..round = j['round'] as bool?
+      ..firstRightSide = j['firstRightSide'] as bool? ?? true
+      ..row = j['row'] as int? ?? 1
+      ..done = j['done'] as bool? ?? false
+      ..touched = j['touched'] as bool? ?? false;
+  }
 
   /// 상태: 격자 맞추기 전(setup), 다 뜸(done), 뜨는 중(active), 아직 시작 전(ready). 웹앱의 partStatus와 같다
   String get status => !ready ? 'setup' : done ? 'done' : touched ? 'active' : 'ready';
@@ -78,20 +119,44 @@ class Project {
     required this.name,
     required this.size,
     required this.fileName,
-    required this.bytes,
-    required this.doc,
-  });
+    required this.fileSize,
+    required this.pages,
+    required this.created,
+    PdfDocument? doc,
+  }) : _doc = doc;
 
   final String id;
   String name;
   String size;
   final String fileName;
-  final Uint8List bytes;
-  final PdfDocument doc;
+
+  /// PDF 파일 크기(바이트)와 쪽수. 목록에서 PDF를 열지 않고 보이도록 따로 둔다
+  final int fileSize;
+  final int pages;
+  final int created;
   final List<Part> parts = [];
   String? lastPartId;
 
-  int get pages => doc.pages.length;
+  PdfDocument? _doc;
+  Future<PdfDocument>? _opening;
+
+  /// 도안 PDF. 처음 부를 때 저장소에서 읽어 연다 (작품마다 한 번)
+  Future<PdfDocument> openDoc() {
+    final d = _doc;
+    if (d != null) return Future.value(d);
+    return _opening ??= () async {
+      try {
+        final bytes = await Storage.readFile(id);
+        if (bytes == null) throw StateError('도안 파일을 찾을 수 없습니다');
+        final doc = await PdfDocument.openData(bytes, sourceName: fileName);
+        _doc = doc;
+        return doc;
+      } catch (_) {
+        _opening = null; // 다음에 다시 시도할 수 있게
+        rethrow;
+      }
+    }();
+  }
 
   /// 이어서 뜰 파트: 마지막에 뜬 파트(다 뜨지 않았으면), 아니면 처음으로 다 뜨지 않은 파트
   Part? get currentPart {
@@ -104,6 +169,30 @@ class Project {
     }
     return parts.last;
   }
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'size': size,
+        'fileName': fileName,
+        'fileSize': fileSize,
+        'pages': pages,
+        'created': created,
+        'lastPartId': lastPartId,
+        'parts': [for (final x in parts) x.toJson()],
+      };
+
+  static Project fromJson(Map<String, Object?> j) => Project(
+        id: j['id']! as String,
+        name: j['name']! as String,
+        size: j['size'] as String? ?? '',
+        fileName: j['fileName'] as String? ?? '',
+        fileSize: j['fileSize'] as int? ?? 0,
+        pages: j['pages']! as int,
+        created: j['created'] as int? ?? 0,
+      )
+        ..lastPartId = j['lastPartId'] as String?
+        ..parts.addAll([for (final x in (j['parts'] as List? ?? const [])) Part.fromJson((x as Map).cast<String, Object?>())]);
 }
 
 class Store {
@@ -112,6 +201,9 @@ class Store {
 
   /// 작품·파트·진행이 바뀔 때마다 올린다 (목록 화면이 듣고 다시 그린다)
   static final ValueNotifier<int> changed = ValueNotifier<int>(0);
-  static void touch() => changed.value++;
+  static void touch() {
+    changed.value++;
+    Storage.scheduleSave();
+  }
   static String uid() => '${DateTime.now().microsecondsSinceEpoch}-${_seq++}';
 }

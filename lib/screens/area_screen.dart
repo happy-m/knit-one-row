@@ -40,8 +40,8 @@ class _AreaScreenState extends State<AreaScreen> {
   }
 
   Future<void> _load() async {
-    final page = widget.project.doc.pages[widget.part.page - 1];
     try {
+      final page = (await widget.project.openDoc()).pages[widget.part.page - 1];
       final img = await renderPage(page).timeout(const Duration(seconds: 40));
       if (!mounted) return;
       setState(() {
@@ -65,7 +65,7 @@ class _AreaScreenState extends State<AreaScreen> {
     setState(() => _finding = true);
     Detected? g;
     try {
-      g = await detectGrid(widget.project.doc.pages[widget.part.page - 1], const Rect.fromLTWH(0, 0, 1, 1));
+      g = await detectGrid((await widget.project.openDoc()).pages[widget.part.page - 1], const Rect.fromLTWH(0, 0, 1, 1));
     } catch (_) {
       g = null;
     }
@@ -112,7 +112,7 @@ class _AreaScreenState extends State<AreaScreen> {
     setState(() => _finding = true);
     Detected? found;
     try {
-      found = await detectGrid(widget.project.doc.pages[part.page - 1], area);
+      found = await detectGrid((await widget.project.openDoc()).pages[part.page - 1], area);
     } catch (_) {
       found = null;
     }

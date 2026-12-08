@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../model/models.dart';
+import '../model/storage.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
@@ -33,7 +34,9 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
     super.dispose();
   }
 
-  void _create() {
+  bool _saving = false;
+
+  Future<void> _create() async {
     final name = _name.text.trim();
     if (name.isEmpty) {
       toast(context, '작품 이름을 적어주세요.');
@@ -44,9 +47,21 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
       name: name,
       size: _size.text.trim(),
       fileName: widget.fileName,
-      bytes: widget.bytes,
+      fileSize: widget.bytes.length,
+      pages: widget.doc.pages.length,
+      created: DateTime.now().millisecondsSinceEpoch,
       doc: widget.doc,
     );
+    setState(() => _saving = true);
+    try {
+      await Storage.addProject(proj, widget.bytes);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      toast(context, '저장 공간에 도안을 넣지 못했습니다. ($e)');
+      return;
+    }
+    if (!mounted) return;
     Store.projects.add(proj);
     Store.touch();
     // 작품 화면을 깔고 그 위에 파트 추가를 연다 (뒤로 가면 작품 화면)
@@ -102,7 +117,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                 ],
               ),
             ),
-            Footer(children: [FilledButton(onPressed: _create, child: const Text('작품 만들고 파트 추가하기'))]),
+            Footer(children: [FilledButton(onPressed: _saving ? null : _create, child: Text(_saving ? '저장하는 중…' : '작품 만들고 파트 추가하기'))]),
           ],
         ),
       ),

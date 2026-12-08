@@ -85,7 +85,7 @@ class _KnitScreenState extends State<KnitScreen> {
 
   Future<void> _load() async {
     try {
-      final c = await renderCrop(widget.project.doc.pages[_p.page - 1], _show, longSide: 2600).timeout(const Duration(seconds: 40));
+      final c = await renderCrop((await widget.project.openDoc()).pages[_p.page - 1], _show, longSide: 2600).timeout(const Duration(seconds: 40));
       if (!mounted) return;
       setState(() {
         _crop = c;
