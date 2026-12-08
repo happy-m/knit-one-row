@@ -127,7 +127,9 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
       ..b = Pin.ofLabel(f.$2);
     _nA.text = '${f.$1.n}';
     _nB.text = '${f.$2.n}';
-    _pair.table = buildTable(_labels, _pair, _key);
+    _pair
+      ..table = buildTable(_labels, _pair, _key)
+      ..fromGrid = false;
     _active = null;
     _grid = true;
     _changed();
@@ -150,7 +152,8 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
     _pair
       ..a = p.a
       ..b = p.b
-      ..table = p.table;
+      ..table = p.table
+      ..fromGrid = true;
     _nA.text = '${_pair.a.n}';
     _nB.text = '${_pair.b.n}';
     _active = null;
@@ -179,7 +182,9 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
       p.n = hit.n;
       _ctl(k).text = '${hit.n}';
     }
-    _pair.table = buildTable(_labels, _pair, _key);
+    _pair
+      ..table = buildTable(_labels, _pair, _key)
+      ..fromGrid = false;
     final other = k == 'a' ? 'b' : 'a';
     _active = _pin(other).at(_key) == null ? other : null;
     if (validPair(_pair, _key)) _grid = true;
@@ -205,7 +210,9 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
       } else {
         _pair.b = np;
       }
-      _pair.table = buildTable(_labels, _pair, _key);
+      _pair
+      ..table = buildTable(_labels, _pair, _key)
+      ..fromGrid = false;
       return 'label';
     }
     bool est(Pin q) => q.at(_key) == null || q.est;
@@ -228,7 +235,9 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
         ..est = true
         ..auto = false;
     }
-    _pair.table = null;
+    _pair
+      ..table = null
+      ..fromGrid = false;
     return 'est';
   }
 
@@ -237,7 +246,9 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
     _pin(k)
       ..n = v
       ..auto = false;
-    _pair.table = null;
+    _pair
+      ..table = null
+      ..fromGrid = false;
     _timers[k]?.cancel();
     _timers[k] = Timer(const Duration(milliseconds: 600), () {
       if (!mounted) return;
@@ -367,7 +378,9 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
                 TextSpan(text: '${ax.lo}$unit부터 ${ax.hi}$unit까지 '),
                 TextSpan(text: '${ax.count}${widget.isRow ? '단' : '칸'}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 TextSpan(
-                  text: read > 0
+                  text: _pair.fromGrid
+                      ? ' · 자동으로 찾은 칸 위치에서 시작했습니다. 빨간 선이 어긋나면 미세 조정으로 맞춰주세요'
+                      : read > 0
                       ? ' · 번호 칸 $read개를 읽어 ${widget.isRow ? '단' : '칸'}마다 위치를 맞췄습니다${read < ax.count ? ' (나머지는 사이를 나눠 계산)' : ''}'
                       : '으로 계산했습니다',
                 ),

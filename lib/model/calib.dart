@@ -44,17 +44,22 @@ class Pair {
   Pin a = Pin(), b = Pin();
   List<(int, double)>? table;
 
+  /// 위치표가 자동으로 찾은 격자에서 온 것인지 (번호 칸 글자가 아니라)
+  bool fromGrid = false;
+
   Map<String, Object?> toJson() => {
         'a': a.toJson(),
         'b': b.toJson(),
         if (table != null) 'table': [for (final (n, v) in table!) [n, v]],
+        'fromGrid': fromGrid,
       };
   static Pair fromJson(Map? j) {
     final p = Pair();
     if (j == null) return p;
     p
       ..a = Pin.fromJson(j['a'] as Map?)
-      ..b = Pin.fromJson(j['b'] as Map?);
+      ..b = Pin.fromJson(j['b'] as Map?)
+      ..fromGrid = j['fromGrid'] == true;
     if (j['table'] is List) {
       p.table = [for (final r in j['table'] as List) (((r as List)[0] as num).toInt(), (r[1] as num).toDouble())];
     }
@@ -303,6 +308,8 @@ Pair pairFromBlocks(List<GridBlock> blocks, {required bool isRow, required int r
         ..y = y
         ..n = last.$1);
   }
-  p.table = table..sort((a, b) => a.$1.compareTo(b.$1));
+  p
+    ..table = (table..sort((a, b) => a.$1.compareTo(b.$1)))
+    ..fromGrid = true;
   return p;
 }
