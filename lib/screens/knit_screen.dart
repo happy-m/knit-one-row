@@ -464,8 +464,10 @@ class _KnitScreenState extends State<KnitScreen> {
                 children: [
                   IconBtn(paths: Ico.back, label: '파트 목록으로', onTap: () => Navigator.of(context).maybePop()),
                   const SizedBox(width: 6),
-                  Flexible(
-                    child: Semantics(
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Semantics(
                       button: true,
                       label: '다른 파트로 바꾸기',
                       child: GestureDetector(
@@ -500,7 +502,7 @@ class _KnitScreenState extends State<KnitScreen> {
                       ),
                     ),
                   ),
-                  const Spacer(),
+                  ),
                   const SizedBox(width: 6),
                   Container(
                     height: 32,
