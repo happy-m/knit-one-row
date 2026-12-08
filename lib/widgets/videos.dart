@@ -32,7 +32,7 @@ Future<void> runVideoScan(BuildContext context, Project proj) async {
       canPop: false,
       child: Dialog(
         backgroundColor: const Color(0xFF2F3B33),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Row(

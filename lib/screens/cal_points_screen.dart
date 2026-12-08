@@ -366,7 +366,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
         constraints: const BoxConstraints(minHeight: 40),
         decoration: BoxDecoration(
           color: Palette.white,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: on ? Palette.mark : Palette.line, width: on ? 2 : 1),
         ),
         child: Row(
@@ -380,7 +380,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
               child: Text(k.toUpperCase(), style: numStyle(size: 12, color: Colors.white)),
             ),
             const SizedBox(width: 6),
-            Text(on ? '찍을 차례' : set ? '다시 찍기' : '찍기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? Palette.mark : Palette.ink)),
+            Text(on ? '찍을 차례' : set ? '다시 찍기' : '찍기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? Palette.mark : Palette.ink)),
           ],
         ),
       ),
@@ -395,7 +395,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(44, 44),
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 13, fontWeight: FontWeight.w600),
+            textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, fontWeight: FontWeight.w600),
           ),
           child: Text(text),
         ),
@@ -427,7 +427,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
                       : '으로 계산했습니다',
                 ),
               ]),
-              style: const TextStyle(fontSize: 13, height: 1.4, color: Palette.ink),
+              style: const TextStyle(fontSize: 14, height: 1.4, color: Palette.ink),
             ),
           ),
         ],
@@ -436,7 +436,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
       final missing = [for (final k in ['a', 'b']) if (_pin(k).at(_key) == null) k.toUpperCase()];
       result = Text(
         missing.isNotEmpty ? '${missing.join(', ')} 지점을 차트에서 찍거나, 아래 칸에 번호를 적어주세요.' : '두 지점의 번호를 서로 다르게 적어주세요.',
-        style: const TextStyle(fontSize: 13, height: 1.4, color: Palette.muted),
+        style: const TextStyle(fontSize: 14, height: 1.4, color: Palette.muted),
       );
     }
     final mq = MediaQuery.of(context);
@@ -453,7 +453,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                 child: Text.rich(
                   TextSpan(children: _lead()),
-                  style: const TextStyle(fontSize: 15, height: 1.5, color: Palette.ink),
+                  style: const TextStyle(fontSize: 16, height: 1.5, color: Palette.ink),
                 ),
               ),
             Expanded(
@@ -504,7 +504,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
                       child: Container(
                         height: 32,
                         padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
+                        decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Palette.line)),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -518,7 +518,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 9),
                                     alignment: Alignment.center,
-                                    decoration: BoxDecoration(color: _big == big ? Palette.mocha : null, borderRadius: BorderRadius.circular(14)),
+                                    decoration: BoxDecoration(color: _big == big ? Palette.ink : null, borderRadius: BorderRadius.circular(12)),
                                     child: Text(
                                       label,
                                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _big == big ? Colors.white : Palette.muted),

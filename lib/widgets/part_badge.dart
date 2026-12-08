@@ -12,7 +12,7 @@ class PartBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const strong = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+    const strong = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
     return switch (part.status) {
       PartStatus.setup => Text('격자 맞추기', style: strong.copyWith(color: Palette.mark)),
       PartStatus.done => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -22,7 +22,7 @@ class PartBadge extends StatelessWidget {
         ]),
       PartStatus.active => Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-          decoration: BoxDecoration(color: Palette.highlight, borderRadius: BorderRadius.circular(6)),
+          decoration: BoxDecoration(color: Palette.highlight, borderRadius: BorderRadius.circular(8)),
           child: Text('${part.row}단', style: numStyle(size: 14)),
         ),
       PartStatus.ready => const Text('시작 전', style: TextStyle(fontSize: 12, color: Palette.muted)),

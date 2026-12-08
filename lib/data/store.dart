@@ -2,10 +2,12 @@
 // 바뀌면 touch()로 알리고(목록 화면이 듣는다) 잠깐 뒤 한꺼번에 저장한다
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:pdfrx/pdfrx.dart';
 
+import '../logic/detect.dart' show renderPage;
 import '../models/models.dart';
 import 'docs.dart';
 import 'storage.dart';
@@ -50,6 +52,14 @@ class Store {
     return Storage.saveAll(projects);
   }
 
+  /// 마지막으로 백업을 내보낸 때. 없으면 null
+  static DateTime? get lastBackup {
+    final v = int.tryParse(Storage.meta('lastBackup') ?? '');
+    return v == null ? null : DateTime.fromMillisecondsSinceEpoch(v);
+  }
+
+  static Future<void> markBackedUp() => Storage.setMeta('lastBackup', '${DateTime.now().millisecondsSinceEpoch}');
+
   // ---- 작품 ----
 
   /// 새 작품: 도안 파일과 정보를 저장한 뒤 목록에 넣는다. 저장에 실패하면 예외 (목록은 그대로)
@@ -67,7 +77,8 @@ class Store {
     for (final id in p.info.photoIds) {
       _photos.remove(id);
     }
-    await Storage.deleteProject(p.id, photos: p.info.photoIds);
+    await Storage.deleteProject(p.id, photos: [...p.info.photoIds, coverId(p.id)]);
+    _covers.remove(p.id);
     touch();
   }
 
@@ -88,6 +99,29 @@ class Store {
 
   /// 저장된 파일 하나 (도안 PDF는 작품 id, 사진은 사진 id)
   static Future<Uint8List?> file(String id) => Storage.readFile(id);
+
+  // ---- 표지 (홈 화면 카드의 도안 1쪽 그림) ----
+
+  static String coverId(String projectId) => 'cover-$projectId';
+  static final Map<String, Future<Uint8List?>> _covers = {};
+
+  /// 표지 그림. 처음이면 도안 1쪽을 작게 그려 저장해 둔다
+  static Future<Uint8List?> cover(Project p) => _covers.putIfAbsent(p.id, () async {
+        final saved = await Storage.readFile(coverId(p.id));
+        if (saved != null) return saved;
+        try {
+          final doc = await p.openDoc();
+          final img = await renderPage(doc.pages.first, longSide: 360);
+          if (img == null) return null;
+          final data = await img.toByteData(format: ui.ImageByteFormat.png);
+          if (data == null) return null;
+          final bytes = data.buffer.asUint8List();
+          await Storage.putFile(coverId(p.id), bytes);
+          return bytes;
+        } catch (_) {
+          return null;
+        }
+      });
 
   // ---- 사진 ----
 

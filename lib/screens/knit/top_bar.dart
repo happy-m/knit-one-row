@@ -1,7 +1,6 @@
-// 뜨기 화면 위쪽 줄 (웹앱의 .k-top): 뒤로, 파트 바꾸기, 읽는 방향, 기호·영상·도안
+// 뜨기 화면 위쪽 줄 (웹앱의 .k-top): 뒤로, 파트 바꾸기, 기호·영상·도안 (겉면·읽는 방향은 아래 '지금' 카드에)
 import 'package:material_ui/material_ui.dart';
 
-import '../../logic/progress.dart';
 import '../../models/models.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -46,7 +45,6 @@ class KnitTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = part;
-    final rs = p.rightSideNow;
     final idx = project.parts.indexOf(p);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -75,12 +73,12 @@ class KnitTopBar extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink, height: 1.25)),
+                              Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink, height: 1.25)),
                               Text(
                                 '${project.size.isNotEmpty ? '사이즈 ${project.size} · ' : ''}파트 ${idx + 1}/${project.parts.length}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 11, color: Palette.muted),
+                                style: const TextStyle(fontSize: 12, color: Palette.muted),
                               ),
                             ],
                           ),
@@ -92,24 +90,6 @@ class KnitTopBar extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          // 읽는 방향
-          Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                LineIcon(p.done ? Ico.check : (rs ? Ico.left : Ico.right), size: 16, color: Palette.ink),
-                const SizedBox(width: 6),
-                Text(
-                  p.done ? '완료' : ((p.round ?? false) ? '원통' : (rs ? '겉면' : '안면')),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.ink),
-                ),
-              ],
             ),
           ),
           _btn('기호', onLegend, on: legendOn),
@@ -134,7 +114,7 @@ Future<Part?> pickPart(BuildContext context, Project project, Part current) {
                 children: [
                   SizedBox(width: 20, child: Text('${i + 1}', style: numStyle(size: 14, color: Palette.muted))),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(x.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Palette.ink))),
+                  Expanded(child: Text(x.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Palette.ink))),
                   PartBadge(part: x),
                 ],
               ),

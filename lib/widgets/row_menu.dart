@@ -26,7 +26,7 @@ Future<RowAction?> rowMenu(BuildContext context, Part part, int row) async {
               children: [
                 LineIcon(icon, size: 24, color: Palette.ink),
                 const SizedBox(height: 6),
-                Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+                Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink)),
               ],
             ),
           ),
@@ -78,12 +78,12 @@ class _PinTile extends StatelessWidget {
       label: '$name 핀${on ? ' (${pin!.where})' : ' 꽂기'}',
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
           decoration: BoxDecoration(
             color: Palette.white,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: on ? Palette.ink : Palette.line, width: 1.5),
           ),
           child: Column(
@@ -101,7 +101,7 @@ class _PinTile extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(name, maxLines: 1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.ink)),
-              Text(pin?.where ?? '없음', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Palette.muted)),
+              Text(pin?.where ?? '없음', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Palette.muted)),
             ],
           ),
         ),

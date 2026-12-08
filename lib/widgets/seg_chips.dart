@@ -31,16 +31,16 @@ class SegChips extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: i == current ? Palette.mocha : Palette.white,
+                      color: i == current ? Palette.ink : Palette.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: i == current ? Palette.mocha : Palette.line),
+                      border: Border.all(color: i == current ? Palette.ink : Palette.line),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (i == here && i != current)
                           Container(width: 6, height: 6, margin: const EdgeInsets.only(right: 6), decoration: const BoxDecoration(color: Palette.mark, shape: BoxShape.circle)),
-                        Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: i == current ? Colors.white : Palette.ink)),
+                        Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: i == current ? Colors.white : Palette.ink)),
                       ],
                     ),
                   ),

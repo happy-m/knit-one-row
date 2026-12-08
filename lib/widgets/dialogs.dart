@@ -21,7 +21,7 @@ Future<T?> showSheet<T>(BuildContext context, String title, List<Widget> Functio
     isScrollControlled: true,
     backgroundColor: Palette.white,
     constraints: const BoxConstraints(maxWidth: 520),
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (ctx) => SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.8),
@@ -33,7 +33,7 @@ Future<T?> showSheet<T>(BuildContext context, String title, List<Widget> Functio
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
-                child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.muted)),
+                child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.muted)),
               ),
               ...children(ctx),
               SheetRow(
@@ -82,14 +82,14 @@ class SheetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: Container(
           constraints: const BoxConstraints(minHeight: 52),
           padding: padding,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: Palette.white,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: selected ? Palette.ink : Palette.line, width: selected ? 2 : 1),
           ),
           child: child,
@@ -123,12 +123,12 @@ Future<T?> sheet<T>(BuildContext context, String title, List<SheetItem<T>> items
                         Text(it.label, style: TextStyle(fontSize: 16, color: it.danger ? Palette.mark : Palette.ink)),
                         // 긴 설명은 아래 줄에
                         if (it.sub != null && it.sub!.length > 14)
-                          Text(it.sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                          Text(it.sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: Palette.muted)),
                       ],
                     ),
                   ),
                 ),
-                if (it.sub != null && it.sub!.length <= 14) Text(it.sub!, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                if (it.sub != null && it.sub!.length <= 14) Text(it.sub!, style: const TextStyle(fontSize: 14, color: Palette.muted)),
               ],
             ),
           ),
@@ -149,7 +149,7 @@ class DialogFrame extends StatelessWidget {
   Widget build(BuildContext context) => Dialog(
         backgroundColor: Palette.white,
         insetPadding: const EdgeInsets.all(20),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
           child: SingleChildScrollView(
@@ -158,7 +158,7 @@ class DialogFrame extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+                Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink)),
                 if (body != null) ...[const SizedBox(height: 12), body!],
                 const SizedBox(height: 12),
                 Row(children: [for (final (i, b) in buttons.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: b)]]),
@@ -180,7 +180,7 @@ Future<bool> confirm(BuildContext context, {required String title, String body =
     context: context,
     builder: (ctx) => DialogFrame(
       title: title,
-      body: body.isEmpty ? null : Text(body, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.5, color: Palette.ink)),
+      body: body.isEmpty ? null : Text(body, style: const TextStyle(fontSize: 16, height: 1.5, color: Palette.ink)),
       buttons: [
         OutlinedButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(cancel)),
         danger ? dangerButton(ok, () => Navigator.of(ctx).pop(true)) : FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(ok)),

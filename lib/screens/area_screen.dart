@@ -203,7 +203,7 @@ class _AreaScreenState extends State<AreaScreen> {
               padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
               child: Text(
                 '뜰 차트를 감싸 주세요. 자동으로 잡아 둔 영역이 맞으면 그대로 다음을 누르면 됩니다. 위아래로 나뉜 차트는 함께 감싸면 한 파트로 이어집니다.',
-                style: TextStyle(fontSize: 15, height: 1.5, color: Palette.ink),
+                style: TextStyle(fontSize: 16, height: 1.5, color: Palette.ink),
               ),
             ),
             Expanded(
@@ -307,10 +307,10 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: Palette.white,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: Palette.line),
                         ),
-                        child: Text(_lines ? '빨간 선 숨기기' : '빨간 선 보기', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.ink)),
+                        child: Text(_lines ? '빨간 선 숨기기' : '빨간 선 보기', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.ink)),
                       ),
                     ),
                   ),
@@ -342,7 +342,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                     TextSpan(text: '  · 코 번호 $side부터 ${n.colStart}~${n.colStart + f.cols - 1}번', style: muted),
                   ],
                 ),
-                style: const TextStyle(fontSize: 15, color: Palette.ink),
+                style: const TextStyle(fontSize: 16, color: Palette.ink),
               ),
             ),
             Padding(

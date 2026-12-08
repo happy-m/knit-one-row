@@ -57,7 +57,7 @@ class _ZoomBtn extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xEBFFFFFF),
             border: Border.all(color: Palette.line),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Text(text, style: const TextStyle(fontSize: 22, height: 1, fontWeight: FontWeight.w400, color: Palette.ink)),
         ),

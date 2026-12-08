@@ -93,7 +93,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final i = p.parts.indexOf(part);
     final v = await sheet(context, part.name, [
       const SheetItem('격자 다시 맞추기', 'cal'),
-      const SheetItem('이름·형태·페이지 고치기', 'edit'),
+      const SheetItem('이름·형태·쪽 고치기', 'edit'),
       SheetItem(part.memos.isEmpty ? '단 메모 달기' : '단 메모 (${part.memos.length}개)', 'memos'),
       const SheetItem('복제 (왼팔·오른팔처럼 같은 차트를 한 번 더)', 'dup'),
       if (i > 0) const SheetItem('위로 옮기기', 'up'),
@@ -195,14 +195,14 @@ class _ProjectScreenState extends State<ProjectScreen> {
                         Row(
                           children: [
                             Flexible(
-                              child: Text(x.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Palette.ink)),
+                              child: Text(x.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Palette.ink)),
                             ),
                             if (current) ...[
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                decoration: BoxDecoration(color: Palette.highlight, borderRadius: BorderRadius.circular(6)),
-                                child: const Text('이어 뜨기', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Palette.ink)),
+                                decoration: BoxDecoration(color: Palette.highlight, borderRadius: BorderRadius.circular(8)),
+                                child: const Text('이어 뜨기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.ink)),
                               ),
                             ],
                           ],

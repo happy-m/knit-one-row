@@ -65,7 +65,7 @@ Future<Map<String, Object?>?> _form(BuildContext context, String title, String h
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(hint, style: const TextStyle(fontSize: 13, height: 1.45, color: Palette.muted)),
+          Text(hint, style: const TextStyle(fontSize: 14, height: 1.45, color: Palette.muted)),
           const SizedBox(height: 12),
           for (final x in extra.where((x) => x.top)) ex(ctx, x),
           Wrap(
@@ -78,7 +78,7 @@ Future<Map<String, Object?>?> _form(BuildContext context, String title, String h
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(f.label, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                      Text(f.label, style: const TextStyle(fontSize: 14, color: Palette.muted)),
                       const SizedBox(height: 4),
                       TextField(
                         controller: ctl[f.key],
@@ -87,7 +87,7 @@ Future<Map<String, Object?>?> _form(BuildContext context, String title, String h
                         decoration: inputDecoration(hint: f.optional ? '미정' : null).copyWith(
                           suffixIcon: Padding(
                             padding: const EdgeInsets.only(right: 12),
-                            child: Text(f.unit, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                            child: Text(f.unit, style: const TextStyle(fontSize: 14, color: Palette.muted)),
                           ),
                           suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                         ),
@@ -224,8 +224,8 @@ Future<bool> repeatSheet(BuildContext context, Part p, PickRows pick) async {
               onTap: () => pick(v),
               child: Row(
                 children: [
-                  Expanded(child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink))),
-                  Text(sub, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                  Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink))),
+                  Text(sub, style: const TextStyle(fontSize: 14, color: Palette.muted)),
                 ],
               ),
             ),

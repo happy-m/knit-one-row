@@ -43,7 +43,7 @@ ThemeData appTheme() {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontFamily: font, fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: font, fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
     // 웹앱의 .btn: 흰 바탕, 테두리, 높이 44(아래 버튼 줄에서는 48)

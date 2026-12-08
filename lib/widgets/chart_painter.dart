@@ -145,7 +145,7 @@ class ChartMarksPainter extends CustomPainter {
       );
       if (markLabel != null) {
         final tp = TextPainter(
-          text: TextSpan(text: markLabel, style: const TextStyle(fontFamily: 'Pretendard', fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, height: 1.2)),
+          text: TextSpan(text: markLabel, style: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white, height: 1.2)),
           textDirection: TextDirection.ltr,
         )..layout();
         final h = tp.height + 6;

@@ -60,7 +60,7 @@ class PhotoStrip extends StatelessWidget {
                 onChanged();
               },
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
                 child: SizedBox(
                   width: _size,
                   height: _size,
@@ -88,7 +88,7 @@ class PhotoStrip extends StatelessWidget {
                 height: _size,
                 decoration: BoxDecoration(
                   color: Palette.white,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: Palette.line, width: 1.5),
                 ),
                 child: const Column(
@@ -121,7 +121,7 @@ class _PhotoView extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 10, 8, 6),
                 child: Row(
                   children: [
-                    const Expanded(child: Text('사진', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Palette.ink))),
+                    const Expanded(child: Text('사진', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink))),
                     IconBtn(paths: Ico.close, label: '닫기', onTap: () => Navigator.of(context).pop(false)),
                   ],
                 ),

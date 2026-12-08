@@ -87,7 +87,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                         Container(
                           width: 44,
                           height: 44,
-                          decoration: BoxDecoration(color: Palette.ground, borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(color: Palette.ground, borderRadius: BorderRadius.circular(8)),
                           child: const Center(child: LineIcon(Ico.file, size: 22, color: Palette.ink)),
                         ),
                         const SizedBox(width: 12),

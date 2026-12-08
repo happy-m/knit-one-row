@@ -75,7 +75,7 @@ class _InfoScreenState extends State<InfoScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: onRemove,
-                  style: TextButton.styleFrom(foregroundColor: Palette.mark, textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 13)),
+                  style: TextButton.styleFrom(foregroundColor: Palette.mark, textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14)),
                   child: Text(removeLabel!),
                 ),
               ),
@@ -152,7 +152,7 @@ class _InfoScreenState extends State<InfoScreen> {
 
         final ds = diff(_i.gauge.sts, _i.after.sts), dr = diff(_i.gauge.rows, _i.after.rows);
         Widget g(String title, Gauge x, Object tag, {String? note}) => _card([
-              Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink)),
               _two(
                 Field(label: '코', child: _input(x.sts, (v) => x.sts = v, key: (tag, 's'), number: true)),
                 Field(label: '단', child: _input(x.rows, (v) => x.rows = v, key: (tag, 'r'), number: true)),
@@ -221,7 +221,7 @@ class _InfoScreenState extends State<InfoScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(x.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+                            Text(x.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink)),
                             Text(x.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Palette.muted)),
                           ],
                         ),
@@ -276,7 +276,7 @@ class _InfoScreenState extends State<InfoScreen> {
                 child: Container(
                   height: 48,
                   padding: const EdgeInsets.only(left: 14),
-                  decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: Palette.line)),
+                  decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: Palette.line)),
                   child: Row(
                     children: [
                       Expanded(
@@ -328,7 +328,7 @@ class _InfoScreenState extends State<InfoScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _tab == k ? Palette.ink : Palette.muted)),
+                              Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: _tab == k ? Palette.ink : Palette.muted)),
                               if (_count(k) != null) ...[
                                 const SizedBox(width: 4),
                                 Container(
@@ -336,8 +336,8 @@ class _InfoScreenState extends State<InfoScreen> {
                                   height: 18,
                                   padding: const EdgeInsets.symmetric(horizontal: 5),
                                   alignment: Alignment.center,
-                                  decoration: BoxDecoration(color: const Color(0xFFEFE8E2), borderRadius: BorderRadius.circular(9)),
-                                  child: Text(_count(k)!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Palette.mocha)),
+                                  decoration: BoxDecoration(color: const Color(0xFFEFE8E2), borderRadius: BorderRadius.circular(8)),
+                                  child: Text(_count(k)!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.mocha)),
                                 ),
                               ],
                             ],

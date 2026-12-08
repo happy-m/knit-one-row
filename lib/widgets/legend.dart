@@ -84,7 +84,7 @@ class _RegionPickScreenState extends State<RegionPickScreen> {
               padding: const EdgeInsets.fromLTRB(20, 10, 8, 6),
               child: Row(
                 children: [
-                  Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Palette.ink))),
+                  Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink))),
                   IconBtn(paths: Ico.close, label: '닫기', onTap: () => Navigator.of(context).pop()),
                 ],
               ),
@@ -93,7 +93,7 @@ class _RegionPickScreenState extends State<RegionPickScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SizedBox(width: 48, child: OutlinedButton(onPressed: () => _step(-1), style: OutlinedButton.styleFrom(padding: EdgeInsets.zero), child: const Text('‹', style: TextStyle(fontSize: 22)))),
-                SizedBox(width: 120, child: Text('$_page쪽 / ${widget.project.pages}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink))),
+                SizedBox(width: 120, child: Text('$_page쪽 / ${widget.project.pages}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink))),
                 SizedBox(width: 48, child: OutlinedButton(onPressed: () => _step(1), style: OutlinedButton.styleFrom(padding: EdgeInsets.zero), child: const Text('›', style: TextStyle(fontSize: 22)))),
               ],
             ),
@@ -237,7 +237,7 @@ class _LegendPanelState extends State<LegendPanel> {
     return Container(
       decoration: BoxDecoration(
         color: Palette.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Palette.line),
         boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))],
       ),
@@ -249,7 +249,7 @@ class _LegendPanelState extends State<LegendPanel> {
             child: Row(
               children: [
                 Expanded(child: Text('기호 설명 · ${legendPages(widget.project)}쪽', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.ink))),
-                TextButton(onPressed: widget.onEdit, child: const Text('영역 고치기', style: TextStyle(fontSize: 13, color: Palette.ink, decoration: TextDecoration.underline))),
+                TextButton(onPressed: widget.onEdit, child: const Text('영역 고치기', style: TextStyle(fontSize: 14, color: Palette.ink, decoration: TextDecoration.underline))),
                 IconBtn(paths: Ico.close, label: '기호 설명 닫기', onTap: widget.onClose),
               ],
             ),

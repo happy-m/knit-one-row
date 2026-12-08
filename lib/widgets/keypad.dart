@@ -10,7 +10,7 @@ Future<int?> keypad(BuildContext context, {required int lo, required int hi, req
     isScrollControlled: true,
     backgroundColor: Palette.white,
     constraints: const BoxConstraints(maxWidth: 520),
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (_) => _Keypad(lo: lo, hi: hi, current: current),
   );
 }
@@ -48,7 +48,7 @@ class _KeypadState extends State<_Keypad> {
         : ok
             ? '이동하면 ${n - 1 >= lo ? '${n - 1}단까지 뜬 것으로' : '처음부터 시작으로'} 표시됩니다'
             : '$lo~$hi 사이로 적어주세요';
-    const small = TextStyle(fontSize: 13, color: Palette.muted);
+    const small = TextStyle(fontSize: 14, color: Palette.muted);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
@@ -77,7 +77,7 @@ class _KeypadState extends State<_Keypad> {
                       children: [
                         Text(_val, style: numStyle(size: 28)),
                         const SizedBox(width: 6),
-                        const Text('단', style: TextStyle(fontSize: 15, color: Palette.ink)),
+                        const Text('단', style: TextStyle(fontSize: 16, color: Palette.ink)),
                       ],
                     ),
                   ),
@@ -123,7 +123,7 @@ class _KeypadState extends State<_Keypad> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Palette.line),
         ),
-        child: Text(k, style: digit ? numStyle(size: 22) : const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Palette.ink)),
+        child: Text(k, style: digit ? numStyle(size: 22) : const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Palette.ink)),
       ),
     );
   }

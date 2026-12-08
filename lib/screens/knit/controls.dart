@@ -41,9 +41,9 @@ class MemoCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${memo.row}단 메모', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.mark)),
+              Text('${memo.row}단 메모', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.mark)),
               const SizedBox(height: 2),
-              Text(memo.text, style: const TextStyle(fontSize: 15, height: 1.4, color: Palette.ink)),
+              Text(memo.text, style: const TextStyle(fontSize: 16, height: 1.4, color: Palette.ink)),
             ],
           ),
         ),
@@ -106,7 +106,7 @@ class RowCard extends StatelessWidget {
                 p.done ? '${p.name} 완료' : ((p.round ?? false) ? '원통 · 오른쪽에서 왼쪽' : '${rs ? '겉면 · 왼쪽' : '안면 · 오른쪽'}으로 읽기'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, color: Palette.ink),
+                style: const TextStyle(fontSize: 14, color: Palette.ink),
               ),
               if (p.hasReps && !p.done)
                 Text.rich(
@@ -156,7 +156,14 @@ class KnitControls extends StatelessWidget {
           child: OutlinedButton(
             onPressed: onTap,
             style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-            child: LineIcon(icon, size: size, color: Palette.ink),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LineIcon(icon, size: size - 2, color: Palette.ink),
+                const SizedBox(height: 2),
+                Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.ink)),
+              ],
+            ),
           ),
         ),
       );
@@ -181,7 +188,7 @@ class KnitControls extends StatelessWidget {
                         child: FilledButton(
                           onPressed: part.done ? null : onNext,
                           style: FilledButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             disabledBackgroundColor: Palette.muted,
                             disabledForegroundColor: Colors.white,
                             textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 24, fontWeight: FontWeight.w700),
@@ -198,7 +205,7 @@ class KnitControls extends StatelessWidget {
                         children: [
                           _small('이전 단', Ico.undo, 20, onPrev),
                           const SizedBox(width: 8),
-                          _small('메모 입력', Ico.memo, 18, onMemo),
+                          _small('메모', Ico.memo, 18, onMemo),
                         ],
                       ),
                     ),
@@ -253,7 +260,7 @@ class PickBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
         decoration: BoxDecoration(
           color: Palette.ink,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 20, offset: Offset(0, 6))],
         ),
         child: Row(
@@ -265,7 +272,7 @@ class PickBar extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 36),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: const Color(0x2EFFFFFF), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: const Color(0x2EFFFFFF), borderRadius: BorderRadius.circular(8)),
                 child: const Text('취소', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
               ),
             ),

@@ -125,7 +125,7 @@ class _DocScreenState extends State<DocScreen> {
               padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
               child: Row(
                 children: [
-                  const Expanded(child: Text('도안', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Palette.ink))),
+                  const Expanded(child: Text('도안', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink))),
                   _btn('−', '축소', () => _zoom(-1)),
                   const SizedBox(width: 6),
                   _btn('+', '확대', () => _zoom(1)),

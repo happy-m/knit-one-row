@@ -13,6 +13,7 @@ import 'persist_stub.dart' if (dart.library.js_interop) 'persist_web.dart';
 class Storage {
   static late Box<String> _projects;
   static late LazyBox<Uint8List> _files;
+  static late Box<String> _meta;
   static bool ready = false;
 
   /// 저장에 실패하면 화면에 알린다 (홈 화면이 듣는다)
@@ -23,6 +24,7 @@ class Storage {
       await Hive.initFlutter('knit');
       _projects = await Hive.openBox<String>('projects');
       _files = await Hive.openLazyBox<Uint8List>('files');
+      _meta = await Hive.openBox<String>('meta');
       ready = true;
     } catch (e) {
       error.value = '저장소를 열지 못해 작품이 저장되지 않습니다. ($e)';
@@ -72,6 +74,12 @@ class Storage {
 
   static Future<void> deleteFile(String id) async {
     if (ready) await _files.delete(id);
+  }
+
+  /// 앱 설정 같은 작은 값 (마지막 백업 시각 등)
+  static String? meta(String key) => ready ? _meta.get(key) : null;
+  static Future<void> setMeta(String key, String value) async {
+    if (ready) await _meta.put(key, value);
   }
 
   /// 작품 정보를 바로 저장한다 (백업 가져오기)

@@ -102,13 +102,13 @@ class Field extends StatelessWidget {
   }
 }
 
-const labelStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.muted);
+const labelStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.muted);
 const hintStyle = TextStyle(fontSize: 12, color: Palette.muted, height: 1.5);
 
 /// 입력 칸 (웹앱의 .input: 높이 48, 둥글기 10, 16px)
 InputDecoration inputDecoration({String? hint}) {
   OutlineInputBorder border(Color c, [double w = 1]) =>
-      OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: c, width: w));
+      OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c, width: w));
   return InputDecoration(
     hintText: hint,
     hintStyle: const TextStyle(color: Color(0xFFA9AEA8)),
@@ -144,14 +144,25 @@ class Choice<T> extends StatelessWidget {
               child: Container(
                 height: 48,
                 alignment: Alignment.center,
+                // 고른 것은 진한 테두리와 체크 (갈색으로 채운 버튼은 실행 버튼에만 쓴다)
                 decoration: BoxDecoration(
-                  color: e.key == value ? Palette.mocha : Palette.white,
-                  border: Border.all(color: e.key == value ? Palette.mocha : Palette.line),
+                  color: Palette.white,
+                  border: Border.all(color: e.key == value ? Palette.ink : Palette.line, width: e.key == value ? 2 : 1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
-                  e.value,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: e.key == value ? Colors.white : Palette.ink),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (e.key == value) ...[const LineIcon(Ico.check, size: 16, stroke: 2.6, color: Palette.ink), const SizedBox(width: 4)],
+                    Flexible(
+                      child: Text(
+                        e.value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: e.key == value ? Palette.ink : Palette.muted),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -164,7 +175,7 @@ class Choice<T> extends StatelessWidget {
 
 /// 흰 바탕 테두리 상자 (웹앱의 .card)
 class CardBox extends StatelessWidget {
-  const CardBox({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 16, this.border});
+  const CardBox({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 12, this.border});
 
   final Widget child;
   final EdgeInsets padding;
@@ -201,7 +212,7 @@ class AddButton extends StatelessWidget {
           style: TextButton.styleFrom(
             foregroundColor: Palette.mocha,
             minimumSize: Size(120, height),
-            textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 15, fontWeight: FontWeight.w700),
+            textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 16, fontWeight: FontWeight.w700),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -253,7 +264,7 @@ class DashedBox extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: CustomPaint(
-        painter: _DashedBorder(color: Palette.line, radius: 16),
+        painter: _DashedBorder(color: Palette.line, radius: 12),
         child: Padding(padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 18), child: child),
       ),
     );

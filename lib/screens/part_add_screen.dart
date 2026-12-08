@@ -53,7 +53,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
       setState(() => _pages.remove(page));
       return;
     }
-    final label = _pages.isEmpty ? '이 페이지로 고르기' : '${_pages.length + 1}번째로 고르기';
+    final label = _pages.isEmpty ? '이 쪽으로 고르기' : '${_pages.length + 1}번째로 고르기';
     final ok = await push<bool>(context, _PagePreview(project: widget.project, page: page, pickLabel: label), fullscreen: true);
     if (ok == true && mounted) setState(() => _pages.add(page));
   }
@@ -90,6 +90,8 @@ class _PartAddScreenState extends State<PartAddScreen> {
     final p = widget.project;
     final can = _name.text.trim().isNotEmpty && _pages.isNotEmpty;
     final many = _pages.length > 1;
+    // 다음으로 못 넘어가는 이유 (버튼 위에 한 줄)
+    final why = _name.text.trim().isEmpty ? '파트 이름을 적어 주세요' : (_pages.isEmpty ? '차트가 있는 쪽을 하나 이상 골라 주세요' : null);
     return Scaffold(
       appBar: Header(title: widget.part == null ? '파트 추가' : '파트 고치기', sub: '${p.name}${p.size.isNotEmpty ? ' · 사이즈 ${p.size}' : ''}'),
       body: SafeArea(
@@ -119,16 +121,16 @@ class _PartAddScreenState extends State<PartAddScreen> {
                             },
                           ),
                         ),
-                        const Text('차트가 있는 페이지를 고르세요', style: labelStyle),
+                        const Text('차트가 있는 쪽', style: labelStyle),
                         const SizedBox(height: 6),
                         const Text(
-                          '페이지를 탭하면 크게 보고 고를 수 있습니다. 고른 페이지를 다시 누르면 빠집니다. 차트가 여러 쪽에 걸쳐 있으면 뜨는 순서대로 모두 고르세요.',
+                          '누르면 크게 보고 고를 수 있어요. 고른 쪽을 다시 누르면 빠져요. 여러 쪽이면 뜨는 순서대로 고르세요.',
                           style: hintStyle,
                         ),
                         if (many)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
-                            child: Text('고른 순서  ${_pages.map((p) => '$p쪽').join(' → ')}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.mocha)),
+                            child: Text('고른 순서  ${_pages.map((p) => '$p쪽').join(' → ')}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.mocha)),
                           ),
                         const SizedBox(height: 10),
                       ],
@@ -156,8 +158,8 @@ class _PartAddScreenState extends State<PartAddScreen> {
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: Palette.white,
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: on ? Palette.mocha : Palette.line, width: on ? 3 : 1),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: on ? Palette.ink : Palette.line, width: on ? 2 : 1),
                                   ),
                                   clipBehavior: Clip.antiAlias,
                                   child: Stack(
@@ -176,8 +178,8 @@ class _PartAddScreenState extends State<PartAddScreen> {
                                           child: Container(
                                             width: 26,
                                             height: 26,
-                                            decoration: const BoxDecoration(color: Palette.mocha, shape: BoxShape.circle),
-                                            child: Center(child: Text('${order + 1}', style: numStyle(size: 13, color: Colors.white))),
+                                            decoration: const BoxDecoration(color: Palette.ink, shape: BoxShape.circle),
+                                            child: Center(child: Text('${order + 1}', style: numStyle(size: 14, color: Colors.white))),
                                           ),
                                         ),
                                     ],
@@ -185,7 +187,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text('$page', style: numStyle(size: 12, color: on ? Palette.ink : Palette.muted)),
+                              Text('$page쪽', style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: on ? Palette.ink : Palette.muted)),
                             ],
                           ),
                         );
@@ -195,6 +197,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
                 ],
               ),
             ),
+            if (why != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(why, style: const TextStyle(fontSize: 14, color: Palette.muted))),
             Footer(children: [FilledButton(onPressed: can ? _next : null, child: Text('${widget.part == null ? '다음: 영역 지정' : '저장'}${many ? ' (구간 ${_pages.length}개)' : ''}'))]),
           ],
         ),
@@ -222,7 +225,7 @@ class _PagePreview extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 10, 8, 6),
               child: Row(
                 children: [
-                  Expanded(child: Text('$page쪽', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Palette.ink))),
+                  Expanded(child: Text('$page쪽', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink))),
                   IconBtn(paths: Ico.close, label: '닫기', onTap: () => Navigator.of(context).pop(false)),
                 ],
               ),
