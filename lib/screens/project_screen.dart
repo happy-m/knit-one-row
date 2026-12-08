@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
+import '../widgets/memo.dart';
 import 'area_screen.dart';
 import 'info_screen.dart';
 import 'knit_screen.dart';
@@ -100,6 +101,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final v = await sheet(context, part.name, [
       const SheetItem('격자 다시 맞추기', 'cal'),
       const SheetItem('이름·형태·페이지 고치기', 'edit'),
+      SheetItem(part.memos.isEmpty ? '단 메모 달기' : '단 메모 (${part.memos.length}개)', 'memos'),
       const SheetItem('복제 (왼팔·오른팔처럼 같은 차트를 한 번 더)', 'dup'),
       if (i > 0) const SheetItem('위로 옮기기', 'up'),
       if (i < p.parts.length - 1) const SheetItem('아래로 옮기기', 'down'),
@@ -112,6 +114,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
         return _go(AreaScreen(project: p, part: part));
       case 'edit':
         return _go(PartAddScreen(project: p, part: part));
+      case 'memos':
+        await memoList(context, part, curRow: part.row);
       case 'dup':
         final n = await ask(context, '새 파트 이름', value: '${part.name} 2', label: '같은 격자 설정을 쓰고, 진행 위치는 처음부터 시작합니다');
         if (n == null) return;

@@ -145,17 +145,18 @@ class _AreaScreenState extends State<AreaScreen> {
       }
       return;
     }
+    final g = found!;
     part
       ..calRows = null
       ..calCols = null
-      ..blocks = found.blocks
+      ..blocks = g.blocks
       ..rowStart = start
-      ..colStart = found.numbers.colStart
-      ..rtl = found.numbers.rtl
+      ..colStart = g.numbers.colStart
+      ..rtl = g.numbers.rtl
       ..row = start
       ..done = false;
     // 격자가 영역 밖으로 나갔으면 영역을 그만큼 넓힌다
-    part.area = area.expandToInclude(found.bounds.inflate(0.004));
+    part.area = area.expandToInclude(g.bounds.inflate(0.004));
     Store.touch();
     await Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => ModeScreen(project: widget.project, part: part)),

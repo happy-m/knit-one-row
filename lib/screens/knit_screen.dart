@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
+import '../widgets/memo.dart';
 import '../widgets/zoom.dart';
 import 'area_screen.dart';
 import 'mode_screen.dart';
@@ -131,6 +132,41 @@ class _KnitScreenState extends State<KnitScreen> {
     Store.touch();
   }
 
+  /// 단 카드를 눌렀을 때: 단 이동, 메모 입력, 메모 목록
+  Future<void> _rowMenu() async {
+    final p = _p;
+    final act = await rowMenu(context, p, p.row);
+    if (!mounted || act == null) return;
+    if (act == 'jump') return _jump();
+    if (act == 'memo') {
+      if (await editMemo(context, p, p.row)) setState(() {});
+      return;
+    }
+    final r = await memoList(context, p, canJump: true, curRow: p.row);
+    if (!mounted) return;
+    if (r != null) {
+      _goTo(r);
+    } else {
+      setState(() {});
+    }
+  }
+
+  void _goTo(int r) {
+    final p = _p;
+    if (r < p.firstRow || r > p.lastRow) {
+      toast(context, '${p.firstRow}~${p.lastRow}단 사이로 적어주세요');
+      return;
+    }
+    setState(() {
+      p.row = r;
+      p.done = false;
+      p.touched = true;
+    });
+    _follow();
+    Store.touch();
+    toast(context, '$r단으로 이동했습니다');
+  }
+
   /// 단 번호를 적어 바로 옮긴다 (웹앱의 단 카드 → 이동)
   Future<void> _jump() async {
     final p = _p;
@@ -156,18 +192,7 @@ class _KnitScreenState extends State<KnitScreen> {
     );
     c.dispose();
     if (r == null || !mounted) return;
-    if (r < p.firstRow || r > p.lastRow) {
-      toast(context, '${p.firstRow}~${p.lastRow}단 사이로 적어주세요');
-      return;
-    }
-    setState(() {
-      p.row = r;
-      p.done = false;
-      p.touched = true;
-    });
-    _follow();
-    Store.touch();
-    toast(context, '$r단으로 이동했습니다');
+    _goTo(r);
   }
 
   /// 다른 파트로 바꾸기
@@ -232,6 +257,13 @@ class _KnitScreenState extends State<KnitScreen> {
     final round = p.round ?? false;
     final proj = widget.project;
     final idx = proj.parts.indexOf(p);
+    final memoHere = p.done ? null : p.memoAt(p.row);
+    final nextM = p.done ? null : p.nextMemo(p.row);
+    final memoHint = memoHere != null
+        ? '✎ 이 단에 메모'
+        : nextM != null
+            ? '다음 메모 ${nextM.row}단 · ${nextM.row - p.row}단 남음'
+            : null;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -324,6 +356,10 @@ class _KnitScreenState extends State<KnitScreen> {
                                     view: crop.rect,
                                     blocks: p.blocks!,
                                     band: p.done ? null : p.bandOf(p.rowIndexOf(p.row)),
+                                    memoBands: [
+                                      for (final m in p.memos)
+                                        if (m.row >= p.firstRow && m.row <= p.lastRow) p.bandOf(p.rowIndexOf(m.row)),
+                                    ],
                                     zoom: _view.value.getMaxScaleOnAxis(),
                                   ),
                                 ),
@@ -332,6 +368,42 @@ class _KnitScreenState extends State<KnitScreen> {
                           },
                         ),
             ),
+            // 메모 카드: 메모가 있는 단에 오면 한 번 깜빡여 알린다. 누르면 고치기
+            if (memoHere != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(p.row),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 900),
+                  builder: (context, t, child) => Transform.scale(
+                    scale: 0.96 + 0.04 * Curves.easeOut.transform(t),
+                    child: GestureDetector(
+                      onTap: () async {
+                        if (await editMemo(context, p, p.row)) setState(() {});
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Color.lerp(const Color(0xFFFDE7EA), Palette.white, t < 0.6 ? 0 : (t - 0.6) / 0.4),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Palette.mark, width: 2),
+                        ),
+                        child: child,
+                      ),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${p.row}단 메모', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.mark)),
+                      const SizedBox(height: 2),
+                      Text(memoHere.text, style: const TextStyle(fontSize: 15, height: 1.4, color: Palette.ink)),
+                    ],
+                  ),
+                ),
+              ),
             // 아래 조작부 (웹앱의 .k-ctrl): 왼쪽 단 카드, 오른쪽 다음 단과 되돌리기
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -343,9 +415,9 @@ class _KnitScreenState extends State<KnitScreen> {
                       flex: 12,
                       child: Semantics(
                         button: true,
-                        label: '단 번호를 입력해 이동',
+                        label: '단 이동·메모',
                         child: GestureDetector(
-                          onTap: _jump,
+                          onTap: _rowMenu,
                           child: Container(
                             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                             decoration: BoxDecoration(
@@ -386,6 +458,17 @@ class _KnitScreenState extends State<KnitScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 13, color: Palette.ink),
                                 ),
+                                if (memoHint != null)
+                                  Text(
+                                    memoHint,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: memoHere != null ? FontWeight.w700 : FontWeight.w500,
+                                      color: memoHere != null ? Palette.mark : Palette.muted,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -416,10 +499,33 @@ class _KnitScreenState extends State<KnitScreen> {
                           const SizedBox(height: 8),
                           SizedBox(
                             height: 46,
-                            child: OutlinedButton(
-                              onPressed: _prev,
-                              style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-                              child: const LineIcon(Ico.undo, size: 20, color: Palette.ink),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: Semantics(
+                                    label: '이전 단',
+                                    child: OutlinedButton(
+                                      onPressed: _prev,
+                                      style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+                                      child: const LineIcon(Ico.undo, size: 20, color: Palette.ink),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Semantics(
+                                    label: '메모 입력',
+                                    child: OutlinedButton(
+                                      onPressed: () async {
+                                        if (await editMemo(context, p, p.row)) setState(() {});
+                                      },
+                                      style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+                                      child: const LineIcon(Ico.memo, size: 18, color: Palette.ink),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],

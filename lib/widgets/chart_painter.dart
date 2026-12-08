@@ -15,7 +15,11 @@ class ChartPainter extends CustomPainter {
     this.showLines = false,
     this.band,
     this.zoom = 1,
+    this.memoBands = const [],
   });
+
+  /// 메모가 있는 단들의 위·아래 위치. 양 끝에 ✎ 표시
+  final List<(double, double)> memoBands;
 
   /// 그려 둔 그림과 그 그림이 쪽의 어디인지
   final Crop crop;
@@ -73,10 +77,22 @@ class ChartPainter extends CustomPainter {
       canvas.drawLine(Offset(0, top), Offset(size.width, top), line);
       canvas.drawLine(Offset(0, bot), Offset(size.width, bot), line);
     }
+    for (final (t, b) in memoBands) {
+      final cy = (y(t) + y(b)) / 2;
+      final r = 11 / zoom;
+      for (final cx in [4 / zoom + r, size.width - 4 / zoom - r]) {
+        canvas.drawCircle(Offset(cx, cy), r, Paint()..color = Palette.mark);
+        final tp = TextPainter(
+          text: TextSpan(text: '✎', style: TextStyle(fontSize: 12 / zoom, color: Colors.white, height: 1)),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(canvas, Offset(cx - tp.width / 2, cy - tp.height / 2));
+      }
+    }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(ChartPainter old) =>
-      old.crop != crop || old.view != view || old.showLines != showLines || old.band != band || old.blocks != blocks || old.zoom != zoom;
+      old.crop != crop || old.view != view || old.showLines != showLines || old.band != band || old.blocks != blocks || old.zoom != zoom || old.memoBands.length != memoBands.length;
 }

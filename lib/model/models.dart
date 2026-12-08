@@ -12,6 +12,14 @@ import 'storage.dart';
 
 enum PartKind { chart, circ, text }
 
+/// 단 메모 (웹앱의 part.memos)
+class RowMemo {
+  RowMemo(this.row, this.text);
+
+  int row;
+  String text;
+}
+
 class Part {
   Part({required this.id, required this.name, required this.kind, required this.page});
 
@@ -27,6 +35,25 @@ class Part {
 
   /// 격자 덩어리들, 위에서 아래로 (선 위치는 쪽 기준 0~1). 위아래로 떨어진 차트를 한 파트로 묶으면 여러 개
   List<GridBlock>? blocks;
+
+  /// 단 메모, 단 번호 순
+  List<RowMemo> memos = [];
+
+  RowMemo? memoAt(int r) {
+    for (final m in memos) {
+      if (m.row == r) return m;
+    }
+    return null;
+  }
+
+  /// 이 단 다음으로 메모가 있는 단
+  RowMemo? nextMemo(int r) {
+    RowMemo? best;
+    for (final m in memos) {
+      if (m.row > r && (best == null || m.row < best.row)) best = m;
+    }
+    return best;
+  }
 
   /// 직접 맞추기에서 찍은 기준점 (단: 세로, 코: 가로). 자동으로 맞췄으면 null
   Pair? calRows, calCols;
@@ -59,6 +86,7 @@ class Part {
         'rtl': rtl,
         'round': round,
         'firstRightSide': firstRightSide,
+        'memos': [for (final m in memos) {'row': m.row, 'text': m.text}],
         'row': row,
         'done': done,
         'touched': touched,
@@ -97,6 +125,10 @@ class Part {
       ..rtl = j['rtl'] as bool? ?? true
       ..round = j['round'] as bool?
       ..firstRightSide = j['firstRightSide'] as bool? ?? true
+      ..memos = [
+        for (final m in (j['memos'] as List? ?? const []))
+          RowMemo(((m as Map)['row'] as num).toInt(), '${m['text'] ?? ''}'),
+      ]
       ..row = j['row'] as int? ?? 1
       ..done = j['done'] as bool? ?? false
       ..touched = j['touched'] as bool? ?? false;
