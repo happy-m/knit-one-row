@@ -7,6 +7,7 @@ import '../model/detect.dart';
 import '../model/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import '../widgets/zoom.dart';
 import 'area_screen.dart';
@@ -49,9 +50,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
       setState(() => _page = null);
       return;
     }
-    final ok = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(fullscreenDialog: true, builder: (_) => _PagePreview(project: widget.project, page: page)),
-    );
+    final ok = await push<bool>(context, _PagePreview(project: widget.project, page: page), fullscreen: true);
     if (ok == true && mounted) setState(() => _page = page);
   }
 
@@ -74,9 +73,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
     final part = Part(id: Store.uid(), name: _name.text.trim(), kind: _kind, page: _page!);
     widget.project.parts.add(part);
     Store.touch();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => AreaScreen(project: widget.project, part: part)),
-    );
+    replaceWith(context, AreaScreen(project: widget.project, part: part));
   }
 
   @override

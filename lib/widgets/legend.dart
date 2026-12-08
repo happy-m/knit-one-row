@@ -126,16 +126,15 @@ Future<bool> pickLegend(BuildContext context, Project proj, [int? i]) async {
   final last = L.isEmpty ? null : L.last;
   final page = old?.page ?? (last != null ? (last.page + 1).clamp(1, proj.pages) : await guessLegendPage(await proj.openDoc()));
   if (!context.mounted) return false;
-  final r = await Navigator.of(context).push<Legend>(
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => RegionPickScreen(
-        project: proj,
-        title: old != null ? '기호 설명 ${i! + 1} 다시 잡기' : '기호 설명 영역 ${L.length + 1}',
-        page: page,
-        area: old?.area,
-      ),
+  final r = await push<Legend>(
+    context,
+    RegionPickScreen(
+      project: proj,
+      title: old != null ? '기호 설명 ${i! + 1} 다시 잡기' : '기호 설명 영역 ${L.length + 1}',
+      page: page,
+      area: old?.area,
     ),
+    fullscreen: true,
   );
   if (r == null) return false;
   if (old != null) {

@@ -145,7 +145,7 @@ class ChartPainter extends CustomPainter {
     // 핀: 뾰족한 끝이 꽂은 자리를 가리킨다
     for (final (k, px, py) in pins) {
       final tip = Offset(x(px), y(py));
-      final color = switch (k) { 'S' => const Color(0xFF3E7CB1), 'E' => Palette.mark, _ => const Color(0xFF5E8C61) };
+      final color = pinColor(k);
       final c = tip + Offset(0, -21 * u);
       final rr = 13 * u;
       final drop = Path()
@@ -172,6 +172,6 @@ class ChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(ChartPainter old) =>
-      old.crop != crop || old.view != view || old.showLines != showLines || old.band != band || old.blocks != blocks || old.zoom != zoom || old.memoBands.length != memoBands.length || old.mark != mark || old.repBands.length != repBands.length || old.pins.length != pins.length || true;
+  // 파트의 진행·메모·핀이 그 자리에서 바뀌므로 늘 다시 그린다 (그리는 양이 적다)
+  bool shouldRepaint(ChartPainter old) => true;
 }

@@ -67,3 +67,6 @@ ThemeData appTheme() {
     ),
   );
 }
+
+/// 도안 핀 색: S 파랑, E 빨강, M1·M2 초록
+Color pinColor(String kind) => switch (kind) { 'S' => const Color(0xFF3E7CB1), 'E' => Palette.mark, _ => const Color(0xFF5E8C61) };

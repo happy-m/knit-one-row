@@ -11,6 +11,7 @@ import '../model/gridfind.dart';
 import '../model/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import '../widgets/zoom.dart';
 
@@ -296,9 +297,7 @@ class _CalPointsScreenState extends State<CalPointsScreen> {
 
   Future<void> _next() async {
     if (widget.isRow) {
-      final done = await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(builder: (_) => CalPointsScreen(project: widget.project, part: _p, isRow: false, hint: widget.hint)),
-      );
+      final done = await push<bool>(context, CalPointsScreen(project: widget.project, part: _p, isRow: false, hint: widget.hint));
       if (done == true && mounted) Navigator.of(context).pop(true);
       return;
     }

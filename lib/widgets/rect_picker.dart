@@ -82,11 +82,19 @@ class _Painter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final dst = Offset.zero & size;
+    canvas.drawRect(dst, Paint()..color = Colors.white);
     canvas.drawImageRect(
       image,
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      Offset.zero & size,
+      dst,
       Paint()..filterQuality = FilterQuality.medium,
+    );
+    canvas.drawRect(
+      dst,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = Palette.line,
     );
     final a = area;
     if (a == null) return;

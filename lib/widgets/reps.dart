@@ -5,6 +5,7 @@ import '../model/models.dart';
 import '../model/progress.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'dialogs.dart';
 
 String _times(int? t, String unit) => t == null ? '횟수 미정' : '$t$unit';
 
@@ -52,76 +53,57 @@ Future<Map<String, Object?>?> _form(BuildContext context, String title, String h
         child: SizedBox(
           height: 44,
           child: x.danger
-              ? FilledButton(onPressed: () => Navigator.of(ctx).pop({'extra': x.value}), style: FilledButton.styleFrom(backgroundColor: Palette.mark), child: Text(x.label))
+              ? dangerButton(x.label, () => Navigator.of(ctx).pop({'extra': x.value}))
               : OutlinedButton(onPressed: () => Navigator.of(ctx).pop({'extra': x.value}), child: Text(x.label)),
         ),
       );
   return showDialog<Map<String, Object?>>(
     context: context,
-    builder: (ctx) => Dialog(
-      backgroundColor: Palette.white,
-      insetPadding: const EdgeInsets.all(20),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    builder: (ctx) => DialogFrame(
+      title: title,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(hint, style: const TextStyle(fontSize: 13, height: 1.45, color: Palette.muted)),
+          const SizedBox(height: 12),
+          for (final x in extra.where((x) => x.top)) ex(ctx, x),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
-              const SizedBox(height: 8),
-              Text(hint, style: const TextStyle(fontSize: 13, height: 1.45, color: Palette.muted)),
-              const SizedBox(height: 12),
-              for (final x in extra.where((x) => x.top)) ex(ctx, x),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final f in fields)
-                    SizedBox(
-                      width: 151,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(f.label, style: const TextStyle(fontSize: 13, color: Palette.muted)),
-                          const SizedBox(height: 4),
-                          TextField(
-                            controller: ctl[f.key],
-                            keyboardType: TextInputType.number,
-                            style: numStyle(size: 16),
-                            decoration: inputDecoration(hint: f.optional ? '미정' : null).copyWith(
-                              suffixIcon: Padding(
-                                padding: const EdgeInsets.only(right: 12),
-                                child: Text(f.unit, style: const TextStyle(fontSize: 13, color: Palette.muted)),
-                              ),
-                              suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-                            ),
+              for (final f in fields)
+                SizedBox(
+                  width: 151,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(f.label, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: ctl[f.key],
+                        keyboardType: TextInputType.number,
+                        style: numStyle(size: 16),
+                        decoration: inputDecoration(hint: f.optional ? '미정' : null).copyWith(
+                          suffixIcon: Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: Text(f.unit, style: const TextStyle(fontSize: 13, color: Palette.muted)),
                           ),
-                        ],
+                          suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                        ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              for (final x in extra.where((x) => !x.top)) ex(ctx, x),
-              Row(
-                children: [
-                  Expanded(child: OutlinedButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('취소'))),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(ctx).pop({for (final f in fields) f.key: num(f.key)}),
-                      child: const Text('저장'),
-                    ),
+                    ],
                   ),
-                ],
-              ),
+                ),
             ],
           ),
-        ),
+          if (extra.any((x) => !x.top)) const SizedBox(height: 12),
+          for (final x in extra.where((x) => !x.top)) ex(ctx, x),
+        ],
       ),
+      buttons: [
+        OutlinedButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('취소')),
+        FilledButton(onPressed: () => Navigator.of(ctx).pop({for (final f in fields) f.key: num(f.key)}), child: const Text('저장')),
+      ],
     ),
   ).whenComplete(() {
     for (final c in ctl.values) {
@@ -233,15 +215,12 @@ Future<bool> repeatSheet(BuildContext context, Part p, PickRows pick) async {
   while (context.mounted) {
     final act = p.done ? null : p.activeRange;
     final w = p.whole;
-    Widget item(BuildContext ctx, String title, String sub, String v) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: InkWell(
-            onTap: () => Navigator.of(ctx).pop(v),
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 52),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: Palette.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: Palette.line)),
+    final v = await showSheet<String>(context, '반복', (ctx) {
+      void pick(String v) => Navigator.of(ctx).pop(v);
+      Widget item(String title, String sub, String v) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SheetTile(
+              onTap: () => pick(v),
               child: Row(
                 children: [
                   Expanded(child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink))),
@@ -249,56 +228,24 @@ Future<bool> repeatSheet(BuildContext context, Part p, PickRows pick) async {
                 ],
               ),
             ),
-          ),
-        );
-    Widget label(String t) => Padding(padding: const EdgeInsets.fromLTRB(0, 10, 0, 6), child: Text(t, style: labelStyle));
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Palette.white,
-      constraints: const BoxConstraints(maxWidth: 520),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(8, 12, 8, 4),
-                child: Text('반복', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.muted)),
-              ),
-              label('구간 반복 · 몇 단부터 몇 단까지를 여러 번'),
-              for (final (i, g) in p.ranges.indexed)
-                item(ctx, '${g.from}~${g.to}단 × ${_times(g.times, '회')}', act?.$1 == g ? '지금 ${act!.$2}회차' : '고치기', 'r$i'),
-              Row(
-                children: [
-                  Expanded(child: DashedButton(label: '도안에서 고르기', onTap: () => Navigator.of(ctx).pop('addpick'))),
-                  const SizedBox(width: 8),
-                  Expanded(child: DashedButton(label: '단 번호 입력', onTap: () => Navigator.of(ctx).pop('add'))),
-                ],
-              ),
-              label('전체 반복 · 차트 전체를 여러 번 (모티브 등)'),
-              if (w != null)
-                item(ctx, '전체 × ${_times(w.times, '개')}', '지금 ${p.rep}번째', 'whole')
-              else
-                DashedButton(label: '전체 반복 켜기', onTap: () => Navigator.of(ctx).pop('whole')),
-              InkWell(
-                onTap: () => Navigator.of(ctx).pop(),
-                child: Container(
-                  margin: const EdgeInsets.only(top: 8),
-                  constraints: const BoxConstraints(minHeight: 52),
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: Palette.line))),
-                  child: const Text('닫기', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Palette.ink)),
-                ),
-              ),
-            ],
-          ),
+          );
+      Widget label(String t) => Padding(padding: const EdgeInsets.fromLTRB(0, 4, 0, 6), child: Text(t, style: labelStyle));
+      return [
+        label('구간 반복 · 몇 단부터 몇 단까지를 여러 번'),
+        for (final (i, g) in p.ranges.indexed) item('${g.from}~${g.to}단 × ${_times(g.times, '회')}', act?.$1 == g ? '지금 ${act!.$2}회차' : '고치기', 'r$i'),
+        Row(
+          children: [
+            Expanded(child: DashedButton(label: '도안에서 고르기', onTap: () => pick('addpick'))),
+            const SizedBox(width: 8),
+            Expanded(child: DashedButton(label: '단 번호 입력', onTap: () => pick('add'))),
+          ],
         ),
-      ),
-    );
+        const SizedBox(height: 6),
+        label('전체 반복 · 차트 전체를 여러 번 (모티브 등)'),
+        if (w != null) item('전체 × ${_times(w.times, '개')}', '지금 ${p.rep}번째', 'whole') else DashedButton(label: '전체 반복 켜기', onTap: () => pick('whole')),
+        const SizedBox(height: 8),
+      ];
+    });
     if (v == null || !context.mounted) break;
     bool did;
     if (v.startsWith('r')) {

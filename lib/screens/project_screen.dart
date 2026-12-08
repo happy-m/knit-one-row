@@ -9,6 +9,7 @@ import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import '../widgets/memo.dart';
+import '../widgets/part_badge.dart';
 import 'area_screen.dart';
 import 'doc_screen.dart';
 import 'info_screen.dart';
@@ -43,7 +44,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
   }
 
   Future<void> _go(Widget screen) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    await push<void>(context, screen);
     Store.touch();
   }
 
@@ -184,27 +185,6 @@ class _ProjectScreenState extends State<ProjectScreen> {
     return bits.join(' · ');
   }
 
-  Widget _badge(Part x) {
-    switch (x.status) {
-      case 'setup':
-        return const Text('격자 맞추기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.mark));
-      case 'done':
-        return const Row(mainAxisSize: MainAxisSize.min, children: [
-          LineIcon(Ico.check, size: 16, color: Palette.mocha),
-          SizedBox(width: 4),
-          Text('완료', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.mocha)),
-        ]);
-      case 'active':
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-          decoration: BoxDecoration(color: Palette.highlight, borderRadius: BorderRadius.circular(6)),
-          child: Text('${x.row}단', style: numStyle(size: 14)),
-        );
-      default:
-        return const Text('시작 전', style: TextStyle(fontSize: 12, color: Palette.muted));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = widget.project;
@@ -241,9 +221,9 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     constraints: const BoxConstraints(minHeight: 60),
                     padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
                     decoration: BoxDecoration(
-                      color: x.status == 'setup' ? Palette.ground : Palette.white,
+                      color: x.status == PartStatus.setup ? Palette.ground : Palette.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: (x.status == 'active' || x.id == p.lastPartId) ? Palette.ink : Palette.line, width: (x.status == 'active' || x.id == p.lastPartId) ? 2 : 1),
+                      border: Border.all(color: (x.status == PartStatus.active || x.id == p.lastPartId) ? Palette.ink : Palette.line, width: (x.status == PartStatus.active || x.id == p.lastPartId) ? 2 : 1),
                     ),
                     child: Row(
                       children: [
@@ -260,7 +240,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        _badge(x),
+                        PartBadge(part: x),
                         IconBtn(paths: Ico.more, label: '${x.name} 설정', onTap: () => _partMenu(x)),
                       ],
                     ),

@@ -11,6 +11,7 @@ import '../model/progress.dart';
 import '../model/storage.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import 'area_screen.dart';
 import 'knit_screen.dart';
@@ -67,9 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final doc = await PdfDocument.openData(bytes, sourceName: file.name).timeout(const Duration(seconds: 40));
       if (!mounted) return;
       setState(() => _step = '');
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => NewProjectScreen(fileName: file.name, bytes: bytes, doc: doc)),
-      );
+      await push<void>(context, NewProjectScreen(fileName: file.name, bytes: bytes, doc: doc));
     } catch (e) {
       if (mounted) setState(() => _error = '여기서 멈췄습니다: $_step\n$e');
     } finally {
@@ -77,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _push(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  void _push(Widget screen) => push<void>(context, screen);
 
   @override
   Widget build(BuildContext context) {
@@ -187,11 +186,11 @@ class _ProjectRow extends StatelessWidget {
     var done = false;
     if (cur != null) {
       add(TextSpan(text: cur.name));
-      if (cur.status == 'setup') {
+      if (cur.status == PartStatus.setup) {
         add(const TextSpan(text: '격자 맞추기 필요', style: TextStyle(color: Palette.mark, fontWeight: FontWeight.w700)));
         center = Text('!', style: _ringText(Palette.mark, 20));
         alert = true;
-      } else if (cur.status == 'done') {
+      } else if (cur.status == PartStatus.done) {
         add(const TextSpan(text: '완료'));
         pct = 1;
         done = true;

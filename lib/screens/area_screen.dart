@@ -8,6 +8,8 @@ import '../model/models.dart';
 import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
+import '../widgets/dialogs.dart';
+import '../widgets/rect_picker.dart';
 import '../widgets/zoom.dart';
 import 'cal_points_screen.dart';
 import 'mode_screen.dart';
@@ -29,9 +31,6 @@ class _AreaScreenState extends State<AreaScreen> {
   bool _loading = true;
   bool _finding = false;
   Rect? _area;
-
-  /// 끌기 시작한 점의 맞은편 모서리 (새로 그릴 때는 시작점)
-  Offset? _anchor;
 
   @override
   void initState() {
@@ -86,16 +85,13 @@ class _AreaScreenState extends State<AreaScreen> {
         (b.bottom + pad).clamp(0.0, 1.0),
       );
     });
-    widget.part.area = _area;
     toast(context, '차트 영역을 자동으로 잡았습니다. 맞지 않으면 모서리를 끌어 고치세요.');
   }
 
   /// 페이지 다시 고르기: 파트 추가 화면을 고치기로 열고, 바뀌면 새 페이지로 다시 그린다
   Future<void> _repick() async {
     final before = widget.part.page;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => PartAddScreen(project: widget.project, part: widget.part)),
-    );
+    await push<void>(context, PartAddScreen(project: widget.project, part: widget.part));
     if (!mounted || widget.part.page == before) return;
     setState(() {
       _image = null;
@@ -128,20 +124,14 @@ class _AreaScreenState extends State<AreaScreen> {
     // 격자를 못 찾았거나 확인 창에서 '직접 맞추기'를 고르면 번호 칸 두 곳으로 맞춘다
     final start = found == null
         ? -1
-        : await Navigator.of(context).push<int>(
-            MaterialPageRoute<int>(fullscreenDialog: true, builder: (_) => _ConfirmDialog(found: found!)),
-          );
+        : await push<int>(context, _ConfirmDialog(found: found!), fullscreen: true);
     if (start == null || !mounted) return;
     if (start < 0) {
       if (found == null) toast(context, '격자 선을 찾지 못했습니다. 번호 칸 두 곳으로 맞춰주세요.');
       Store.touch();
-      final ok = await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(builder: (_) => CalPointsScreen(project: widget.project, part: part, isRow: true, hint: found)),
-      );
+      final ok = await push<bool>(context, CalPointsScreen(project: widget.project, part: part, isRow: true, hint: found));
       if (ok == true && mounted) {
-        await Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => ModeScreen(project: widget.project, part: part)),
-        );
+        await replaceWith(context, ModeScreen(project: widget.project, part: part));
       }
       return;
     }
@@ -158,9 +148,7 @@ class _AreaScreenState extends State<AreaScreen> {
     // 격자가 영역 밖으로 나갔으면 영역을 그만큼 넓힌다
     part.area = area.expandToInclude(g.bounds.inflate(0.004));
     Store.touch();
-    await Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => ModeScreen(project: widget.project, part: part)),
-    );
+    await replaceWith(context, ModeScreen(project: widget.project, part: part));
   }
 
   @override
@@ -188,60 +176,7 @@ class _AreaScreenState extends State<AreaScreen> {
                     ? Center(child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)))
                     : _loading || img == null
                         ? const Center(child: CircularProgressIndicator())
-                        : Center(
-                            child: AspectRatio(
-                              aspectRatio: img.width / img.height,
-                              child: LayoutBuilder(
-                                builder: (context, box) {
-                                  final size = box.biggest;
-                                  Offset norm(Offset p) =>
-                                      Offset((p.dx / size.width).clamp(0.0, 1.0), (p.dy / size.height).clamp(0.0, 1.0));
-                                  return GestureDetector(
-                                    onPanStart: (d) {
-                                      final a = _area;
-                                      final p = d.localPosition;
-                                      Offset? anchor;
-                                      if (a != null) {
-                                        // 모서리 가까이에서 시작하면 그 모서리를 끌어 크기를 고친다
-                                        final corners = [a.topLeft, a.topRight, a.bottomLeft, a.bottomRight];
-                                        final opposite = [a.bottomRight, a.bottomLeft, a.topRight, a.topLeft];
-                                        // (가장 가까운 모서리 하나만, 아주 가까울 때만. 그 밖에서 시작하면 새로 그린다)
-                                        var best = 20.0;
-                                        for (var i = 0; i < 4; i++) {
-                                          final c = Offset(corners[i].dx * size.width, corners[i].dy * size.height);
-                                          final dist = (c - p).distance;
-                                          if (dist < best) {
-                                            best = dist;
-                                            anchor = opposite[i];
-                                          }
-                                        }
-                                      }
-                                      setState(() {
-                                        _anchor = anchor ?? norm(p);
-                                        if (anchor == null) _area = null;
-                                      });
-                                    },
-                                    onPanUpdate: (d) {
-                                      final s = _anchor;
-                                      if (s == null) return;
-                                      setState(() => _area = Rect.fromPoints(s, norm(d.localPosition)));
-                                    },
-                                    onPanEnd: (_) {
-                                      final a = _area;
-                                      // 너무 작게 끌린 것은 실수로 보고 예전 영역으로 되돌린다
-                                      if (a != null && (a.width < 0.03 || a.height < 0.02)) {
-                                        setState(() => _area = widget.part.area);
-                                      } else {
-                                        widget.part.area = a;
-                                      }
-                                      _anchor = null;
-                                    },
-                                    child: CustomPaint(painter: _PagePainter(img, _area), size: size),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
+                        : RectPicker(image: img, area: _area, onChanged: (a) => setState(() => _area = a)),
               ),
             ),
             const Padding(
@@ -267,57 +202,6 @@ class _AreaScreenState extends State<AreaScreen> {
       ),
     );
   }
-}
-
-class _PagePainter extends CustomPainter {
-  _PagePainter(this.image, this.area);
-
-  final ui.Image image;
-  final Rect? area;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final dst = Offset.zero & size;
-    canvas.drawRect(dst, Paint()..color = Colors.white);
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      dst,
-      Paint()..filterQuality = FilterQuality.medium,
-    );
-    canvas.drawRect(
-      dst,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..color = Palette.line,
-    );
-    final a = area;
-    if (a == null) return;
-    final r = Rect.fromLTRB(a.left * size.width, a.top * size.height, a.right * size.width, a.bottom * size.height);
-    // 웹앱의 .rect: 빨간 2px 테두리, 옅은 빨간 칠, 흰 바탕에 빨간 테두리의 손잡이
-    canvas.drawRect(r, Paint()..color = const Color(0x14D7263D));
-    canvas.drawRect(
-      r,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = Palette.mark,
-    );
-    for (final c in [r.topLeft, r.topRight, r.bottomLeft, r.bottomRight]) {
-      final h = Rect.fromCenter(center: c, width: 16, height: 16);
-      canvas.drawOval(h, Paint()..color = Colors.white);
-      canvas.drawOval(
-        h.deflate(1.5),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..color = Palette.mark,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PagePainter old) => old.image != image || old.area != area;
 }
 
 /// 찾은 격자를 보여주고 맨 아래 단 번호를 확인받는다. 돌려주는 값: 맨 아래 단 번호 (닫으면 null)

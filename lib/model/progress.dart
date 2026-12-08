@@ -1,5 +1,5 @@
 // 뜨는 진행과 반복 계산: 다음 단·이전 단, 구간 반복, 전체 반복 (웹앱 model/progress.js)
-import 'models.dart';
+import 'part.dart';
 
 enum StepResult { next, range, repeat, finished }
 
@@ -177,6 +177,25 @@ extension Progress on Part {
     }
     return null;
   }
+
+  /// 지금 단의 위·아래 (쪽 기준). 다 떴으면 null
+  (double, double)? get currentBand => done ? null : bandOf(rowIndexOf(row));
+
+  /// 메모가 있는 단들의 위·아래
+  List<(double, double)> get memoBands => [
+        for (final m in memos)
+          if (m.row >= firstRow && m.row <= lastRow) bandOf(rowIndexOf(m.row)),
+      ];
+
+  /// 구간 반복들의 위·아래 (끝 단의 위 ~ 시작 단의 아래)
+  List<(double, double)> get repBands => [
+        for (final g in ranges)
+          if (g.from <= lastRow && g.to >= firstRow)
+            (bandOf(rowIndexOf(g.to.clamp(firstRow, lastRow))).$1, bandOf(rowIndexOf(g.from.clamp(firstRow, lastRow))).$2),
+      ];
+
+  /// 표시한 칸의 왼쪽·오른쪽
+  (double, double)? get markSpan => done || mark == null ? null : colSpan(mark!);
 
   /// 단 번호 → 그 단 가운데 y (쪽 기준)
   double rowCenter(int r) {
