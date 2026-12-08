@@ -276,20 +276,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                 child: Text('아직 파트가 없습니다. 뜨는 순서대로 파트를 추가하세요.', style: hintStyle),
               ),
             for (final (i, x) in p.parts.indexed) _partCard(i, x),
-            Center(
-              child: TextButton(
-                onPressed: () => _go(PartAddScreen(project: p)),
-                style: TextButton.styleFrom(
-                  foregroundColor: Palette.mocha,
-                  minimumSize: const Size(160, 48),
-                  textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [LineIcon(Ico.plus, size: 18, stroke: 2.2, color: Palette.mocha), SizedBox(width: 6), Text('파트 추가')],
-                ),
-              ),
-            ),
+            AddButton(label: '파트 추가', onTap: () => _go(PartAddScreen(project: p))),
           ],
         ),
       ),

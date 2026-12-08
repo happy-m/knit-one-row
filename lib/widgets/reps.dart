@@ -235,14 +235,14 @@ Future<bool> repeatSheet(BuildContext context, Part p, PickRows pick) async {
         for (final (i, g) in p.ranges.indexed) item('${g.from}~${g.to}단 × ${_times(g.times, '회')}', act?.$1 == g ? '지금 ${act!.$2}회차' : '고치기', 'r$i'),
         Row(
           children: [
-            Expanded(child: DashedButton(label: '도안에서 고르기', onTap: () => pick('addpick'))),
+            Expanded(child: AddButton(label: '도안에서 고르기', onTap: () => pick('addpick'))),
             const SizedBox(width: 8),
-            Expanded(child: DashedButton(label: '단 번호 입력', onTap: () => pick('add'))),
+            Expanded(child: AddButton(label: '단 번호 입력', onTap: () => pick('add'))),
           ],
         ),
         const SizedBox(height: 6),
         label('전체 반복 · 차트 전체를 여러 번 (모티브 등)'),
-        if (w != null) item('전체 × ${_times(w.times, '개')}', '지금 ${p.rep}번째', 'whole') else DashedButton(label: '전체 반복 켜기', onTap: () => pick('whole')),
+        if (w != null) item('전체 × ${_times(w.times, '개')}', '지금 ${p.rep}번째', 'whole') else AddButton(label: '전체 반복 켜기', onTap: () => pick('whole')),
         const SizedBox(height: 8),
       ];
     });

@@ -106,7 +106,7 @@ class _InfoScreenState extends State<InfoScreen> {
               removeLabel: '이 실 지우기',
               onRemove: () => _change(() => _i.yarns.remove(y)),
             ),
-          DashedButton(label: '실 추가', onTap: () => _change(() => _i.yarns.add(Yarn()))),
+          AddButton(label: '실 추가', onTap: () => _change(() => _i.yarns.add(Yarn()))),
         ];
       case 'needle':
         return [
@@ -130,7 +130,7 @@ class _InfoScreenState extends State<InfoScreen> {
               removeLabel: '이 바늘 지우기',
               onRemove: () => _change(() => _i.needles.remove(n)),
             ),
-          DashedButton(
+          AddButton(
             label: '바늘 추가',
             onTap: () => _change(() => _i.needles.add(Needle()..kind = _i.needles.isEmpty ? '줄바늘' : _i.needles.last.kind)),
           ),
@@ -164,7 +164,7 @@ class _InfoScreenState extends State<InfoScreen> {
         ];
       case 'memo':
         return [
-          DashedButton(
+          AddButton(
             label: '새 메모',
             onTap: () => _change(() => _i.memos.insert(0, Memo(id: Store.uid(), at: DateTime.now().millisecondsSinceEpoch))),
           ),
@@ -233,7 +233,7 @@ class _InfoScreenState extends State<InfoScreen> {
                 ],
               ),
             ),
-          DashedButton(
+          AddButton(
             label: '링크 직접 추가',
             onTap: () async {
               if (await addVideoLink(context, widget.project)) setState(() {});

@@ -186,34 +186,33 @@ class CardBox extends StatelessWidget {
 }
 
 /// 점선 테두리 버튼 (웹앱의 .btn.dashed: "+ 파트 추가")
-class DashedButton extends StatelessWidget {
-  const DashedButton({super.key, required this.label, required this.onTap, this.color = Palette.muted, this.height = 48});
+/// '+ 무엇 추가' 버튼: 테두리 없이 갈색 글자 (작품 화면의 '파트 추가'와 같은 모양)
+class AddButton extends StatelessWidget {
+  const AddButton({super.key, required this.label, required this.onTap, this.height = 48});
 
   final String label;
   final VoidCallback onTap;
-  final Color color;
   final double height;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: CustomPaint(
-        painter: _DashedBorder(color: color),
-        child: SizedBox(
-          height: height,
+  Widget build(BuildContext context) => Center(
+        child: TextButton(
+          onPressed: onTap,
+          style: TextButton.styleFrom(
+            foregroundColor: Palette.mocha,
+            minimumSize: Size(120, height),
+            textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 15, fontWeight: FontWeight.w700),
+          ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const LineIcon(Ico.plus, size: 18, stroke: 2.2, color: Palette.ink),
+              const LineIcon(Ico.plus, size: 18, stroke: 2.2, color: Palette.mocha),
               const SizedBox(width: 6),
-              Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+              Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
             ],
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _DashedBorder extends CustomPainter {
