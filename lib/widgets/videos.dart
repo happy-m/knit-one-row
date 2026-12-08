@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/store.dart';
 import '../data/video_prefetch.dart';
-import '../logic/videos.dart';
 import '../models/models.dart';
 import 'common.dart';
 import 'dialogs.dart';

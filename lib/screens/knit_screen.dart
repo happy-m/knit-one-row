@@ -86,11 +86,8 @@ class _KnitScreenState extends State<KnitScreen> {
   /// 단(쪽 기준 위·아래)의 화면 y 위치. ChartMarksPainter와 같은 계산
   (double, double) _screenYs(Crop crop, Size size, (double, double) band) {
     final aspect = crop.image.width / crop.image.height;
-    var cw = size.width, ch = size.width / aspect;
-    if (ch > size.height) {
-      ch = size.height;
-      cw = ch * aspect;
-    }
+    var ch = size.width / aspect;
+    if (ch > size.height) ch = size.height;
     final oy = (size.height - ch) / 2;
     final m = _view.value;
     final s = m.getMaxScaleOnAxis();

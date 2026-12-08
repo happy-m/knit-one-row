@@ -366,7 +366,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
               child: Row(
                 children: [
-                  Expanded(child: Text(n.read ? '맨 아래 단 번호 (도안에서 읽음)' : '맨 아래 단 번호', style: labelStyle)),
+                  Expanded(child: Text(f.numbers.read ? '맨 아래 단 번호 (도안에서 읽음)' : '맨 아래 단 번호', style: labelStyle)),
                   SizedBox(
                     width: 96,
                     child: TextField(
