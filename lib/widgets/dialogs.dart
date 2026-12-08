@@ -174,14 +174,15 @@ Widget dangerButton(String label, VoidCallback onPressed) =>
     FilledButton(onPressed: onPressed, style: FilledButton.styleFrom(backgroundColor: Palette.mark), child: Text(label));
 
 /// 확인 창. danger면 확인 버튼이 빨갛다
-Future<bool> confirm(BuildContext context, {required String title, String body = '', required String ok, bool danger = false}) async {
+/// [cancel]: 왼쪽 버튼 글자 (기본 '취소')
+Future<bool> confirm(BuildContext context, {required String title, String body = '', required String ok, String cancel = '취소', bool danger = false}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (ctx) => DialogFrame(
       title: title,
       body: body.isEmpty ? null : Text(body, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.5, color: Palette.ink)),
       buttons: [
-        OutlinedButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('취소')),
+        OutlinedButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(cancel)),
         danger ? dangerButton(ok, () => Navigator.of(ctx).pop(true)) : FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(ok)),
       ],
     ),

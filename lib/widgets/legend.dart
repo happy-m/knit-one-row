@@ -156,8 +156,9 @@ Future<bool> setupLegend(BuildContext context, Project proj) async {
     final more = await confirm(
       context,
       title: '기호 설명이 더 있나요?',
-      body: '지금까지 ${proj.legends.length}군데 (${legendPages(proj)}쪽). 다른 페이지나 같은 페이지 다른 곳에도 기호 설명이 있으면 더 잡을 수 있어요.',
-      ok: '더 잡기',
+      body: '${proj.legends.length}군데(${legendPages(proj)}쪽)를 저장했어요. 다른 쪽이나 같은 쪽의 다른 곳에도 기호 설명이 있으면 이어서 추가할 수 있어요.',
+      cancel: '완료',
+      ok: '영역 추가',
     );
     if (!more || !context.mounted || !await pickLegend(context, proj)) break;
   }
