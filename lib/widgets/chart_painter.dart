@@ -18,8 +18,8 @@ class ChartPainter extends CustomPainter {
     this.zoom = 1,
   });
 
-  /// 지금 단 띠를 칠할 가로 범위 (뜨는 칸만, 쪽 기준). null이면 화면 너비 전체
-  final (double, double)? bandX;
+  /// 지금 단 띠를 칠할 가로 범위들 (뜨는 칸 조각마다, 쪽 기준). null이면 화면 너비 전체
+  final List<(double, double)>? bandX;
 
   /// 그려 둔 그림과 그 그림이 쪽의 어디인지
   final Crop crop;
@@ -70,22 +70,28 @@ class ChartPainter extends CustomPainter {
     if (r != null) {
       final top = y(r.$1);
       final bot = y(r.$2);
-      // 단마다 코 수가 다른 차트는 뜨는 칸에만 칠한다 (차트 바깥 빈 칸은 연한 회색)
+      // 단마다 코 수가 다른 차트는 뜨는 칸에만 칠한다 (조각 사이·차트 바깥 빈 칸은 연한 회색)
       final bx = bandX;
-      final l = bx == null ? 0.0 : x(bx.$1), rr = bx == null ? size.width : x(bx.$2);
-      if (bx != null && blocks.isNotEmpty) {
+      final spans = bx == null || bx.isEmpty ? [(0.0, size.width)] : [for (final (a, b) in bx) (x(a), x(b))];
+      if (bx != null && bx.isNotEmpty && blocks.isNotEmpty) {
         final out = Paint()..color = Palette.track.withValues(alpha: 0.6);
-        final bl = x(blocks.map((b) => b.xs.first).reduce((a, b) => a < b ? a : b));
+        var from = x(blocks.map((b) => b.xs.first).reduce((a, b) => a < b ? a : b));
         final br = x(blocks.map((b) => b.xs.last).reduce((a, b) => a > b ? a : b));
-        if (l > bl) canvas.drawRect(Rect.fromLTRB(bl, top, l, bot), out);
-        if (rr < br) canvas.drawRect(Rect.fromLTRB(rr, top, br, bot), out);
+        for (final (l, rr) in spans) {
+          if (l > from) canvas.drawRect(Rect.fromLTRB(from, top, l, bot), out);
+          from = rr;
+        }
+        if (from < br) canvas.drawRect(Rect.fromLTRB(from, top, br, bot), out);
       }
-      canvas.drawRect(Rect.fromLTRB(l, top, rr, bot), Paint()..color = Palette.highlight.withValues(alpha: 0.35));
+      final fill = Paint()..color = Palette.highlight.withValues(alpha: 0.35);
       final line = Paint()
         ..color = Palette.highlightLine
         ..strokeWidth = 2 / zoom;
-      canvas.drawLine(Offset(l, top), Offset(rr, top), line);
-      canvas.drawLine(Offset(l, bot), Offset(rr, bot), line);
+      for (final (l, rr) in spans) {
+        canvas.drawRect(Rect.fromLTRB(l, top, rr, bot), fill);
+        canvas.drawLine(Offset(l, top), Offset(rr, top), line);
+        canvas.drawLine(Offset(l, bot), Offset(rr, bot), line);
+      }
     }
     canvas.restore();
   }
@@ -262,19 +268,6 @@ class ChartMarksPainter extends CustomPainter {
           Paint()..color = Palette.mark,
         );
       }
-      // 되돌아뜨기 뒤집는 곳: 끝 칸 옆에 모카색 알약
-      for (final (lx, right) in turns) {
-        final tp = TextPainter(
-          text: const TextSpan(text: '↩ 뒤집기', style: TextStyle(fontFamily: 'Pretendard', fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1)),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        final pw = tp.width + 14, ph = tp.height + 6;
-        final ex = x(lx);
-        final rect = Rect.fromLTWH(right ? ex + 4 : ex - 4 - pw, cy - ph / 2, pw, ph);
-        canvas.drawShadow(Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(ph / 2))), Colors.black, 2, false);
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(ph / 2)), Paint()..color = Palette.mocha);
-        tp.paint(canvas, rect.center - Offset(tp.width / 2, tp.height / 2));
-      }
     }
     // 지금 단 꼬리표: 화면 왼쪽 끝에 붙어 지금 단 높이를 따라간다. 화면 밖이면 위·아래 끝에 ↑/↓
     final rb = band, label = rowLabel;
@@ -294,6 +287,22 @@ class ChartMarksPainter extends CustomPainter {
       canvas.drawPath(path, Paint()..color = Palette.mocha);
       final tp = rowTagText(t.text);
       tp.paint(canvas, Offset(t.rect.left + 8, t.rect.center.dy - tp.height / 2));
+    }
+    // 되돌아뜨기 뒤집는 곳: 끝 칸 옆에 모카색 알약 (꼬리표에 가리지 않게 맨 위에)
+    if (sb != null) {
+      final cy = (y(sb.$1) + y(sb.$2)) / 2;
+      for (final (lx, right) in turns) {
+        final tp = TextPainter(
+          text: const TextSpan(text: '↩ 뒤집기', style: TextStyle(fontFamily: 'Pretendard', fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1)),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final pw = tp.width + 14, ph = tp.height + 6;
+        final ex = x(lx);
+        final rect = Rect.fromLTWH(right ? ex + 4 : ex - 4 - pw, cy - ph / 2, pw, ph);
+        canvas.drawShadow(Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(ph / 2))), Colors.black, 2, false);
+        canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(ph / 2)), Paint()..color = Palette.mocha);
+        tp.paint(canvas, rect.center - Offset(tp.width / 2, tp.height / 2));
+      }
     }
     canvas.restore();
   }

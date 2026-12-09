@@ -179,6 +179,7 @@ extension Progress on Part {
   /// 표시한 칸의 왼쪽·오른쪽
   (double, double)? markSpanIn(Seg sg) => done || mark == null || !sg.contains(row) ? null : sg.stitchSpan(row, mark!, fromRight: readsFromRight(row));
 
-  /// 지금 단 띠를 칠할 가로 범위 (뜨는 칸만). 단이 이 구간에 없으면 null
-  (double, double)? bandXIn(Seg sg) => done || !sg.contains(row) || sg.cells == null ? null : sg.insideX(row);
+  /// 지금 단 띠를 칠할 가로 범위들 (뜨는 칸 조각마다). 단이 이 구간에 없으면 null
+  List<(double, double)>? bandXIn(Seg sg) =>
+      done || !sg.contains(row) || sg.cells == null ? null : [for (final (a, b) in sg.runsIn(row)) (sg.lineX(row, a), sg.lineX(row, b + 1))];
 }
