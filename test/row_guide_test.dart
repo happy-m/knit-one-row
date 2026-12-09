@@ -36,9 +36,9 @@ void main() {
     expect((p..row = 2).rowGuide!.kind, GuideKind.now);
     expect(at(3), '이 단은 13코만 떠요');
     // 줄이는 기호는 5단에 있고 6단부터 좁아진다: 5단에서 줄인다
-    expect(at(4), '다음 단 1코 줄임');
+    expect(at(4), '다음 단 2코 줄임');
     expect((p..row = 4).rowGuide!.kind, GuideKind.info);
-    expect(at(5), '1코 줄임');
+    expect(at(5), '2코 줄임');
     expect((p..row = 5).rowGuide!.kind, GuideKind.now);
     expect(at(6), isNull);
     expect(at(1), '다음 단은 10코만 떠요');
@@ -87,11 +87,11 @@ void main() {
       [(1, 8)],
       [(0, 9)],
     ], cols: 10);
-    expect((p..row = 1).rowGuide!.text, '다음 단 1코 늘림');
-    expect((p..row = 2).rowGuide!.text, '1코 늘림');
+    expect((p..row = 1).rowGuide!.text, '다음 단 2코 늘림');
+    expect((p..row = 2).rowGuide!.text, '2코 늘림');
   });
 
-  test('양 끝이 다르게 바뀌면 합친 코 수', () {
+  test('양 끝이 다르게 바뀌어도 합친 코 수', () {
     // 왼쪽 1코, 오른쪽 2코 줄임
     final p = chart([
       [(0, 9)],
@@ -100,11 +100,11 @@ void main() {
     expect((p..row = 1).rowGuide!.text, '3코 줄임');
   });
 
-  test('양 끝 2코씩 줄이면 2코 줄임', () {
+  test('양 끝에서 2코씩 줄이면 4코 줄임', () {
     final p = chart([
       [(0, 9)],
       [(2, 7)],
     ], cols: 10);
-    expect((p..row = 1).rowGuide!.text, '2코 줄임');
+    expect((p..row = 1).rowGuide!.text, '4코 줄임');
   });
 }
