@@ -4,15 +4,13 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
+import '../logic/chart/pieces.dart';
+import '../logic/chart/stitch_cells.dart';
 import '../logic/detect.dart';
-import '../logic/pieces.dart';
 import '../logic/progress.dart';
-import '../logic/row_guide.dart';
-import '../logic/stitch_cells.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/cell_compare.dart';
-import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/keypad.dart';
@@ -23,8 +21,8 @@ import '../widgets/reps.dart';
 import '../widgets/row_menu.dart';
 import '../widgets/seg_chips.dart';
 import '../widgets/videos.dart';
-import '../widgets/zoom.dart';
 import 'doc_screen.dart';
+import 'knit/chart_view.dart';
 import 'knit/controls.dart';
 import 'knit/top_bar.dart';
 import 'open_part.dart';
@@ -132,17 +130,14 @@ class _KnitScreenState extends State<KnitScreen> {
     toast(context, '${p.pieceLabel} ${p.row}단으로 바꿨어요');
   }
 
-  /// 단(쪽 기준 위·아래)의 화면 y 위치. ChartMarksPainter와 같은 계산
-  (double, double) _screenYs(Crop crop, Size size, (double, double) band) {
-    final aspect = crop.image.width / crop.image.height;
-    var ch = size.width / aspect;
-    if (ch > size.height) ch = size.height;
-    final oy = (size.height - ch) / 2;
-    final m = _view.value;
-    final s = m.getMaxScaleOnAxis();
-    final ty = m.storage[13];
-    double y(double v) => (oy + (v - crop.rect.top) / crop.rect.height * ch) * s + ty;
-    return (y(band.$1), y(band.$2));
+  /// 차트 창 크기가 정해지면 기억하고, 처음 한 번은 지금 단에 맞춰 놓는다
+  void _onChartLayout(Size size) {
+    _viewport = size;
+    if (_placed) return;
+    _placed = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _follow(first: true);
+    });
   }
 
   /// 지금 단이 창 가운데에 오게 옮긴다. first면 확대 정도와 좌우 위치도 정한다
@@ -478,117 +473,6 @@ class _KnitScreenState extends State<KnitScreen> {
 
   // ---- 화면 ----
 
-  Widget _chart(Crop crop) {
-    final p = _p;
-    return LayoutBuilder(
-      builder: (context, box) {
-        // 테두리 1px과 바깥 여백(좌우 12)을 뺀 창 크기
-        _viewport = Size(box.maxWidth - 24 - 2, box.maxHeight - 12 - 2);
-        if (!_placed) {
-          _placed = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _follow(first: true);
-          });
-        }
-        return ZoomBox(
-          aspect: crop.image.width / crop.image.height,
-          controller: _view,
-          maxScale: 14,
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          // 칸 표시·핀·메모 표시는 확대 바깥에서 늘 같은 크기로 그린다
-          overlay: [
-            Positioned.fill(
-              child: IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: _view,
-                  builder: (context, _) => CustomPaint(
-                    painter: ChartMarksPainter(
-                      view: crop.rect,
-                      aspect: crop.image.width / crop.image.height,
-                      matrix: _view.value,
-                      band: p.bandIn(_s),
-                      mark: p.markSpanIn(_s),
-                      markLabel: p.mark == null ? null : '${p.mark}번 칸',
-                      repBands: p.repBandsIn(_s),
-                      memoBands: p.memoBandsIn(_s),
-                      pins: [
-                        for (final e in p.pins.entries)
-                          if (e.value.seg == _seg) (e.key, e.value.x, e.value.y),
-                      ],
-                      rowLabel: p.done ? null : '${p.row}단',
-                      rowArrow: (p.round ?? false) || p.rightSideNow ? '←' : '→',
-                      shapeMarks: p.shapeMarksIn(_s),
-                      turns: p.turnsIn(_s),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // 지금 단이 화면 밖이면 위·아래 끝의 꼬리표를 눌러 그 단으로 간다
-            Positioned.fill(
-              child: LayoutBuilder(
-                builder: (context, box) => AnimatedBuilder(
-                  animation: _view,
-                  builder: (context, _) {
-                    final b = p.bandIn(_s);
-                    if (b == null || p.done) return const SizedBox.shrink();
-                    final ys = _screenYs(crop, box.biggest, b);
-                    final t = rowTag(box.biggest, ys.$1, ys.$2, '${p.row}단', '←');
-                    if (!t.offscreen) return const SizedBox.shrink();
-                    return Stack(children: [
-                      Positioned.fromRect(
-                        rect: t.rect.inflate(6),
-                        child: Semantics(
-                          button: true,
-                          label: '지금 단으로 가기',
-                          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _follow),
-                        ),
-                      ),
-                    ]);
-                  },
-                ),
-              ),
-            ),
-          ],
-          child: LayoutBuilder(
-            builder: (context, cb) {
-              // 화면 위치 → 쪽 기준 위치
-              Offset norm(Offset o) => Offset(
-                    crop.rect.left + o.dx / cb.maxWidth * crop.rect.width,
-                    crop.rect.top + o.dy / cb.maxHeight * crop.rect.height,
-                  );
-              return GestureDetector(
-                onTapUp: (d) {
-                  final n = norm(d.localPosition);
-                  _chartTap(n.dx, n.dy);
-                },
-                onLongPressStart: (d) {
-                  final n = norm(d.localPosition);
-                  _chartLongPress(n.dx, n.dy);
-                },
-                child: AnimatedBuilder(
-                  animation: _view,
-                  builder: (context, _) => CustomPaint(
-                    size: cb.biggest,
-                    painter: ChartPainter(
-                      crop: crop,
-                      view: crop.rect,
-                      blocks: _s.blocks!,
-                      band: p.bandIn(_s),
-                      bandX: p.bandXIn(_s),
-                      dim: p.dimIn(_s),
-                      zoom: _view.value.getMaxScaleOnAxis(),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = _p;
@@ -633,7 +517,17 @@ class _KnitScreenState extends State<KnitScreen> {
                         ? Center(child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)))
                         : crop == null
                             ? const Center(child: CircularProgressIndicator())
-                            : _chart(crop),
+                            : KnitChartView(
+                                crop: crop,
+                                part: p,
+                                seg: _s,
+                                segIndex: _seg,
+                                view: _view,
+                                onLayout: _onChartLayout,
+                                onTap: _chartTap,
+                                onLongPress: _chartLongPress,
+                                onFollow: _follow,
+                              ),
                   ),
                   if (memoHere != null) MemoCard(memo: memoHere, onTap: _memo),
                   KnitControls(part: p, onRowCard: _rowMenu, onNext: _next, onPrev: _prev, onMemo: _memo, onPiece: _switchPiece),

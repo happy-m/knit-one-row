@@ -1,7 +1,7 @@
 // 단마다 코 수가 다른 차트의 안내: 되돌아뜨기 구간, 늘림·줄임 위치, 조각별 코 수, 다음 단 예고
-import '../models/models.dart';
+import '../../models/models.dart';
+import '../progress.dart';
 import 'pieces.dart';
-import 'progress.dart';
 
 /// now: 이번 단에서 할 일 (빨강), info: 참고 (회색)
 enum GuideKind { now, info }
@@ -12,11 +12,15 @@ class RowGuide {
   final GuideKind kind;
 }
 
+final _shortRows = ChartMemo<Map<int, int>>();
+
 extension RowGuides on Part {
   /// 되돌아뜨기 구간의 단 → 그 구간이 끝나고 다시 다 뜨는 단.
   /// 코 수가 6코 넘게 확 줄었다가 20단 안에 줄기 전만큼 돌아오는 곳을 되돌아뜨기로 본다
   /// (옆선 줄임·코 막음처럼 줄어든 채 이어지는 곳은 아니다)
-  Map<int, int> get shortRows {
+  Map<int, int> get shortRows => _shortRows.of(this, [...cellsKey(this), pieceMode, piece], _findShortRows);
+
+  Map<int, int> _findShortRows() {
     final out = <int, int>{};
     var r = firstRow + 1;
     while (r <= lastRow) {

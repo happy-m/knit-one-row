@@ -1,8 +1,8 @@
 // 나뉜 조각: 한 조각씩 따로 / 한 바늘에 같이 (logic/pieces.dart)
 import 'package:flutter_test/flutter_test.dart';
-import 'package:knit_one_row/logic/pieces.dart';
+import 'package:knit_one_row/logic/chart/pieces.dart';
 import 'package:knit_one_row/logic/progress.dart';
-import 'package:knit_one_row/logic/row_guide.dart';
+import 'package:knit_one_row/logic/chart/row_guide.dart';
 import 'package:knit_one_row/models/models.dart';
 
 import 'helpers.dart';

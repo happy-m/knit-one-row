@@ -5,8 +5,8 @@ import 'dart:typed_data';
 
 import 'package:pdfrx/pdfrx.dart';
 
-import '../models/models.dart';
-import 'detect.dart';
+import '../../models/models.dart';
+import '../detect.dart';
 
 /// 줄마다(위에서부터, 모든 덩어리를 이어서) 뜨는 칸 구간 목록 [(왼쪽 칸, 오른쪽 칸)]. 칸 번호는 그 덩어리의 왼쪽부터 0.
 /// 선을 거의 못 찾으면(선이 아주 흐린 도안 등) 믿을 수 없어 null

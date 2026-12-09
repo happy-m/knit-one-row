@@ -38,12 +38,7 @@ class _CellCompareState extends State<_CellCompare> {
   }
 
   Future<void> _load() async {
-    final doc = await widget.project.openDoc();
-    final out = <Crop>[];
-    for (final l in widget.project.legends) {
-      final c = await renderCrop(doc.pages[l.page - 1], l.area, longSide: 1800);
-      if (c != null) out.add(c);
-    }
+    final out = await loadLegendCrops(widget.project);
     if (mounted) setState(() => _legends = out);
   }
 

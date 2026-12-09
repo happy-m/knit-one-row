@@ -7,6 +7,9 @@ class Palette {
   static const white = Color(0xFFFFFFFF);
   static const line = Color(0xFFE3E3DF);
   static const mocha = Color(0xFF7A6252);
+
+  /// 모카를 아주 옅게 (조각 칩, 고른 핀 바탕)
+  static const mochaSoft = Color(0xFFF3EEEA);
   static const highlight = Color(0xFFFFD86B);
   static const highlightLine = Color(0xFFE8B400);
   static const mark = Color(0xFFD9645A);

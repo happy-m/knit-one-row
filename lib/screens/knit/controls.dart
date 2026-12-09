@@ -1,9 +1,9 @@
 // 뜨기 화면 아래쪽: 메모 카드, 단 카드와 다음 단·이전 단·메모 버튼, 반복 띠, 그리고 고르는 중 안내 띠
 import 'package:material_ui/material_ui.dart';
 
-import '../../logic/pieces.dart';
+import '../../logic/chart/pieces.dart';
 import '../../logic/progress.dart';
-import '../../logic/row_guide.dart';
+import '../../logic/chart/row_guide.dart';
 import '../../models/models.dart';
 import '../../theme.dart';
 import '../../widgets/icons.dart';
@@ -105,7 +105,7 @@ class RowCard extends StatelessWidget {
                             onTap: onPiece,
                             child: Container(
                               padding: const EdgeInsets.fromLTRB(8, 2, 7, 2),
-                              decoration: BoxDecoration(color: const Color(0xFFF3EEEA), borderRadius: BorderRadius.circular(999)),
+                              decoration: BoxDecoration(color: Palette.mochaSoft, borderRadius: BorderRadius.circular(999)),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -289,7 +289,7 @@ class RepBar extends StatelessWidget {
           child: Container(
             constraints: const BoxConstraints(minHeight: 40),
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(color: const Color(0xFFF3EEEA), borderRadius: BorderRadius.circular(12), border: Border.all(color: Palette.mocha)),
+            decoration: BoxDecoration(color: Palette.mochaSoft, borderRadius: BorderRadius.circular(12), border: Border.all(color: Palette.mocha)),
             child: Row(
               children: [
                 const LineIcon(Ico.repeat, size: 16, color: Palette.mocha),

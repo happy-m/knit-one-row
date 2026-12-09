@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knit_one_row/logic/progress.dart';
-import 'package:knit_one_row/logic/row_guide.dart';
+import 'package:knit_one_row/logic/chart/row_guide.dart';
 import 'package:knit_one_row/models/models.dart';
 
 import 'helpers.dart';

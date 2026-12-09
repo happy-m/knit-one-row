@@ -2,8 +2,8 @@
 // 따로 뜨면 지금 조각만 보고 세며, 나뉜 구간 맨 위 단을 뜨면 다음 조각의 첫 단으로 넘어간다
 import 'dart:ui' show Rect;
 
-import '../models/models.dart';
-import 'progress.dart';
+import '../../models/models.dart';
+import '../progress.dart';
 
 /// 나뉜 구간: from~to단이 count조각
 class SplitZone {
@@ -16,9 +16,38 @@ class SplitZone {
 /// 조각 이름 (차트 기준): 두 조각이면 왼쪽·오른쪽, 더 많으면 1번·2번…
 String pieceName(int i, int count) => count == 2 ? (i == 0 ? '왼쪽' : '오른쪽') : '${i + 1}번';
 
+/// 차트에서 계산한 값을 화면을 그릴 때마다 다시 세지 않게 둔다. key의 값이 하나라도 바뀌면 다시 센다
+/// (칸 목록은 새로 찾을 때 통째로 바뀌므로 같은 객체인지로 견준다)
+class ChartMemo<T> {
+  final _memo = Expando<(List<Object?>, T)>();
+
+  T of(Part p, List<Object?> key, T Function() compute) {
+    final hit = _memo[p];
+    if (hit != null && _same(hit.$1, key)) return hit.$2;
+    final v = compute();
+    _memo[p] = (key, v);
+    return v;
+  }
+
+  static bool _same(List<Object?> a, List<Object?> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i]) && a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
+/// 칸 목록이 바뀌었는지 가리는 key (단 범위 + 구간마다 칸 목록 객체)
+List<Object?> cellsKey(Part p) => [p.firstRow, p.lastRow, for (final s in p.segs) s.cells];
+
+final _zones = ChartMemo<List<SplitZone>>();
+
 extension Pieces on Part {
   /// 한 단이 여러 조각(뜨는 칸 구간)으로 나뉜 곳들. 3단 넘게 이어질 때만 (칸 하나를 잘못 읽은 곳은 빼려고)
-  List<SplitZone> get splitZones {
+  List<SplitZone> get splitZones => _zones.of(this, cellsKey(this), _findZones);
+
+  List<SplitZone> _findZones() {
     final out = <SplitZone>[];
     int? from;
     var n = 0;

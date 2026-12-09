@@ -12,6 +12,7 @@ import '../logic/summary.dart';
 import '../models/models.dart';
 import '../platform/files.dart';
 import '../theme.dart';
+import '../version.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
@@ -19,7 +20,6 @@ import 'new_project_screen.dart';
 import 'open_part.dart';
 import 'project_screen.dart';
 
-const appVersion = '0.17.0';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});

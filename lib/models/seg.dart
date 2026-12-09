@@ -180,14 +180,6 @@ class Seg {
     return (b.xs[j], b.xs[j + 1]);
   }
 
-  /// 그 단에서 뜨는 칸이 차지하는 왼쪽 끝·오른쪽 끝 (지금 단 띠를 그 안에만 칠한다)
-  (double, double) insideX(int row) {
-    final inside = insideCells(row);
-    final (b, _) = _lineOf(row);
-    if (inside.isEmpty) return (b.xs.first, b.xs.last);
-    return (b.xs[inside.first], b.xs[inside.last + 1]);
-  }
-
   /// 코 칸들 (가장 넓은 덩어리 기준): 도안에 인쇄된 번호와 왼쪽·오른쪽 위치
   List<(int, double, double)> get colCells {
     final bl = blocks!.reduce((a, b) => a.cols >= b.cols ? a : b);

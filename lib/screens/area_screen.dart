@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 import '../logic/detect.dart';
-import '../logic/stitch_cells.dart';
+import '../logic/chart/stitch_cells.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/chart_painter.dart';

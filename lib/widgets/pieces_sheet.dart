@@ -1,11 +1,10 @@
 // 두 조각 이상으로 나뉜 단을 어떻게 뜰지 묻는 창 (처음 나뉜 단에 왔을 때 한 번, 단 카드 메뉴에서 다시)
 import 'package:material_ui/material_ui.dart';
 
-import '../logic/pieces.dart';
+import '../logic/chart/pieces.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import 'common.dart';
-import 'icons.dart';
 
 /// 고르면 파트에 넣고 true
 Future<bool> askPieces(BuildContext context, Part p, SplitZone z) async {
@@ -45,35 +44,8 @@ class _PiecesSheetState extends State<_PiecesSheet> {
   late String _mode = widget.mode;
   late bool _firstRight = widget.firstRight;
 
-  Widget _option(String key, String title, String sub, {Widget? extra}) {
-    final on = _mode == key;
-    return GestureDetector(
-      onTap: () => setState(() => _mode = key),
-      child: Container(
-        margin: const EdgeInsets.only(top: 8),
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        decoration: BoxDecoration(
-          color: Palette.white,
-          border: Border.all(color: on ? Palette.ink : Palette.line, width: on ? 2 : 1),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: on ? Palette.ink : Palette.muted))),
-                if (on) const LineIcon(Ico.check, size: 18, stroke: 2.6, color: Palette.ink),
-              ],
-            ),
-            const SizedBox(height: 3),
-            Text(sub, style: const TextStyle(fontSize: 12, height: 1.45, color: Palette.muted)),
-            if (on && extra != null) extra,
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _option(String key, String title, String sub, {Widget? extra}) =>
+      OptionCard(title: title, sub: sub, selected: _mode == key, onTap: () => setState(() => _mode = key), extra: extra);
 
   @override
   Widget build(BuildContext context) {

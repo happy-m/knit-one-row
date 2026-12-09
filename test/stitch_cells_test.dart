@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knit_one_row/logic/progress.dart';
-import 'package:knit_one_row/logic/stitch_cells.dart';
+import 'package:knit_one_row/logic/chart/stitch_cells.dart';
 import 'package:knit_one_row/models/models.dart';
 
 import 'helpers.dart';
@@ -90,7 +90,7 @@ void main() {
       // 뜨지 않는 칸
       expect(s.stitchAt(4, 0.05, fromRight: true), isNull);
       expect(s.stitchSpan(4, 1, fromRight: true), (0.625, 0.75));
-      expect(s.insideX(4), (0.25, 0.75));
+      expect(s.runsIn(4), [(2, 5)]);
     });
 
     test('가운데가 빈 줄은 빈 칸을 건너뛰고 센다', () {

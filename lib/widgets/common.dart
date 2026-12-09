@@ -173,6 +173,50 @@ class Choice<T> extends StatelessWidget {
   }
 }
 
+/// 설명이 붙은 큰 선택 칸 (고르면 진한 테두리와 체크). 고른 것에만 extra를 아래에 더 보여 준다
+class OptionCard extends StatelessWidget {
+  const OptionCard({super.key, required this.title, required this.sub, required this.selected, required this.onTap, this.extra});
+
+  final String title, sub;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget? extra;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          decoration: BoxDecoration(
+            color: Palette.white,
+            border: Border.all(color: selected ? Palette.ink : Palette.line, width: selected ? 2 : 1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: selected ? Palette.ink : Palette.muted))),
+                  if (selected) const LineIcon(Ico.check, size: 18, stroke: 2.6, color: Palette.ink),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(sub, style: const TextStyle(fontSize: 12, height: 1.45, color: Palette.muted)),
+              if (selected && extra != null) extra!,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 흰 바탕 테두리 상자 (웹앱의 .card)
 class CardBox extends StatelessWidget {
   const CardBox({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 12, this.border});

@@ -1,6 +1,6 @@
 // 뜨는 진행과 반복 계산: 다음 단·이전 단, 구간 반복, 전체 반복 (웹앱 model/progress.js)
 import '../models/models.dart';
-import 'pieces.dart';
+import 'chart/pieces.dart';
 
 /// piece: 한 조각을 다 떠서 다음 조각 첫 단으로 넘어감
 enum StepResult { next, range, repeat, piece, finished }

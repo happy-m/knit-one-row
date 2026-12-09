@@ -35,6 +35,17 @@ Future<int> guessLegendPage(PdfDocument doc, {Set<int> skip = const {}}) async {
   return best;
 }
 
+/// 감싸 둔 기호표 영역들을 그림으로 (기호표 창, 칸 비교 창이 같이 쓴다)
+Future<List<Crop>> loadLegendCrops(Project proj, [List<Legend>? legends]) async {
+  final doc = await proj.openDoc();
+  final out = <Crop>[];
+  for (final l in legends ?? proj.legends) {
+    final c = await renderCrop(doc.pages[l.page - 1], l.area, longSide: 1800);
+    if (c != null) out.add(c);
+  }
+  return out;
+}
+
 String legendPages(Project p) => {for (final l in p.legends) l.page}.join('·');
 
 /// 쪽에서 사각형 영역 하나를 고른다. 쪽은 ‹ › 로 넘긴다
@@ -237,12 +248,7 @@ class _LegendPanelState extends State<LegendPanel> {
   }
 
   Future<void> _load() async {
-    final doc = await widget.project.openDoc();
-    final out = <Crop>[];
-    for (final l in _shown) {
-      final c = await renderCrop(doc.pages[l.page - 1], l.area, longSide: 1800);
-      if (c != null) out.add(c);
-    }
+    final out = await loadLegendCrops(widget.project, _shown);
     if (mounted) setState(() => _crops = out);
   }
 
