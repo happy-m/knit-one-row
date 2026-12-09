@@ -57,22 +57,6 @@ extension RowGuides on Part {
     return (a.first.$1 - b.first.$1, b.last.$2 - a.last.$2);
   }
 
-  /// from 단 → to 단의 코 변화를 뜨개 말로 ('양끝 1코씩 줄임', '오른쪽 끝 2코 늘림').
-  /// 끝에서만 바뀐 게 아니면 null
-  String? _edgeWords(int from, int to, int d) {
-    final e = edgeChange(from, to);
-    if (e == null) return null;
-    final (l, r) = e;
-    if (l + r != d) return null;
-    final verb = d < 0 ? '줄임' : '늘림';
-    if (l != 0 && r != 0) {
-      if ((l < 0) != (r < 0)) return null;
-      return l == r ? '양끝 ${l.abs()}코씩 $verb' : '왼쪽 ${l.abs()}코 · 오른쪽 ${r.abs()}코 $verb';
-    }
-    if (l != 0) return '왼쪽 끝 ${l.abs()}코 $verb';
-    return '오른쪽 끝 ${r.abs()}코 $verb';
-  }
-
   String _verb(int d) => '${d.abs()}코 ${d < 0 ? '줄임' : '늘림'}';
 
   /// 한 단이 여러 조각이면 조각별 코 수, 그 단을 뜨는 순서대로 ('오른쪽 36코 · 왼쪽 36코'). 한 조각이면 null
@@ -122,8 +106,8 @@ extension RowGuides on Part {
     // 이 단에서 늘리거나 줄이는 코
     final sh = _shapingAt(r);
     if (sh != null) {
-      final (a, b, d) = sh;
-      return RowGuide(_edgeWords(a, b, d) ?? '이 단에서 ${_verb(d)}', GuideKind.now);
+      // 어느 쪽 끝인지는 차트를 잘못 읽을 수 있어 말하지 않는다
+      return RowGuide(_verb(sh.$3), GuideKind.now);
     }
     if (z != null && r == z.to) {
       final left = z.count - 1 - piecesDone.where((k) => k != piece).length;
@@ -135,8 +119,7 @@ extension RowGuides on Part {
       if (short.containsKey(n)) return RowGuide('다음 단은 $ns코만 떠요', GuideKind.info);
       final nsh = _shapingAt(n);
       if (nsh != null) {
-        final (a, b, d) = nsh;
-        return RowGuide('다음 단 ${_edgeWords(a, b, d) ?? _verb(d)}', GuideKind.info);
+        return RowGuide('다음 단 ${_verb(nsh.$3)}', GuideKind.info);
       }
     }
     final pc = piecesText(r);
