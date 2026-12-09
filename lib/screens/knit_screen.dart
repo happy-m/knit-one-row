@@ -129,6 +129,17 @@ class _KnitScreenState extends State<KnitScreen> {
       tx = vp.width / 2 - gx * s;
     }
     final ty = (vp.height / 2 - yc * s).clamp(vp.height - vp.height * s, 0.0);
+    // 이 단에서 뜨는 칸이 화면에 하나도 안 보이면(되돌아뜨기·나뉜 조각) 뜨기 시작하는 칸이 보이게 옆으로 옮긴다
+    final spans = p.bandXIn(_s);
+    if (spans != null && spans.isNotEmpty) {
+      double sx(double v) => (left + (v - crop.rect.left) / crop.rect.width * w) * s;
+      final seen = spans.any((e) => sx(e.$2) + tx > 0 && sx(e.$1) + tx < vp.width);
+      if (!seen) {
+        final fr = p.readsFromRight(p.row);
+        final start = fr ? sx(spans.last.$2) : sx(spans.first.$1);
+        tx = fr ? vp.width * 0.85 - start : vp.width * 0.15 - start;
+      }
+    }
     tx = tx.clamp(vp.width - vp.width * s, 0.0);
     _view.value = Matrix4.diagonal3Values(s, s, 1)..setTranslationRaw(tx, ty, 0);
   }
