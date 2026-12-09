@@ -295,7 +295,7 @@ class ChartMarksPainter extends CustomPainter {
       final tp = rowTagText(t.text);
       tp.paint(canvas, Offset(t.rect.left + 8, t.rect.center.dy - tp.height / 2));
     }
-    // 되돌아뜨기 뒤집는 곳: 끝 칸 옆에 모카색 알약 (꼬리표에 가리지 않게 맨 위에)
+    // 되돌아뜨기 뒤집는 곳: 끝 칸 옆에 모카색 알약 (꼬리표와 겹치면 꼬리표 오른쪽으로)
     if (sb != null) {
       final cy = (y(sb.$1) + y(sb.$2)) / 2;
       for (final (lx, right) in turns) {
@@ -305,7 +305,10 @@ class ChartMarksPainter extends CustomPainter {
         )..layout();
         final pw = tp.width + 14, ph = tp.height + 6;
         final ex = x(lx);
-        final rect = Rect.fromLTWH(right ? ex + 4 : ex - 4 - pw, cy - ph / 2, pw, ph);
+        var rect = Rect.fromLTWH(right ? ex + 4 : ex - 4 - pw, cy - ph / 2, pw, ph);
+        // 지금 단 꼬리표를 가리면 꼬리표 바로 오른쪽으로 비켜 놓는다
+        final tag = rb == null || label == null ? null : rowTag(size, y(rb.$1), y(rb.$2), label, rowArrow).rect;
+        if (tag != null && rect.overlaps(tag)) rect = rect.translate(tag.right + 4 - rect.left, 0);
         canvas.drawShadow(Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(ph / 2))), Colors.black, 2, false);
         canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(ph / 2)), Paint()..color = Palette.mocha);
         tp.paint(canvas, rect.center - Offset(tp.width / 2, tp.height / 2));
