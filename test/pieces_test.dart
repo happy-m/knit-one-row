@@ -46,7 +46,8 @@ void main() {
     }
     expect(p.row, 4);
     expect(p.nextRow(), StepResult.piece);
-    expect((p.row, p.piece, p.piecesDone), (1, 0, [1]));
+    expect((p.row, p.piece), (1, 0));
+    expect(p.piecesDone, [1]);
     expect(p.pieceLabel, '왼쪽 조각');
     for (var i = 0; i < 3; i++) {
       p.nextRow();
@@ -56,13 +57,15 @@ void main() {
     expect(p.rowGuide!.text, '두 조각을 이어서 떠요');
     // 거꾸로
     p.prevRow();
-    expect((p.row, p.piece, p.piecesDone), (4, 0, [1]));
+    expect((p.row, p.piece), (4, 0));
+    expect(p.piecesDone, [1]);
     for (var i = 0; i < 3; i++) {
       p.prevRow();
     }
     expect(p.row, 1);
     p.prevRow();
-    expect((p.row, p.piece, p.piecesDone), (4, 1, <int>[]));
+    expect((p.row, p.piece), (4, 1));
+    expect(p.piecesDone, isEmpty);
   });
 
   test('왼쪽부터 고를 수 있다', () {
@@ -95,6 +98,7 @@ void main() {
     p.nextRow();
     p.switchPiece(1);
     final q = Part.fromJson(p.toJson());
-    expect((q.pieceMode, q.pieceFirstRight, q.piece, q.pieceRows, q.pieceZone), ('apart', false, 1, {0: 2}, 1));
+    expect((q.pieceMode, q.pieceFirstRight, q.piece, q.pieceZone), ('apart', false, 1, 1));
+    expect(q.pieceRows, {0: 2});
   });
 }
