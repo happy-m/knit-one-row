@@ -35,19 +35,21 @@ void main() {
     expect(at(2), '이 단은 10코만 떠요');
     expect((p..row = 2).rowGuide!.kind, GuideKind.now);
     expect(at(3), '이 단은 13코만 떠요');
-    expect(at(4), isNull);
-    expect(at(5), '다음 단 양끝 1코씩 줄임');
-    expect((p..row = 5).rowGuide!.kind, GuideKind.info);
-    expect(at(6), '양끝 1코씩 줄임');
+    // 줄이는 기호는 5단에 있고 6단부터 좁아진다: 5단에서 줄인다
+    expect(at(4), '다음 단 양끝 1코씩 줄임');
+    expect((p..row = 4).rowGuide!.kind, GuideKind.info);
+    expect(at(5), '양끝 1코씩 줄임');
+    expect((p..row = 5).rowGuide!.kind, GuideKind.now);
+    expect(at(6), isNull);
     expect(at(1), '다음 단은 10코만 떠요');
   });
 
-  test('한쪽만 줄이면 그쪽 끝', () {
+  test('한쪽만 줄이면 그쪽 끝 (줄이는 단 = 다음 단이 좁아지는 단)', () {
     final p = chart([
       [(0, 9)],
       [(0, 8)],
     ], cols: 10)
-      ..row = 2;
+      ..row = 1;
     expect(p.rowGuide!.text, '오른쪽 끝 1코 줄임');
     final m = p.shapeMarksIn(p.segs[0]);
     expect(m.length, 1);
@@ -58,7 +60,8 @@ void main() {
   test('줄이는 곳 표시는 되돌아뜨기 단에는 없다', () {
     final p = chart(lines())..row = 2;
     expect(p.shapeMarksIn(p.segs[0]), isEmpty);
-    expect((p..row = 6).shapeMarksIn(p.segs[0]).length, 2);
+    expect((p..row = 5).shapeMarksIn(p.segs[0]).length, 2);
+    expect((p..row = 6).shapeMarksIn(p.segs[0]), isEmpty);
   });
 
   test('뒤집는 곳: 뜨는 방향의 끝', () {
@@ -86,5 +89,17 @@ void main() {
     expect(p.nextRowNo, 4);
     p.ranges.add(RepRange(id: 'a', from: 2, to: 3, times: 2));
     expect(p.nextRowNo, 2);
+  });
+
+  test('늘림은 넓어진 그 단에서', () {
+    final p = chart([
+      [(1, 8)],
+      [(0, 9)],
+    ], cols: 10);
+    expect((p..row = 1).rowGuide!.text, '다음 단 양끝 1코씩 늘림');
+    expect((p..row = 2).rowGuide!.text, '양끝 1코씩 늘림');
+    final m = p.shapeMarksIn(p.segs[0]);
+    expect(m.length, 2);
+    expect(m.every((e) => !e.$3), isTrue); // 늘림은 바깥쪽을 가리킨다
   });
 }

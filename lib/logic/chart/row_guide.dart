@@ -119,10 +119,11 @@ extension RowGuides on Part {
     if (z != null && r == z.from && r > firstRow && zoneAt(r - 1) == null) return RowGuide('여기서부터 ${pieceLabel ?? '조각'}만 떠요', GuideKind.now);
     final short = shortRows;
     if (short.containsKey(r)) return RowGuide('이 단은 $st코만 떠요', GuideKind.now);
-    final prev = stitchesAt(r - 1);
-    if (prev != null && !short.containsKey(r - 1) && prev != st) {
-      final d = st - prev;
-      return RowGuide(_edgeWords(r - 1, r, d) ?? '지난 단보다 ${_verb(d)}', GuideKind.now);
+    // 이 단에서 늘리거나 줄이는 코
+    final sh = _shapingAt(r);
+    if (sh != null) {
+      final (a, b, d) = sh;
+      return RowGuide(_edgeWords(a, b, d) ?? '이 단에서 ${_verb(d)}', GuideKind.now);
     }
     if (z != null && r == z.to) {
       final left = z.count - 1 - piecesDone.where((k) => k != piece).length;
@@ -132,21 +133,40 @@ extension RowGuides on Part {
     final ns = n == null ? null : stitchesAt(n);
     if (n != null && ns != null) {
       if (short.containsKey(n)) return RowGuide('다음 단은 $ns코만 떠요', GuideKind.info);
-      if (ns != st) {
-        final d = ns - st;
-        return RowGuide('다음 단 ${_edgeWords(r, n, d) ?? _verb(d)}', GuideKind.info);
+      final nsh = _shapingAt(n);
+      if (nsh != null) {
+        final (a, b, d) = nsh;
+        return RowGuide('다음 단 ${_edgeWords(a, b, d) ?? _verb(d)}', GuideKind.info);
       }
     }
     final pc = piecesText(r);
     return pc == null ? null : RowGuide(pc, GuideKind.info);
   }
 
+  /// r단에서 일어나는 코 변화: (견줄 아래 단, 위 단, 바뀐 코 수). 없으면 null.
+  /// 차트는 줄이는 기호(K2tog 등)가 있는 단의 다음 단부터 좁아지므로, 다음 단이 좁으면 이 단에서 줄인다.
+  /// 늘리는 코는 그 단에 칸이 생기므로, 이 단이 지난 단보다 넓으면 이 단에서 늘린다
+  (int, int, int)? _shapingAt(int r) {
+    final short = shortRows;
+    if (short.containsKey(r)) return null;
+    final st = stitchesAt(r);
+    if (st == null) return null;
+    final nx = stitchesAt(r + 1);
+    if (nx != null && nx < st && !short.containsKey(r + 1) && _sameZone(r, r + 1)) return (r, r + 1, nx - st);
+    final pv = stitchesAt(r - 1);
+    if (pv != null && st > pv && !short.containsKey(r - 1) && _sameZone(r - 1, r)) return (r - 1, r, st - pv);
+    return null;
+  }
+
+  /// 따로 뜨는 조각 구간의 안과 밖을 견주지 않는다 (조각과 이어 뜬 단은 코 수가 원래 다르다)
+  bool _sameZone(int a, int b) => !apart || identical(zoneAt(a), zoneAt(b));
+
   /// 지금 단에서 늘리거나 줄이는 끝: (선 위치, 오른쪽 끝인지, 줄임인지)
   List<(double, bool, bool)> shapeMarksIn(Seg sg) {
-    if (done || sg.cells == null || !sg.contains(row) || !sg.contains(row - 1)) return const [];
-    final short = shortRows;
-    if (short.containsKey(row) || short.containsKey(row - 1)) return const [];
-    final e = edgeChange(row - 1, row);
+    if (done || sg.cells == null || !sg.contains(row)) return const [];
+    final sh = _shapingAt(row);
+    if (sh == null) return const [];
+    final e = edgeChange(sh.$1, sh.$2);
     if (e == null) return const [];
     final runs = runsAt(sg, row);
     return [
