@@ -109,6 +109,29 @@ class Seg {
     ];
   }
 
+  /// 그 단에서 뜨는 칸 구간들 (왼쪽부터). 칸을 모르면 줄 전체 한 구간
+  List<(int, int)> runsIn(int row) {
+    final (b, i) = _lineOf(row);
+    final c = cells;
+    if (c == null || i >= c.length) return [(0, b.cols - 1)];
+    return [
+      for (final (l, r) in c[i])
+        if (l < b.cols) (l, r < b.cols ? r : b.cols - 1),
+    ];
+  }
+
+  /// 그 단 칸 j의 왼쪽 선 위치 (j = cols면 마지막 오른쪽 선)
+  double lineX(int row, int j) {
+    final (b, _) = _lineOf(row);
+    return b.xs[j.clamp(0, b.cols)];
+  }
+
+  /// 그 단에서 칸 j를 뜨는지
+  bool knitsCell(int row, int j) => runsIn(row).any((r) => j >= r.$1 && j <= r.$2);
+
+  /// 그 단이 같은 덩어리에 있는지 (칸 번호를 견줄 수 있는지)
+  bool sameBlock(int a, int b) => identical(_lineOf(a).$1, _lineOf(b).$1);
+
   /// 그 단의 코 수
   int stitchesIn(int row) => insideCells(row).length;
 

@@ -135,29 +135,4 @@ void main() {
     expect(p.stitchDiff(2), 0);
     expect(p.stitchDiff(1), isNull);
   });
-
-  test('파트: 되돌아뜨기처럼 크게 바뀌면 줄임 대신 이 단 코 수', () {
-    final p = flatPart(rows: 3);
-    p.segs[0]
-      ..blocks = [block(3, cols: 20)]
-      ..cells = [
-        [(0, 19)],
-        [(0, 9)],
-        [(0, 19)],
-      ];
-    expect(p.stitchNote(2), '이 단은 10코만 떠요');
-    expect(p.stitchNote(3), isNull);
-  });
-
-  test('파트: 작은 변화는 늘림·줄임', () {
-    final p = flatPart(rows: 2);
-    p.segs[0]
-      ..blocks = [block(2, cols: 8)]
-      ..cells = [
-        [(1, 6)],
-        [(0, 7)],
-      ];
-    expect(p.stitchNote(2), '지난 단보다 2코 줄임');
-    expect(p.stitchNote(1), isNull);
-  });
 }

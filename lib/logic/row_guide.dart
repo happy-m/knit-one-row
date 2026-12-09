@@ -1,0 +1,145 @@
+// 단마다 코 수가 다른 차트의 안내: 되돌아뜨기 구간, 늘림·줄임 위치, 조각별 코 수, 다음 단 예고
+import '../models/models.dart';
+import 'progress.dart';
+
+/// now: 이번 단에서 할 일 (빨강), info: 참고 (회색)
+enum GuideKind { now, info }
+
+class RowGuide {
+  const RowGuide(this.text, this.kind);
+  final String text;
+  final GuideKind kind;
+}
+
+extension RowGuides on Part {
+  /// 되돌아뜨기 구간의 단 → 그 구간이 끝나고 다시 다 뜨는 단.
+  /// 코 수가 6코 넘게 확 줄었다가 20단 안에 줄기 전만큼 돌아오는 곳을 되돌아뜨기로 본다
+  /// (옆선 줄임·코 막음처럼 줄어든 채 이어지는 곳은 아니다)
+  Map<int, int> get shortRows {
+    final out = <int, int>{};
+    var r = firstRow + 1;
+    while (r <= lastRow) {
+      final a = stitchesAt(r - 1), b = stitchesAt(r);
+      if (a != null && b != null && a - b > 6) {
+        int? end;
+        for (var k = r + 1; k <= lastRow && k < r + 20; k++) {
+          final c = stitchesAt(k);
+          if (c == null) break;
+          if (c >= a) {
+            end = k;
+            break;
+          }
+        }
+        if (end != null) {
+          for (var k = r; k < end; k++) {
+            out[k] = end;
+          }
+          r = end + 1;
+          continue;
+        }
+      }
+      r++;
+    }
+    return out;
+  }
+
+  /// from 단에서 to 단으로 오며 왼쪽 끝·오른쪽 끝에서 몇 코 늘었는지 (줄면 음수). 견줄 수 없으면 null
+  (int, int)? edgeChange(int from, int to) {
+    if (from < firstRow || to < firstRow || from > lastRow || to > lastRow) return null;
+    final sg = segs[segIndexFor(from)];
+    if (!identical(sg, segs[segIndexFor(to)]) || sg.cells == null || !sg.contains(from) || !sg.contains(to) || !sg.sameBlock(from, to)) return null;
+    final a = sg.runsIn(from), b = sg.runsIn(to);
+    return (a.first.$1 - b.first.$1, b.last.$2 - a.last.$2);
+  }
+
+  String _side(int from, int to) {
+    final e = edgeChange(from, to);
+    if (e == null) return '';
+    final (l, r) = e;
+    if (l != 0 && r != 0) return ' · 양쪽 끝';
+    if (l != 0) return ' · 왼쪽 끝';
+    if (r != 0) return ' · 오른쪽 끝';
+    return ' · 가운데';
+  }
+
+  /// 한 단이 여러 조각이면 조각별 코 수, 그 단을 뜨는 순서대로 ('오른쪽 36코 · 왼쪽 36코'). 한 조각이면 null
+  String? piecesText(int r) {
+    if (r < firstRow || r > lastRow) return null;
+    final sg = segs[segIndexFor(r)];
+    if (sg.cells == null || !sg.contains(r)) return null;
+    final runs = sg.runsIn(r);
+    if (runs.length < 2) return null;
+    final fr = readsFromRight(r);
+    final n = [for (final (a, b) in runs) b - a + 1];
+    final ordered = fr ? n.reversed.toList() : n;
+    if (runs.length == 2) {
+      final names = fr ? const ['오른쪽', '왼쪽'] : const ['왼쪽', '오른쪽'];
+      return '${names[0]} ${ordered[0]}코 · ${names[1]} ${ordered[1]}코';
+    }
+    return ordered.map((x) => '$x코').join(' · ');
+  }
+
+  /// 다음에 뜰 단 (구간 반복 끝이면 그 처음 단). 더 없으면 null
+  int? get nextRowNo {
+    if (done) return null;
+    final g = rangeAt(row);
+    if (g != null && row == g.to && (g.times == null || iterOf(g) < g.times!)) return g.from;
+    if (row < lastRow) return row + 1;
+    final w = whole;
+    if (w != null && (w.times == null || rep < w.times!)) return firstRow;
+    return null;
+  }
+
+  /// 단 카드의 코 안내 한 줄. 이번 단 할 일 → 다음 단 예고 → 조각별 코 수 순으로 하나만
+  RowGuide? get rowGuide {
+    if (done) return null;
+    final r = row;
+    final st = stitchesAt(r);
+    if (st == null) return null;
+    final short = shortRows;
+    if (short.containsKey(r)) return RowGuide('이 단은 ${piecesText(r) ?? '$st코'}만 떠요', GuideKind.now);
+    final prev = stitchesAt(r - 1);
+    if (prev != null && !short.containsKey(r - 1) && prev != st) {
+      final d = st - prev;
+      return RowGuide('지난 단보다 ${d.abs()}코 ${d < 0 ? '줄임' : '늘림'}${_side(r - 1, r)}', GuideKind.now);
+    }
+    final n = nextRowNo;
+    final ns = n == null ? null : stitchesAt(n);
+    if (n != null && ns != null) {
+      if (short.containsKey(n)) return RowGuide('다음 단은 ${piecesText(n) ?? '$ns코'}만 떠요', GuideKind.info);
+      if (ns != st) {
+        final d = ns - st;
+        return RowGuide('다음 단 ${d.abs()}코 ${d < 0 ? '줄임' : '늘림'}${_side(r, n)}', GuideKind.info);
+      }
+    }
+    final pc = piecesText(r);
+    return pc == null ? null : RowGuide(pc, GuideKind.info);
+  }
+
+  /// 지금 단에서 늘리거나 줄이는 끝: (선 위치, 오른쪽 끝인지, 줄임인지)
+  List<(double, bool, bool)> shapeMarksIn(Seg sg) {
+    if (done || sg.cells == null || !sg.contains(row) || !sg.contains(row - 1)) return const [];
+    final short = shortRows;
+    if (short.containsKey(row) || short.containsKey(row - 1)) return const [];
+    final e = edgeChange(row - 1, row);
+    if (e == null) return const [];
+    final runs = sg.runsIn(row);
+    return [
+      if (e.$1 != 0) (sg.lineX(row, runs.first.$1), false, e.$1 < 0),
+      if (e.$2 != 0) (sg.lineX(row, runs.last.$2 + 1), true, e.$2 < 0),
+    ];
+  }
+
+  /// 되돌아뜨기 단에서 뒤집는 곳: (선 위치, 그 오른쪽에 표시하는지).
+  /// 조각마다 뜨는 방향의 끝 칸 너머가 구간이 끝난 단에서는 뜨는 칸이면 거기서 뒤집는다
+  List<(double, bool)> turnsIn(Seg sg) {
+    if (done || sg.cells == null || !sg.contains(row)) return const [];
+    final end = shortRows[row];
+    if (end == null || !sg.contains(end) || !sg.sameBlock(row, end)) return const [];
+    final fr = readsFromRight(row);
+    return [
+      for (final (a, b) in sg.runsIn(row))
+        if (fr ? sg.knitsCell(end, a - 1) : sg.knitsCell(end, b + 1)) fr ? (sg.lineX(row, a), false) : (sg.lineX(row, b + 1), true),
+    ];
+  }
+}

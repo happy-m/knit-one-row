@@ -42,15 +42,6 @@ extension Progress on Part {
     return a == null || b == null ? null : a - b;
   }
 
-  /// 코 수 안내 문구. 한쪽 1~3코 정도의 늘림·줄림만 늘림/줄임으로 말하고,
-  /// 6코 넘게 바뀌면(되돌아뜨기처럼 일부만 뜨는 단) '이 단은 N코만 떠요'로 말한다
-  String? stitchNote(int r) {
-    final d = stitchDiff(r);
-    if (d == null || d == 0) return null;
-    if (d.abs() > 6) return d < 0 ? '이 단은 ${stitchesAt(r)}코만 떠요' : null;
-    return '지난 단보다 ${d.abs()}코 ${d < 0 ? '줄임' : '늘림'}';
-  }
-
   bool get hasReps => ranges.isNotEmpty || whole != null;
 
   /// 차트를 한 번 다 뜨는 데 드는 단 수 (횟수 미정 구간은 1번으로 센다)

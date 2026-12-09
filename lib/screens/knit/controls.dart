@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../logic/progress.dart';
+import '../../logic/row_guide.dart';
 import '../../models/models.dart';
 import '../../theme.dart';
 import '../../widgets/icons.dart';
@@ -71,7 +72,7 @@ class RowCard extends StatelessWidget {
     const small = TextStyle(fontSize: 12, color: Palette.muted);
     // 단마다 코 수가 다른 차트: 이 단 코 수와, 지난 단보다 늘거나 줄었는지
     final sts = p.done ? null : p.stitchesAt(p.row);
-    final note = p.done ? null : p.stitchNote(p.row);
+    final guide = p.rowGuide;
     return Semantics(
       button: true,
       label: '단 이동·메모·반복·핀',
@@ -130,12 +131,14 @@ class RowCard extends StatelessWidget {
                   ]),
                   style: small,
                 ),
-              if (note != null)
+              if (guide != null)
                 Text(
-                  note,
+                  guide.text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.mark),
+                  style: guide.kind == GuideKind.now
+                      ? const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.mark)
+                      : const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Palette.muted),
                 ),
               if (memoHint != null)
                 Row(

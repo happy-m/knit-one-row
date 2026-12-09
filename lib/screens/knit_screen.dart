@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import '../logic/detect.dart';
 import '../logic/progress.dart';
+import '../logic/row_guide.dart';
 import '../logic/stitch_cells.dart';
 import '../models/models.dart';
 import '../theme.dart';
+import '../widgets/cell_compare.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
@@ -297,8 +299,16 @@ class _KnitScreenState extends State<KnitScreen> {
 
   void _chartLongPress(double x, double y) {
     if (_picking != null || _arming != null) return _chartTap(x, y);
-    final r = _s.rowAtY(y);
-    if (r != _p.row || _p.done) _goTo(r);
+    final p = _p, sg = _s;
+    final r = sg.rowAtY(y);
+    if (r != p.row || p.done) return _goTo(r);
+    // 지금 단의 칸을 길게 누르면 그 칸을 크게 잘라 기호표와 견줘 본다
+    final fr = p.readsFromRight(r);
+    final c = sg.stitchAt(r, x, fromRight: fr);
+    final span = c == null ? null : sg.stitchSpan(r, c, fromRight: fr);
+    if (c == null || span == null) return toast(context, '이 단에서는 뜨지 않는 칸이에요');
+    final (t, b) = sg.bandOf(r);
+    showCellCompare(context, widget.project, page: sg.page, cell: Rect.fromLTRB(span.$1, t, span.$2, b), label: '$r단 $c번 칸');
   }
 
   /// 핀 꽂기 시작 (다음 탭에 꽂힌다) / 핀 빼기
@@ -428,6 +438,8 @@ class _KnitScreenState extends State<KnitScreen> {
                       ],
                       rowLabel: p.done ? null : '${p.row}단',
                       rowArrow: (p.round ?? false) || p.rightSideNow ? '←' : '→',
+                      shapeMarks: p.shapeMarksIn(_s),
+                      turns: p.turnsIn(_s),
                     ),
                   ),
                 ),
