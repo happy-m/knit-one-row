@@ -3,7 +3,6 @@
 import 'dart:ui' show Rect;
 
 import '../../models/models.dart';
-import '../progress.dart';
 
 /// 나뉜 구간: from~to단이 count조각
 class SplitZone {
