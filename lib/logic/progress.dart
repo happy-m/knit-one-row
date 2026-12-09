@@ -1,7 +1,9 @@
 // 뜨는 진행과 반복 계산: 다음 단·이전 단, 구간 반복, 전체 반복 (웹앱 model/progress.js)
 import '../models/models.dart';
+import 'pieces.dart';
 
-enum StepResult { next, range, repeat, finished }
+/// piece: 한 조각을 다 떠서 다음 조각 첫 단으로 넘어감
+enum StepResult { next, range, repeat, piece, finished }
 
 extension Progress on Part {
   RepRange? rangeAt(int r) {
@@ -33,7 +35,7 @@ extension Progress on Part {
     if (r < firstRow || r > lastRow) return null;
     final sg = segs[segIndexFor(r)];
     if (sg.cells == null || !sg.contains(r)) return null;
-    return sg.stitchesIn(r);
+    return runsAt(sg, r).fold<int>(0, (n, e) => n + e.$2 - e.$1 + 1);
   }
 
   /// 지난 단(한 단 아래)보다 몇 코 늘었는지 (줄었으면 음수). 모르면 null
@@ -63,10 +65,10 @@ extension Progress on Part {
   double get progressFrac {
     if (done) return 1;
     final w = whole;
-    final total = passLength * ((w?.times) ?? 1);
+    final total = passLength * ((w?.times) ?? 1) + pieceTotalExtra;
     final save = rep;
     if (w != null && w.times == null) rep = 1;
-    final idx = knitIndex;
+    final idx = knitIndex + pieceExtra;
     rep = save;
     return (idx / total).clamp(0.0, 1.0);
   }
@@ -74,6 +76,7 @@ extension Progress on Part {
   StepResult nextRow() {
     if (done) return StepResult.finished;
     mark = null;
+    if (nextPiece()) return StepResult.piece;
     final g = rangeAt(row);
     if (g != null && row == g.to) {
       final it = iterOf(g);
@@ -89,6 +92,7 @@ extension Progress on Part {
   StepResult _stepForward() {
     if (row < lastRow) {
       row += 1;
+      syncPieces();
       return StepResult.next;
     }
     final w = whole;
@@ -109,6 +113,7 @@ extension Progress on Part {
       done = false;
       return true;
     }
+    if (prevPiece()) return true;
     final g = rangeAt(row);
     if (g != null && row == g.from && iterOf(g) > 1) {
       rr[g.id] = iterOf(g) - 1;
@@ -120,6 +125,9 @@ extension Progress on Part {
       // 위쪽 구간으로 되돌아 들어가면 그 구간은 마지막 회차 상태다
       final up = rangeAt(row);
       if (up != null && row == up.to && up.times != null) rr[up.id] = iterOf(up) > up.times! ? iterOf(up) : up.times!;
+      // 나뉜 구간 맨 위로 되돌아 들어가면 마지막에 뜬 조각을 다시 뜨는 중이다
+      final z = apart ? zoneAt(row) : null;
+      if (z != null && row == z.to) piecesDone.remove(piece);
       return true;
     }
     if (whole != null && rep > 1) {
@@ -138,6 +146,7 @@ extension Progress on Part {
     row = r.clamp(firstRow, lastRow);
     mark = null;
     done = false;
+    syncPieces();
   }
 
   /// 구간 반복을 지금 회차에서 끝내고 그다음 단으로 (횟수 미정 반복을 끝낼 때)
@@ -177,9 +186,9 @@ extension Progress on Part {
       ];
 
   /// 표시한 칸의 왼쪽·오른쪽
-  (double, double)? markSpanIn(Seg sg) => done || mark == null || !sg.contains(row) ? null : sg.stitchSpan(row, mark!, fromRight: readsFromRight(row));
+  (double, double)? markSpanIn(Seg sg) => done || mark == null || !sg.contains(row) ? null : sg.stitchSpan(row, mark!, fromRight: readsFromRight(row), runs: runsAt(sg, row));
 
   /// 지금 단 띠를 칠할 가로 범위들 (뜨는 칸 조각마다). 단이 이 구간에 없으면 null
   List<(double, double)>? bandXIn(Seg sg) =>
-      done || !sg.contains(row) || sg.cells == null ? null : [for (final (a, b) in sg.runsIn(row)) (sg.lineX(row, a), sg.lineX(row, b + 1))];
+      done || !sg.contains(row) || sg.cells == null ? null : [for (final (a, b) in runsAt(sg, row)) (sg.lineX(row, a), sg.lineX(row, b + 1))];
 }

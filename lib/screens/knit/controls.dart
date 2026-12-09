@@ -1,6 +1,7 @@
 // 뜨기 화면 아래쪽: 메모 카드, 단 카드와 다음 단·이전 단·메모 버튼, 반복 띠, 그리고 고르는 중 안내 띠
 import 'package:material_ui/material_ui.dart';
 
+import '../../logic/pieces.dart';
 import '../../logic/progress.dart';
 import '../../logic/row_guide.dart';
 import '../../models/models.dart';
@@ -53,10 +54,13 @@ class MemoCard extends StatelessWidget {
 
 /// 단 카드: 지금 단, 읽는 방향, 반복까지 센 순번, 메모 안내. 누르면 도구 목록
 class RowCard extends StatelessWidget {
-  const RowCard({super.key, required this.part, required this.onTap});
+  const RowCard({super.key, required this.part, required this.onTap, this.onPiece});
 
   final Part part;
   final VoidCallback onTap;
+
+  /// 조각 칩을 눌렀을 때 (따로 뜨는 중일 때만 칩이 보인다)
+  final VoidCallback? onPiece;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +91,25 @@ class RowCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(p.done ? '완료' : '지금', style: small)),
+                  // 따로 뜨는 중이면 '지금' 자리에 조각 칩 (누르면 다른 조각으로)
+                  if (p.pieceLabel == null)
+                    Text(p.done ? '완료' : '지금', style: small)
+                  else
+                    Flexible(
+                      child: Semantics(
+                        button: true,
+                        label: '${p.pieceLabel} · 다른 조각으로 바꾸기',
+                        child: GestureDetector(
+                          onTap: onPiece,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(color: const Color(0xFFF3EEEA), borderRadius: BorderRadius.circular(999)),
+                            child: Text('${p.pieceLabel} ⇄', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Palette.mocha)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  const Spacer(),
                   const LineIcon(Ico.edit, size: 14, color: Palette.ink),
                   const SizedBox(width: 3),
                   const Text('이동·핀', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Palette.ink)),
@@ -168,10 +190,11 @@ class RowCard extends StatelessWidget {
 
 /// 아래 조작부 (웹앱의 .k-ctrl): 왼쪽 단 카드, 오른쪽 다음 단과 이전 단·메모
 class KnitControls extends StatelessWidget {
-  const KnitControls({super.key, required this.part, required this.onRowCard, required this.onNext, required this.onPrev, required this.onMemo});
+  const KnitControls({super.key, required this.part, required this.onRowCard, required this.onNext, required this.onPrev, required this.onMemo, this.onPiece});
 
   final Part part;
   final VoidCallback onRowCard, onNext, onPrev, onMemo;
+  final VoidCallback? onPiece;
 
   Widget _small(String label, String icon, double size, VoidCallback onTap) => Expanded(
         child: Semantics(
@@ -198,7 +221,7 @@ class KnitControls extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(flex: 12, child: RowCard(part: part, onTap: onRowCard)),
+              Expanded(flex: 12, child: RowCard(part: part, onTap: onRowCard, onPiece: onPiece)),
               const SizedBox(width: 10),
               Expanded(
                 flex: 10,

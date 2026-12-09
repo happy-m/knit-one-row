@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 import '../logic/detect.dart';
+import '../logic/pieces.dart';
 import '../logic/progress.dart';
 import '../logic/row_guide.dart';
 import '../logic/stitch_cells.dart';
@@ -17,6 +18,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/keypad.dart';
 import '../widgets/legend.dart';
 import '../widgets/memo.dart';
+import '../widgets/pieces_sheet.dart';
 import '../widgets/reps.dart';
 import '../widgets/row_menu.dart';
 import '../widgets/seg_chips.dart';
@@ -80,9 +82,54 @@ class _KnitScreenState extends State<KnitScreen> {
   /// 단이 바뀐 뒤: 다른 구간으로 넘어갔으면 그 구간 차트로 바꾸고, 아니면 지금 단을 따라간다
   Future<void> _settle({bool note = false}) async {
     final want = _p.segIndexFor(_p.row);
-    if (want == _seg) return _follow();
-    await _showSeg(want);
-    if (note && mounted) toast(context, '${_s.page}쪽 차트로 넘어왔어요');
+    if (want == _seg) {
+      _follow();
+    } else {
+      await _showSeg(want);
+      if (note && mounted) toast(context, '${_s.page}쪽 차트로 넘어왔어요');
+    }
+    if (mounted) await _maybeAskPieces();
+  }
+
+  // ---- 나뉜 조각 ----
+
+  bool _askedPieces = false;
+
+  /// 나뉜 단에 처음 왔으면 조각을 어떻게 뜰지 한 번 묻는다
+  Future<void> _maybeAskPieces() async {
+    final p = _p;
+    if (_askedPieces || p.done || p.pieceMode != null) return;
+    final z = p.zoneAt(p.row);
+    if (z == null) return;
+    _askedPieces = true;
+    if (await askPieces(context, p, z) && mounted) {
+      setState(() {});
+      _follow();
+      _touch();
+    }
+  }
+
+  /// 조각 칩: 다른 조각으로 바꿔 뜨기
+  Future<void> _switchPiece() async {
+    final p = _p;
+    final z = p.apartZone;
+    if (z == null) return;
+    int? to;
+    if (z.count == 2) {
+      to = 1 - p.piece;
+    } else {
+      to = await sheet<int>(context, '바꿔 뜰 조각', [
+        for (var k = 0; k < z.count; k++)
+          if (k != p.piece) SheetItem('${pieceName(k, z.count)} 조각', k),
+      ]);
+    }
+    if (to == null || !mounted) return;
+    setState(() => p
+      ..switchPiece(to!)
+      ..touched = true);
+    _settle();
+    _touch();
+    toast(context, '${p.pieceLabel} ${p.row}단으로 바꿨어요');
   }
 
   /// 단(쪽 기준 위·아래)의 화면 y 위치. ChartMarksPainter와 같은 계산
@@ -162,6 +209,7 @@ class _KnitScreenState extends State<KnitScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _touch());
     // 홈 화면 위젯에서 단을 옮기고 돌아오면 다시 그린다
     Store.changed.addListener(_onStore);
+    _p.syncPieces();
     _checkCells();
     _view.addListener(_rememberZoom);
     _load();
@@ -174,6 +222,9 @@ class _KnitScreenState extends State<KnitScreen> {
       setState(() {
         _crop = c;
         _error = c == null ? '차트를 그리지 못했습니다.' : null;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeAskPieces();
       });
     } catch (e) {
       if (mounted) setState(() => _error = '차트를 그리지 못했습니다.\n$e');
@@ -196,6 +247,10 @@ class _KnitScreenState extends State<KnitScreen> {
         await fillInsideCells(doc, sg);
       }
       _touch();
+      if (mounted) {
+        setState(() {});
+        await _maybeAskPieces();
+      }
     } catch (_) {}
   }
 
@@ -219,6 +274,12 @@ class _KnitScreenState extends State<KnitScreen> {
     _settle(note: true);
     _touch();
     // 평소에는 알림 없이 넘어간다. 반복이 새로 시작될 때만 짧게 알린다
+    if (res == StepResult.piece) {
+      final z = _p.zoneAt(_p.row);
+      final was = _p.piecesDone.isEmpty || z == null ? '' : '${pieceName(_p.piecesDone.last, z.count)} 조각을 다 떴어요 · ';
+      toast(context, '$was이제 ${_p.pieceLabel} ${_p.row}단부터 떠요', duration: const Duration(seconds: 4));
+      return;
+    }
     final note = repNote(_p, res);
     if (note != null) toast(context, note, duration: const Duration(milliseconds: 1800));
   }
@@ -279,8 +340,8 @@ class _KnitScreenState extends State<KnitScreen> {
     if (k != null) {
       // 칸 한가운데에 맞춰 꽂는다. 코 번호는 그 단에서 뜨기 시작하는 쪽 끝부터 센다
       final fr = p.readsFromRight(r);
-      final c = sg.stitchAt(r, x, fromRight: fr);
-      final span = c == null ? null : sg.stitchSpan(r, c, fromRight: fr);
+      final c = sg.stitchAt(r, x, fromRight: fr, runs: p.runsAt(sg, r));
+      final span = c == null ? null : sg.stitchSpan(r, c, fromRight: fr, runs: p.runsAt(sg, r));
       final where = c == null ? '$r단' : '$r단 $c번 칸';
       setState(() {
         _arming = null;
@@ -295,7 +356,7 @@ class _KnitScreenState extends State<KnitScreen> {
       toast(context, '다른 단으로 가려면 그 단을 길게 누르세요');
       return;
     }
-    final c = sg.stitchAt(r, x, fromRight: p.readsFromRight(r));
+    final c = sg.stitchAt(r, x, fromRight: p.readsFromRight(r), runs: p.runsAt(sg, r));
     if (c == null) {
       toast(context, '이 단에서는 뜨지 않는 칸이에요');
       return;
@@ -315,8 +376,8 @@ class _KnitScreenState extends State<KnitScreen> {
     if (r != p.row || p.done) return _goTo(r);
     // 지금 단의 칸을 길게 누르면 그 칸을 크게 잘라 기호표와 견줘 본다
     final fr = p.readsFromRight(r);
-    final c = sg.stitchAt(r, x, fromRight: fr);
-    final span = c == null ? null : sg.stitchSpan(r, c, fromRight: fr);
+    final c = sg.stitchAt(r, x, fromRight: fr, runs: p.runsAt(sg, r));
+    final span = c == null ? null : sg.stitchSpan(r, c, fromRight: fr, runs: p.runsAt(sg, r));
     if (c == null || span == null) return toast(context, '이 단에서는 뜨지 않는 칸이에요');
     final (t, b) = sg.bandOf(r);
     showCellCompare(context, widget.project, page: sg.page, cell: Rect.fromLTRB(span.$1, t, span.$2, b), label: '$r단 $c번 칸');
@@ -360,6 +421,13 @@ class _KnitScreenState extends State<KnitScreen> {
         _armPin(a.kind!);
       case RowAct.unpin:
         _unpin(a.kind!);
+      case RowAct.pieces:
+        final z = p.zoneAt(p.row) ?? p.splitZones.first;
+        if (await askPieces(context, p, z) && mounted) {
+          setState(() {});
+          _settle();
+          _touch();
+        }
     }
   }
 
@@ -508,6 +576,7 @@ class _KnitScreenState extends State<KnitScreen> {
                       blocks: _s.blocks!,
                       band: p.bandIn(_s),
                       bandX: p.bandXIn(_s),
+                      dim: p.dimIn(_s),
                       zoom: _view.value.getMaxScaleOnAxis(),
                     ),
                   ),
@@ -567,7 +636,7 @@ class _KnitScreenState extends State<KnitScreen> {
                             : _chart(crop),
                   ),
                   if (memoHere != null) MemoCard(memo: memoHere, onTap: _memo),
-                  KnitControls(part: p, onRowCard: _rowMenu, onNext: _next, onPrev: _prev, onMemo: _memo),
+                  KnitControls(part: p, onRowCard: _rowMenu, onNext: _next, onPrev: _prev, onMemo: _memo, onPiece: _switchPiece),
                   if (repBar != null) RepBar(text: repBar, onTap: _reps),
                 ],
               ),

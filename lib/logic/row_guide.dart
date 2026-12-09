@@ -1,5 +1,6 @@
 // 단마다 코 수가 다른 차트의 안내: 되돌아뜨기 구간, 늘림·줄임 위치, 조각별 코 수, 다음 단 예고
 import '../models/models.dart';
+import 'pieces.dart';
 import 'progress.dart';
 
 /// now: 이번 단에서 할 일 (빨강), info: 참고 (회색)
@@ -48,7 +49,7 @@ extension RowGuides on Part {
     if (from < firstRow || to < firstRow || from > lastRow || to > lastRow) return null;
     final sg = segs[segIndexFor(from)];
     if (!identical(sg, segs[segIndexFor(to)]) || sg.cells == null || !sg.contains(from) || !sg.contains(to) || !sg.sameBlock(from, to)) return null;
-    final a = sg.runsIn(from), b = sg.runsIn(to);
+    final a = runsAt(sg, from), b = runsAt(sg, to);
     return (a.first.$1 - b.first.$1, b.last.$2 - a.last.$2);
   }
 
@@ -75,7 +76,7 @@ extension RowGuides on Part {
     if (r < firstRow || r > lastRow) return null;
     final sg = segs[segIndexFor(r)];
     if (sg.cells == null || !sg.contains(r)) return null;
-    final runs = sg.runsIn(r);
+    final runs = runsAt(sg, r);
     if (runs.length < 2) return null;
     final fr = readsFromRight(r);
     final n = [for (final (a, b) in runs) b - a + 1];
@@ -90,6 +91,9 @@ extension RowGuides on Part {
   /// 다음에 뜰 단 (구간 반복 끝이면 그 처음 단). 더 없으면 null
   int? get nextRowNo {
     if (done) return null;
+    // 따로 뜨는 조각의 맨 위 단이면 다음은 다른 조각 (rowGuide가 따로 알린다)
+    final z = apartZone;
+    if (z != null && row == z.to && piecesDone.length < z.count - 1) return null;
     final g = rangeAt(row);
     if (g != null && row == g.to && (g.times == null || iterOf(g) < g.times!)) return g.from;
     if (row < lastRow) return row + 1;
@@ -104,12 +108,21 @@ extension RowGuides on Part {
     final r = row;
     final st = stitchesAt(r);
     if (st == null) return null;
+    // 따로 뜬 조각들을 잇는 단
+    final below = apart ? zoneAt(r - 1) : null;
+    if (below != null && below.to == r - 1 && zoneAt(r) == null) return RowGuide('${below.count == 2 ? '두 조각' : '조각들'}을 이어서 떠요', GuideKind.now);
+    final z = apartZone;
+    if (z != null && r == z.from && r > firstRow && zoneAt(r - 1) == null) return RowGuide('여기서부터 ${pieceLabel ?? '조각'}만 떠요', GuideKind.now);
     final short = shortRows;
     if (short.containsKey(r)) return RowGuide('이 단은 $st코만 떠요', GuideKind.now);
     final prev = stitchesAt(r - 1);
     if (prev != null && !short.containsKey(r - 1) && prev != st) {
       final d = st - prev;
       return RowGuide(_edgeWords(r - 1, r, d) ?? '지난 단보다 ${_verb(d)}', GuideKind.now);
+    }
+    if (z != null && r == z.to) {
+      final left = z.count - 1 - piecesDone.where((k) => k != piece).length;
+      return RowGuide(left > 0 ? '이 조각 마지막 단 · 다음은 다른 조각' : '다음 단에서 ${z.count == 2 ? '두 조각' : '조각들'}을 이어요', GuideKind.info);
     }
     final n = nextRowNo;
     final ns = n == null ? null : stitchesAt(n);
@@ -131,7 +144,7 @@ extension RowGuides on Part {
     if (short.containsKey(row) || short.containsKey(row - 1)) return const [];
     final e = edgeChange(row - 1, row);
     if (e == null) return const [];
-    final runs = sg.runsIn(row);
+    final runs = runsAt(sg, row);
     return [
       if (e.$1 != 0) (sg.lineX(row, runs.first.$1), false, e.$1 < 0),
       if (e.$2 != 0) (sg.lineX(row, runs.last.$2 + 1), true, e.$2 < 0),
@@ -146,7 +159,7 @@ extension RowGuides on Part {
     if (end == null || !sg.contains(end) || !sg.sameBlock(row, end)) return const [];
     final fr = readsFromRight(row);
     return [
-      for (final (a, b) in sg.runsIn(row))
+      for (final (a, b) in runsAt(sg, row))
         if (fr ? sg.knitsCell(end, a - 1) : sg.knitsCell(end, b + 1)) fr ? (sg.lineX(row, a), false) : (sg.lineX(row, b + 1), true),
     ];
   }

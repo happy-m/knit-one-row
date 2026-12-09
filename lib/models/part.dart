@@ -118,6 +118,26 @@ class Part {
   /// 도안 핀 S·E·M1·M2 (웹앱의 part.pins)
   Map<String, KnitPin> pins = {};
 
+  // ---- 두 조각 이상으로 나뉜 단 (예: 뒷판 아래쪽 트임) ----
+
+  /// 나뉜 단을 뜨는 방식: null(아직 안 물음), 'apart'(한 조각씩 따로), 'together'(한 바늘에 같이)
+  String? pieceMode;
+
+  /// 따로 뜰 때 오른쪽 조각부터 뜨는지
+  bool pieceFirstRight = true;
+
+  /// 따로 뜰 때 지금 조각 (왼쪽부터 0)
+  int piece = 0;
+
+  /// 따로 뜰 때 멈춰 둔 다른 조각들의 단
+  Map<int, int> pieceRows = {};
+
+  /// 다 뜬 조각들 (다 뜬 차례로)
+  List<int> piecesDone = [];
+
+  /// 이 조각 상태가 속한 나뉜 구간의 첫 단 (다른 구간에 들어서면 새로 시작한다)
+  int? pieceZone;
+
   Map<String, Object?> toJson() => {
         'id': id,
         'name': name,
@@ -138,6 +158,15 @@ class Part {
           'whole': whole == null ? null : {'times': whole!.times},
         },
         'pins': {for (final e in pins.entries) e.key: e.value.toJson()},
+        if (pieceMode != null)
+          'pieces': {
+            'mode': pieceMode,
+            'firstRight': pieceFirstRight,
+            'piece': piece,
+            'rows': {for (final e in pieceRows.entries) '${e.key}': e.value},
+            'done': piecesDone,
+            'zone': pieceZone,
+          },
       };
 
   /// 같은 격자 설정을 쓰고 진행은 처음부터 (웹앱의 파트 복제)
@@ -153,6 +182,10 @@ class Part {
     rep = 1;
     rr = {};
     mark = null;
+    piece = 0;
+    pieceRows = {};
+    piecesDone = [];
+    pieceZone = null;
   }
 
   static Part fromJson(Map<String, Object?> j) {
@@ -189,7 +222,18 @@ class Part {
       ..whole = (j['reps'] as Map?)?['whole'] == null
           ? null
           : WholeRepeat((((j['reps'] as Map)['whole'] as Map)['times'] as num?)?.toInt())
-      ..pins = {for (final e in ((j['pins'] as Map?) ?? const {}).entries) '${e.key}': KnitPin.fromJson(e.value as Map)};
+      ..pins = {for (final e in ((j['pins'] as Map?) ?? const {}).entries) '${e.key}': KnitPin.fromJson(e.value as Map)}
+      .._readPieces(j['pieces']);
+  }
+
+  void _readPieces(Object? v) {
+    if (v is! Map) return;
+    pieceMode = v['mode'] as String?;
+    pieceFirstRight = v['firstRight'] as bool? ?? true;
+    piece = (v['piece'] as num?)?.toInt() ?? 0;
+    pieceRows = {for (final e in ((v['rows'] as Map?) ?? const {}).entries) int.parse('${e.key}'): (e.value as num).toInt()};
+    piecesDone = [for (final x in (v['done'] as List? ?? const [])) (x as num).toInt()];
+    pieceZone = (v['zone'] as num?)?.toInt();
   }
 
   /// 상태: 격자 맞추기 전(setup), 다 뜸(done), 진행 중(active), 아직 시작 전(ready). 웹앱의 partStatus와 같다

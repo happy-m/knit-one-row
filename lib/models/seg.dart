@@ -99,12 +99,12 @@ class Seg {
   }
 
   /// 그 단에서 뜨는 칸들 (덩어리 왼쪽부터 센 칸 번호, 왼쪽부터 차례로)
-  List<int> insideCells(int row) {
+  List<int> insideCells(int row, {List<(int, int)>? runs}) {
     final (b, i) = _lineOf(row);
-    final c = cells;
-    if (c == null || i >= c.length) return [for (var j = 0; j < b.cols; j++) j];
+    final c = runs ?? (cells == null || i >= cells!.length ? null : cells![i]);
+    if (c == null) return [for (var j = 0; j < b.cols; j++) j];
     return [
-      for (final (l, r) in c[i])
+      for (final (l, r) in c)
         for (var j = l; j <= r && j < b.cols; j++) j,
     ];
   }
@@ -154,7 +154,7 @@ class Seg {
   }
 
   /// 칸 위치 → 그 단의 코 번호. 뜨기 시작하는 쪽 끝이 1번 (fromRight면 오른쪽 끝). 뜨지 않는 칸이면 null
-  int? stitchAt(int row, double x, {required bool fromRight}) {
+  int? stitchAt(int row, double x, {required bool fromRight, List<(int, int)>? runs}) {
     final (b, _) = _lineOf(row);
     var j = 0;
     var bd = double.infinity;
@@ -165,15 +165,15 @@ class Seg {
         j = k;
       }
     }
-    final inside = insideCells(row);
+    final inside = insideCells(row, runs: runs);
     final at = inside.indexOf(j);
     if (at < 0) return null;
     return fromRight ? inside.length - at : at + 1;
   }
 
   /// 그 단의 n번 코 칸의 왼쪽·오른쪽 위치
-  (double, double)? stitchSpan(int row, int n, {required bool fromRight}) {
-    final inside = insideCells(row);
+  (double, double)? stitchSpan(int row, int n, {required bool fromRight, List<(int, int)>? runs}) {
+    final inside = insideCells(row, runs: runs);
     if (n < 1 || n > inside.length) return null;
     final j = inside[fromRight ? inside.length - n : n - 1];
     final (b, _) = _lineOf(row);

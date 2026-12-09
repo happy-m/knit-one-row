@@ -15,8 +15,12 @@ class ChartPainter extends CustomPainter {
     this.showLines = false,
     this.band,
     this.bandX,
+    this.dim = const [],
     this.zoom = 1,
   });
+
+  /// 흐리게 덮을 자리 (따로 뜰 때 다른 조각들, 쪽 기준)
+  final List<Rect> dim;
 
   /// 지금 단 띠를 칠할 가로 범위들 (뜨는 칸 조각마다, 쪽 기준). null이면 화면 너비 전체
   final List<(double, double)>? bandX;
@@ -53,6 +57,9 @@ class ChartPainter extends CustomPainter {
     canvas.drawImageRect(img, src, dst, Paint()..filterQuality = FilterQuality.medium);
     double x(double v) => (v - view.left) / view.width * size.width;
     double y(double v) => (v - view.top) / view.height * size.height;
+    for (final d in dim) {
+      canvas.drawRect(Rect.fromLTRB(x(d.left), y(d.top), x(d.right), y(d.bottom)), Paint()..color = Palette.ground.withValues(alpha: 0.72));
+    }
     if (showLines) {
       final p = Paint()
         ..color = Palette.mark.withValues(alpha: 0.8)

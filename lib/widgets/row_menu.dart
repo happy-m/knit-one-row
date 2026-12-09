@@ -1,13 +1,15 @@
 // 단 카드를 눌렀을 때 뜨는 도구 목록: 단 이동, 메모, 반복, 핀 네 칸 (웹앱 knit/shell.js의 rowMenu)
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/pieces.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'dialogs.dart';
 import 'icons.dart';
+import 'pieces_sheet.dart';
 
-enum RowAct { jump, memo, reps, memoList, pin, unpin }
+enum RowAct { jump, memo, reps, memoList, pin, unpin, pieces }
 
 /// 고른 동작. pin·unpin이면 kind에 핀 종류(S·E·M1·M2)
 typedef RowAction = ({RowAct act, String? kind});
@@ -15,7 +17,9 @@ typedef RowAction = ({RowAct act, String? kind});
 RowAction _a(RowAct act, [String? kind]) => (act: act, kind: kind);
 
 Future<RowAction?> rowMenu(BuildContext context, Part part, int row) async {
-  final v = await showSheet<RowAction>(context, '지금 $row단', (ctx) {
+  final pl = part.pieceLabel;
+  final split = part.splitZones.isNotEmpty;
+  final v = await showSheet<RowAction>(context, '지금 $row단${pl == null ? '' : ' · $pl'}', (ctx) {
     void pick(RowAction a) => Navigator.of(ctx).pop(a);
     Widget tool(String icon, String label, RowAct act) => Expanded(
           child: SheetTile(
@@ -52,6 +56,16 @@ Future<RowAction?> rowMenu(BuildContext context, Part part, int row) async {
         ],
       ]),
       const SizedBox(height: 8),
+      if (split)
+        SheetRow(
+          onTap: () => pick(_a(RowAct.pieces)),
+          child: Row(
+            children: [
+              const Expanded(child: Text('나뉜 조각 뜨는 방식', style: TextStyle(fontSize: 16, color: Palette.ink))),
+              Text('${piecesModeLabel(part)} ›', style: const TextStyle(fontSize: 14, color: Palette.muted)),
+            ],
+          ),
+        ),
     ];
   });
   if (v == null || v.act != RowAct.unpin || !context.mounted) return v;
