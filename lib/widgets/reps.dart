@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 import '../logic/progress.dart';
-import '../logic/rep_text.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import 'common.dart';
