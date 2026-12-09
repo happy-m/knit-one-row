@@ -51,21 +51,12 @@ void main() {
     ], cols: 10)
       ..row = 1;
     expect(p.rowGuide!.text, '1코 줄임');
-    final m = p.shapeMarksIn(p.segs[0]);
-    expect(m.length, 1);
-    expect(m.single.$2, isTrue); // 오른쪽
-    expect(m.single.$3, isTrue); // 줄임
   });
 
-  test('줄이는 곳 표시는 되돌아뜨기 단에는 없다', () {
+  test('뒤집는 곳: 차트에 되돌아뜨기 기호가 있을 때만', () {
     final p = chart(lines())..row = 2;
-    expect(p.shapeMarksIn(p.segs[0]), isEmpty);
-    expect((p..row = 5).shapeMarksIn(p.segs[0]).length, 2);
-    expect((p..row = 6).shapeMarksIn(p.segs[0]), isEmpty);
-  });
-
-  test('뒤집는 곳: 뜨는 방향의 끝', () {
-    final p = chart(lines())..row = 2;
+    expect(p.turnsIn(p.segs[0]), isEmpty);
+    p.segs[0].shortMarks = true;
     final t = p.turnsIn(p.segs[0]);
     expect(t.length, 1);
     expect(t.single.$2, !p.readsFromRight(2));
@@ -79,7 +70,7 @@ void main() {
       [(0, 3), (6, 8)],
     ], cols: 10);
     final t = p.piecesText(3)!;
-    expect(t, p.readsFromRight(3) ? '오른쪽 3코 · 왼쪽 4코' : '왼쪽 4코 · 오른쪽 3코');
+    expect(t, p.readsFromRight(3) ? '3코 · 4코' : '4코 · 3코');
     expect((p..row = 3).rowGuide!.text, t);
   });
 
@@ -98,8 +89,5 @@ void main() {
     ], cols: 10);
     expect((p..row = 1).rowGuide!.text, '다음 단 2코 늘림');
     expect((p..row = 2).rowGuide!.text, '2코 늘림');
-    final m = p.shapeMarksIn(p.segs[0]);
-    expect(m.length, 2);
-    expect(m.every((e) => !e.$3), isTrue); // 늘림은 바깥쪽을 가리킨다
   });
 }

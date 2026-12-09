@@ -36,10 +36,10 @@ void main() {
     expect(p.pieceLabel, isNull);
   });
 
-  test('따로: 오른쪽 조각 다 뜨면 왼쪽 1단으로, 다 뜨면 이어서', () {
+  test('따로: 첫째 조각(차트 오른쪽)을 다 뜨면 둘째 조각 1단으로, 다 뜨면 이어서', () {
     final p = split()..setPieceMode('apart');
     expect(p.piece, 1);
-    expect(p.pieceLabel, '오른쪽 조각');
+    expect(p.pieceLabel, '첫째 조각');
     expect(p.stitchesAt(1), 4);
     for (var i = 0; i < 3; i++) {
       p.nextRow();
@@ -48,7 +48,7 @@ void main() {
     expect(p.nextRow(), StepResult.piece);
     expect((p.row, p.piece), (1, 0));
     expect(p.piecesDone, [1]);
-    expect(p.pieceLabel, '왼쪽 조각');
+    expect(p.pieceLabel, '둘째 조각');
     for (var i = 0; i < 3; i++) {
       p.nextRow();
     }
@@ -68,9 +68,10 @@ void main() {
     expect(p.piecesDone, isEmpty);
   });
 
-  test('왼쪽부터 고를 수 있다', () {
+  test('차트 왼쪽 조각부터 고를 수 있다', () {
     final p = split()..setPieceMode('apart', firstRight: false);
-    expect(p.pieceLabel, '왼쪽 조각');
+    expect(p.piece, 0);
+    expect(p.pieceLabel, '첫째 조각');
   });
 
   test('조각 바꾸기: 조각마다 멈춘 단을 기억한다', () {

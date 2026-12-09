@@ -218,10 +218,10 @@ class _KnitScreenState extends State<KnitScreen> {
     final others = _c.otherPieces;
     if (others.isEmpty) return;
     var to = others.length == 1 ? others.single : null;
-    if (to == null) {
-      final count = others.length + 1;
+    final z = _p.apartZone;
+    if (to == null && z != null) {
       to = await sheet<int>(context, '바꿔 뜰 조각', [
-        for (final k in others) SheetItem('${pieceName(k, count)} 조각', k),
+        for (final k in others) SheetItem('${_p.pieceName(k, z)} 조각', k),
       ]);
     }
     if (to != null && mounted) _c.switchPiece(to);

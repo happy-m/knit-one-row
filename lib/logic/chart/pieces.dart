@@ -12,8 +12,8 @@ class SplitZone {
   bool contains(int r) => r >= from && r <= to;
 }
 
-/// 조각 이름 (차트 기준): 두 조각이면 왼쪽·오른쪽, 더 많으면 1번·2번…
-String pieceName(int i, int count) => count == 2 ? (i == 0 ? '왼쪽' : '오른쪽') : '${i + 1}번';
+/// 조각을 뜨는 차례로 부르는 말 (차트의 오른쪽·왼쪽은 입었을 때와 반대일 수 있어 쓰지 않는다)
+const _ordinals = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째'];
 
 /// 차트에서 계산한 값을 화면을 그릴 때마다 다시 세지 않게 둔다. key의 값이 하나라도 바뀌면 다시 센다
 /// (칸 목록은 새로 찾을 때 통째로 바뀌므로 같은 객체인지로 견준다)
@@ -81,6 +81,17 @@ extension Pieces on Part {
   /// 따로 뜰 때 처음 뜨는 조각
   int firstPiece(SplitZone z) => pieceFirstRight ? z.count - 1 : 0;
 
+  /// 따로 뜰 때 조각을 뜨는 차례 (조각 번호들, 먼저 뜨는 것부터)
+  List<int> pieceOrder(SplitZone z) => [
+        for (var k = 0; k < z.count; k++) (firstPiece(z) + (pieceFirstRight ? -k : k)) % z.count,
+      ];
+
+  /// 조각 이름: 뜨는 차례로 ('첫째', '둘째')
+  String pieceName(int i, SplitZone z) {
+    final k = pieceOrder(z).indexOf(i);
+    return k >= 0 && k < _ordinals.length ? _ordinals[k] : '${k + 1}번째';
+  }
+
   /// 지금 단이 다른 나뉜 구간에 들어섰으면 조각 상태를 새로 시작한다
   void syncPieces() {
     final z = zoneAt(row);
@@ -105,7 +116,7 @@ extension Pieces on Part {
   /// 지금 조각 이름 ('오른쪽 조각'). 따로 뜨는 중이 아니면 null
   String? get pieceLabel {
     final z = apartZone;
-    return z == null ? null : '${pieceName(piece.clamp(0, z.count - 1), z.count)} 조각';
+    return z == null ? null : '${pieceName(piece.clamp(0, z.count - 1), z)} 조각';
   }
 
   /// 그 단에서 볼 뜨는 칸 구간들: 따로 뜨는 중이면 지금 조각만
@@ -137,8 +148,8 @@ extension Pieces on Part {
     if (!piecesDone.contains(piece)) piecesDone.add(piece);
     pieceRows.remove(piece);
     final rest = [
-      for (var k = 0; k < z.count; k++)
-        if (!piecesDone.contains((firstPiece(z) + (pieceFirstRight ? -k : k)) % z.count)) (firstPiece(z) + (pieceFirstRight ? -k : k)) % z.count,
+      for (final k in pieceOrder(z))
+        if (!piecesDone.contains(k)) k,
     ];
     if (rest.isEmpty) return false;
     piece = rest.first;

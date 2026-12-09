@@ -1,4 +1,4 @@
-// 단마다 코 수가 다른 차트의 안내: 되돌아뜨기 구간, 늘림·줄임 위치, 조각별 코 수, 다음 단 예고
+// 단마다 코 수가 다른 차트의 안내: 되돌아뜨기 구간, 늘림·줄임, 조각별 코 수, 다음 단 예고
 import '../../models/models.dart';
 import '../progress.dart';
 import 'pieces.dart';
@@ -48,31 +48,18 @@ extension RowGuides on Part {
     return out;
   }
 
-  /// from 단에서 to 단으로 오며 왼쪽 끝·오른쪽 끝에서 몇 코 늘었는지 (줄면 음수). 견줄 수 없으면 null
-  (int, int)? edgeChange(int from, int to) {
-    if (from < firstRow || to < firstRow || from > lastRow || to > lastRow) return null;
-    final sg = segs[segIndexFor(from)];
-    if (!identical(sg, segs[segIndexFor(to)]) || sg.cells == null || !sg.contains(from) || !sg.contains(to) || !sg.sameBlock(from, to)) return null;
-    final a = runsAt(sg, from), b = runsAt(sg, to);
-    return (a.first.$1 - b.first.$1, b.last.$2 - a.last.$2);
-  }
-
   String _verb(int d) => '${d.abs()}코 ${d < 0 ? '줄임' : '늘림'}';
 
-  /// 한 단이 여러 조각이면 조각별 코 수, 그 단을 뜨는 순서대로 ('오른쪽 36코 · 왼쪽 36코'). 한 조각이면 null
+  /// 한 단이 여러 조각이면 조각별 코 수, 그 단을 뜨는 순서대로 ('36코 · 36코'). 한 조각이면 null.
+  /// 차트의 오른쪽·왼쪽은 입었을 때와 반대일 수 있어 숫자만 보인다
   String? piecesText(int r) {
     if (r < firstRow || r > lastRow) return null;
     final sg = segs[segIndexFor(r)];
     if (sg.cells == null || !sg.contains(r)) return null;
     final runs = runsAt(sg, r);
     if (runs.length < 2) return null;
-    final fr = readsFromRight(r);
     final n = [for (final (a, b) in runs) b - a + 1];
-    final ordered = fr ? n.reversed.toList() : n;
-    if (runs.length == 2) {
-      final names = fr ? const ['오른쪽', '왼쪽'] : const ['왼쪽', '오른쪽'];
-      return '${names[0]} ${ordered[0]}코 · ${names[1]} ${ordered[1]}코';
-    }
+    final ordered = readsFromRight(r) ? n.reversed : n;
     return ordered.map((x) => '$x코').join(' · ');
   }
 
@@ -144,24 +131,11 @@ extension RowGuides on Part {
   /// 따로 뜨는 조각 구간의 안과 밖을 견주지 않는다 (조각과 이어 뜬 단은 코 수가 원래 다르다)
   bool _sameZone(int a, int b) => !apart || identical(zoneAt(a), zoneAt(b));
 
-  /// 지금 단에서 늘리거나 줄이는 끝: (선 위치, 오른쪽 끝인지, 줄임인지)
-  List<(double, bool, bool)> shapeMarksIn(Seg sg) {
-    if (done || sg.cells == null || !sg.contains(row)) return const [];
-    final sh = _shapingAt(row);
-    if (sh == null) return const [];
-    final e = edgeChange(sh.$1, sh.$2);
-    if (e == null) return const [];
-    final runs = runsAt(sg, row);
-    return [
-      if (e.$1 != 0) (sg.lineX(row, runs.first.$1), false, e.$1 < 0),
-      if (e.$2 != 0) (sg.lineX(row, runs.last.$2 + 1), true, e.$2 < 0),
-    ];
-  }
-
   /// 되돌아뜨기 단에서 뒤집는 곳: (선 위치, 그 오른쪽에 표시하는지).
   /// 조각마다 뜨는 방향의 끝 칸 너머가 구간이 끝난 단에서는 뜨는 칸이면 거기서 뒤집는다
   List<(double, bool)> turnsIn(Seg sg) {
-    if (done || sg.cells == null || !sg.contains(row)) return const [];
+    // 차트에 되돌아뜨기 기호가 있을 때만 (코 수만 보고 짐작한 되돌아뜨기는 틀릴 수 있다)
+    if (done || sg.cells == null || !sg.shortMarks || !sg.contains(row)) return const [];
     final end = shortRows[row];
     if (end == null || !sg.contains(end) || !sg.sameBlock(row, end)) return const [];
     final fr = readsFromRight(row);

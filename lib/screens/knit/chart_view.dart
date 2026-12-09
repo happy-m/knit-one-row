@@ -86,7 +86,6 @@ class KnitChartView extends StatelessWidget {
                       ],
                       rowLabel: p.done ? null : '${p.row}단',
                       rowArrow: (p.round ?? false) || p.rightSideNow ? '←' : '→',
-                      shapeMarks: p.shapeMarksIn(sg),
                       turns: p.turnsIn(sg),
                     ),
                   ),

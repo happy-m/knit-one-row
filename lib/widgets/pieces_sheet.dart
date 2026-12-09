@@ -77,7 +77,7 @@ class _PiecesSheetState extends State<_PiecesSheet> {
                     const SizedBox(height: 6),
                     Choice<bool>(
                       value: _firstRight,
-                      options: two ? const {true: '오른쪽', false: '왼쪽'} : {false: '1번', true: '${z.count}번'},
+                      options: two ? const {true: '차트 오른쪽', false: '차트 왼쪽'} : const {false: '차트 왼쪽 끝', true: '차트 오른쪽 끝'},
                       onChanged: (v) => setState(() => _firstRight = v),
                     ),
                   ],

@@ -162,7 +162,7 @@ class KnitController extends ChangeNotifier {
     // 평소에는 알림 없이 넘어간다. 반복이 새로 시작되거나 조각이 바뀔 때만 짧게 알린다
     if (res == StepResult.piece) {
       final z = part.zoneAt(part.row);
-      final was = part.piecesDone.isEmpty || z == null ? '' : '${pieceName(part.piecesDone.last, z.count)} 조각을 다 떴어요 · ';
+      final was = part.piecesDone.isEmpty || z == null ? '' : '${part.pieceName(part.piecesDone.last, z)} 조각을 다 떴어요 · ';
       _emit(KnitMessage('$was이제 ${part.pieceLabel} ${part.row}단부터 떠요', duration: const Duration(seconds: 4)));
       return;
     }

@@ -112,10 +112,13 @@ void main() {
     });
 
     test('저장했다 읽어도 그대로', () {
-      final s = seg()..cellsChecked = true;
+      final s = seg()
+        ..cellsChecked = true
+        ..shortMarks = true;
       final t = Seg.fromJson(s.toJson());
       expect(t.cells, s.cells);
       expect(t.cellsChecked, isTrue);
+      expect(t.shortMarks, isTrue);
     });
   });
 

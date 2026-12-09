@@ -156,7 +156,7 @@ void main() {
       expect(r.c.otherPieces, [0]);
       r.c.switchPiece(0);
       expect((p.row, p.piece), (1, 0));
-      expect(r.messages.last, '왼쪽 조각 1단으로 바꿨어요');
+      expect(r.messages.last, '둘째 조각 1단으로 바꿨어요');
     });
 
     test('한 조각을 다 뜨면 다음 조각으로 넘어가며 알린다', () {
@@ -166,7 +166,7 @@ void main() {
         r.c.next();
       }
       expect((p.row, p.piece), (1, 0));
-      expect(r.messages.last, '오른쪽 조각을 다 떴어요 · 이제 왼쪽 조각 1단부터 떠요');
+      expect(r.messages.last, '첫째 조각을 다 떴어요 · 이제 둘째 조각 1단부터 떠요');
     });
 
     test('정하고 나면 지금 단을 따라가고 저장한다', () {

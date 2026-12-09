@@ -125,12 +125,8 @@ class ChartMarksPainter extends CustomPainter {
     this.pins = const [],
     this.rowLabel,
     this.rowArrow = '←',
-    this.shapeMarks = const [],
     this.turns = const [],
   });
-
-  /// 늘리거나 줄이는 끝: (선 위치, 오른쪽 끝인지, 줄임인지). 그 끝 바깥에 빨간 삼각형
-  final List<(double, bool, bool)> shapeMarks;
 
   /// 되돌아뜨기에서 뒤집는 곳: (선 위치, 그 오른쪽에 붙이는지). 모카색 '↩ 뒤집기'
   final List<(double, bool)> turns;
@@ -253,29 +249,7 @@ class ChartMarksPainter extends CustomPainter {
       )..layout();
       tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
     }
-    // 늘림·줄임 끝: 칸 바깥에 빨간 삼각형 (줄이면 안쪽, 늘리면 바깥쪽을 가리킨다)
     final sb = band;
-    if (sb != null) {
-      final top = y(sb.$1), bot = y(sb.$2);
-      final cy = (top + bot) / 2;
-      final h = ((bot - top) * 0.7).clamp(8.0, 14.0);
-      final w = h * 0.8;
-      for (final (lx, right, inward) in shapeMarks) {
-        final ex = x(lx);
-        // 삼각형이 놓이는 칸 바깥 자리 (끝 선에서 2px 떨어진 곳)
-        final near = right ? ex + 2 : ex - 2, far = right ? ex + 2 + w : ex - 2 - w;
-        // 줄임은 끝 선 쪽(안쪽)을, 늘림은 바깥쪽을 뾰족하게
-        final tipX = inward ? near : far, baseX = inward ? far : near;
-        canvas.drawPath(
-          Path()
-            ..moveTo(baseX, cy - h / 2)
-            ..lineTo(tipX, cy)
-            ..lineTo(baseX, cy + h / 2)
-            ..close(),
-          Paint()..color = Palette.mark,
-        );
-      }
-    }
     // 지금 단 꼬리표: 화면 왼쪽 끝에 붙어 지금 단 높이를 따라간다. 화면 밖이면 위·아래 끝에 ↑/↓
     final rb = band, label = rowLabel;
     if (rb != null && label != null) {

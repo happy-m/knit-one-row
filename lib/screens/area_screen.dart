@@ -138,12 +138,14 @@ class _AreaScreenState extends State<AreaScreen> {
     setState(() => _finding = true);
     Detected? found;
     List<List<(int, int)>>? cells;
+    var marks = false;
     try {
       final page = (await widget.project.openDoc()).pages[sg.page - 1];
       found = await detectGrid(page, area);
       // 단마다 실제로 뜨는 칸 (옆선에서 늘리고 줄이는 차트)
       final g = found == null ? null : await renderGray(page, longSide: 2000);
       if (g != null) cells = findInsideCells(g.$1, g.$2, g.$3, found!.blocks);
+      if (found != null) marks = await hasShortRowMarks(page, found.bounds);
     } catch (_) {
       // 찾지 못했으면 직접 맞추기로 간다
     }
@@ -175,6 +177,7 @@ class _AreaScreenState extends State<AreaScreen> {
       ..calCols = null
       ..blocks = g.blocks
       ..cells = cells
+      ..shortMarks = marks
       ..cellsChecked = true
       ..rowStart = start
       ..colStart = g.numbers.colStart
