@@ -50,13 +50,12 @@ extension RowGuides on Part {
 
   String _verb(int d) => '${d.abs()}코 ${d < 0 ? '줄임' : '늘림'}';
 
-  /// 늘림·줄임 안내 문구. 양 끝에서 같은 수만큼 바뀌면 '양쪽 1코씩 줄임', 아니면 합친 코 수 ('1코 줄임').
-  /// 어느 쪽 끝인지는 차트를 잘못 읽을 수 있어 말하지 않는다
+  /// 늘림·줄임 안내 문구. 양 끝에서 같은 수만큼 바뀌면 한쪽 기준 코 수 ('1코 줄임'), 아니면 합친 코 수 ('3코 줄임').
+  /// 어느 쪽 끝인지(양쪽·오른쪽 등)는 차트를 잘못 읽을 수 있어 말하지 않는다
   String _shapeText((int, int, int) sh) {
     final (lo, hi, d) = sh;
     final side = _perSide(lo, hi);
-    if (side != null && side * 2 == d) return '양쪽 ${side.abs()}코씩 ${side < 0 ? '줄임' : '늘림'}';
-    return _verb(d);
+    return _verb(side != null && side * 2 == d ? side : d);
   }
 
   /// 아래 단 lo와 위 단 hi의 양 끝이 같은 수만큼 바뀌었으면 그 수 (한쪽 기준, 늘면 양수). 아니면 null
