@@ -95,21 +95,31 @@ class RowCard extends StatelessWidget {
                   if (p.pieceLabel == null)
                     Text(p.done ? '완료' : '지금', style: small)
                   else
-                    Flexible(
-                      child: Semantics(
-                        button: true,
-                        label: '${p.pieceLabel} · 다른 조각으로 바꾸기',
-                        child: GestureDetector(
-                          onTap: onPiece,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(color: const Color(0xFFF3EEEA), borderRadius: BorderRadius.circular(999)),
-                            child: Text('${p.pieceLabel} ⇄', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Palette.mocha)),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Semantics(
+                          button: true,
+                          label: '${p.pieceLabel} · 다른 조각으로 바꾸기',
+                          child: GestureDetector(
+                            onTap: onPiece,
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(8, 2, 7, 2),
+                              decoration: BoxDecoration(color: const Color(0xFFF3EEEA), borderRadius: BorderRadius.circular(999)),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(child: Text(p.pieceLabel!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Palette.mocha))),
+                                  const SizedBox(width: 3),
+                                  const LineIcon(Ico.swap, size: 12, stroke: 2.4, color: Palette.mocha),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  const Spacer(),
+                  if (p.pieceLabel == null) const Spacer(),
                   const LineIcon(Ico.edit, size: 14, color: Palette.ink),
                   const SizedBox(width: 3),
                   const Text('이동·핀', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Palette.ink)),
