@@ -36,9 +36,9 @@ void main() {
     expect((p..row = 2).rowGuide!.kind, GuideKind.now);
     expect(at(3), '이 단은 13코만 떠요');
     expect(at(4), isNull);
-    expect(at(5), '다음 단 2코 줄임 · 양쪽 끝');
+    expect(at(5), '다음 단 양끝 1코씩 줄임');
     expect((p..row = 5).rowGuide!.kind, GuideKind.info);
-    expect(at(6), '지난 단보다 2코 줄임 · 양쪽 끝');
+    expect(at(6), '양끝 1코씩 줄임');
     expect(at(1), '다음 단은 10코만 떠요');
   });
 
@@ -48,7 +48,7 @@ void main() {
       [(0, 8)],
     ], cols: 10)
       ..row = 2;
-    expect(p.rowGuide!.text, '지난 단보다 1코 줄임 · 오른쪽 끝');
+    expect(p.rowGuide!.text, '오른쪽 끝 1코 줄임');
     final m = p.shapeMarksIn(p.segs[0]);
     expect(m.length, 1);
     expect(m.single.$2, isTrue); // 오른쪽

@@ -134,7 +134,7 @@ class RowCard extends StatelessWidget {
               if (guide != null)
                 Text(
                   guide.text,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: guide.kind == GuideKind.now
                       ? const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.mark)
