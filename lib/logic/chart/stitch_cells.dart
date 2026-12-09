@@ -37,6 +37,7 @@ List<List<(int, int)>>? findInsideCells(Uint8List gray, int w, int h, List<GridB
   final out = <List<(int, int)>>[];
   var found = 0, total = 0;
   for (final b in blocks) {
+    final lines = <List<(int, int)>>[];
     for (var i = 0; i < b.rows; i++) {
       final y0 = b.ys[i], y1 = b.ys[i + 1];
       final runs = <(int, int)>[];
@@ -53,11 +54,37 @@ List<List<(int, int)>>? findInsideCells(Uint8List gray, int w, int h, List<GridB
       }
       if (start != null) runs.add((start, b.cols - 1));
       total += b.cols;
+      lines.add(runs);
+    }
+    for (final runs in dropFloatingRuns(lines)) {
       out.add(runs.isEmpty ? [(0, b.cols - 1)] : runs);
     }
   }
   // 뜨는 칸이 전체의 3분의 1도 안 되면 선을 제대로 못 읽은 것
   if (total == 0 || found * 3 < total) return null;
+  return out;
+}
+
+/// 위·아래 줄 어디에도 닿지 않는 칸 구간을 뺀다. 한 덩어리의 줄들(위에서부터)을 받는다.
+/// 두 조각 사이에 인쇄된 '감아코 코수 1~40' 같은 숫자 칸은 테두리가 있어 뜨는 칸처럼 보이지만,
+/// 위·아래 단과 이어지지 않는다. 그 줄에 위·아래와 이어진 구간이 하나라도 있을 때만 뺀다
+/// (줄 전체가 떠 있으면 선을 잘못 읽은 것일 수 있어 그대로 둔다)
+List<List<(int, int)>> dropFloatingRuns(List<List<(int, int)>> lines) {
+  if (lines.length < 2) return lines;
+  bool touches((int, int) a, List<(int, int)> other) => other.any((o) => a.$1 <= o.$2 && o.$1 <= a.$2);
+  final out = <List<(int, int)>>[];
+  for (var i = 0; i < lines.length; i++) {
+    final runs = lines[i];
+    if (runs.length < 2) {
+      out.add(runs);
+      continue;
+    }
+    final kept = [
+      for (final a in runs)
+        if ((i > 0 && touches(a, lines[i - 1])) || (i < lines.length - 1 && touches(a, lines[i + 1]))) a,
+    ];
+    out.add(kept.isEmpty ? runs : kept);
+  }
   return out;
 }
 

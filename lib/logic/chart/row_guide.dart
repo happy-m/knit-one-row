@@ -50,6 +50,27 @@ extension RowGuides on Part {
 
   String _verb(int d) => '${d.abs()}코 ${d < 0 ? '줄임' : '늘림'}';
 
+  /// 늘림·줄임 안내 문구. 양 끝에서 같은 수만큼 바뀌면 '양쪽 1코씩 줄임', 아니면 합친 코 수 ('1코 줄임').
+  /// 어느 쪽 끝인지는 차트를 잘못 읽을 수 있어 말하지 않는다
+  String _shapeText((int, int, int) sh) {
+    final (lo, hi, d) = sh;
+    final side = _perSide(lo, hi);
+    if (side != null && side * 2 == d) return '양쪽 ${side.abs()}코씩 ${side < 0 ? '줄임' : '늘림'}';
+    return _verb(d);
+  }
+
+  /// 아래 단 lo와 위 단 hi의 양 끝이 같은 수만큼 바뀌었으면 그 수 (한쪽 기준, 늘면 양수). 아니면 null
+  int? _perSide(int lo, int hi) {
+    if (lo < firstRow || hi > lastRow) return null;
+    final sg = segs[segIndexFor(lo)];
+    if (!identical(sg, segs[segIndexFor(hi)]) || sg.cells == null) return null;
+    if (!sg.contains(lo) || !sg.contains(hi) || !sg.sameBlock(lo, hi)) return null;
+    final a = runsAt(sg, lo), b = runsAt(sg, hi);
+    if (a.isEmpty || a.length != b.length) return null;
+    final left = a.first.$1 - b.first.$1, right = b.last.$2 - a.last.$2;
+    return left == right && left != 0 ? left : null;
+  }
+
   /// 한 단이 여러 조각이면 조각별 코 수, 그 단을 뜨는 순서대로 ('36코 · 36코'). 한 조각이면 null.
   /// 차트의 오른쪽·왼쪽은 입었을 때와 반대일 수 있어 숫자만 보인다
   String? piecesText(int r) {
@@ -94,7 +115,7 @@ extension RowGuides on Part {
     final sh = _shapingAt(r);
     if (sh != null) {
       // 어느 쪽 끝인지는 차트를 잘못 읽을 수 있어 말하지 않는다
-      return RowGuide(_verb(sh.$3), GuideKind.now);
+      return RowGuide(_shapeText(sh), GuideKind.now);
     }
     if (z != null && r == z.to) {
       final left = z.count - 1 - piecesDone.where((k) => k != piece).length;
@@ -106,7 +127,7 @@ extension RowGuides on Part {
       if (short.containsKey(n)) return RowGuide('다음 단은 $ns코만 떠요', GuideKind.info);
       final nsh = _shapingAt(n);
       if (nsh != null) {
-        return RowGuide('다음 단 ${_verb(nsh.$3)}', GuideKind.info);
+        return RowGuide('다음 단 ${_shapeText(nsh)}', GuideKind.info);
       }
     }
     final pc = piecesText(r);
