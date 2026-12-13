@@ -15,6 +15,7 @@ import 'doc_screen.dart';
 import 'info_screen.dart';
 import 'open_part.dart';
 import 'part_add_screen.dart';
+import 'text/text_area_screen.dart';
 
 class ProjectScreen extends StatefulWidget {
   const ProjectScreen({super.key, required this.project});
@@ -92,7 +93,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final p = widget.project;
     final i = p.parts.indexOf(part);
     final v = await sheet(context, part.name, [
-      const SheetItem('격자 다시 맞추기', 'cal'),
+      SheetItem(part.isText ? '설명 영역 다시 잡기' : '격자 다시 맞추기', 'cal'),
       const SheetItem('이름·형태·쪽 고치기', 'edit'),
       SheetItem(part.memos.isEmpty ? '단 메모 달기' : '단 메모 (${part.memos.length}개)', 'memos'),
       const SheetItem('복제 (왼팔·오른팔처럼 같은 차트를 한 번 더)', 'dup'),
@@ -104,7 +105,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
     if (!mounted || v == null) return;
     switch (v) {
       case 'cal':
-        return _go(AreaScreen(project: p, part: part));
+        return _go(part.isText ? TextAreaScreen(project: p, part: part) : AreaScreen(project: p, part: part));
       case 'edit':
         return _go(PartAddScreen(project: p, part: part));
       case 'memos':
@@ -157,8 +158,13 @@ class _ProjectScreenState extends State<ProjectScreen> {
 
   String _meta(Part x) {
     final bits = <String>[];
-    if (x.ready) bits.add((x.round ?? false) ? '원통' : '평면');
-    if (x.hasGrid) bits.add('${x.firstRow}~${x.lastRow}단');
+    if (x.isText) {
+      bits.add('글 설명');
+      if (x.goal != null) bits.add('목표 ${x.goal}단');
+    } else {
+      if (x.ready) bits.add((x.round ?? false) ? '원통' : '평면');
+      if (x.hasGrid) bits.add('${x.firstRow}~${x.lastRow}단');
+    }
     bits.add(x.pagesLabel);
     if (x.ranges.isNotEmpty) bits.add('구간 반복 ${x.ranges.length}개');
     if (x.whole != null) bits.add('전체 ${x.whole!.times == null ? '횟수 미정' : '${x.whole!.times}번'}');
@@ -214,7 +220,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   ),
                   const SizedBox(width: 8),
                   if (x.status == PartStatus.active)
-                    Text('${x.row}/${x.lastRow}', style: numStyle(size: 14, color: current ? Palette.ink : Palette.muted))
+                    Text(x.totalRows == null ? '${x.row}단' : '${x.row}/${x.totalRows}', style: numStyle(size: 14, color: current ? Palette.ink : Palette.muted))
                   else
                     PartBadge(part: x),
                   IconBtn(paths: Ico.more, label: '${x.name} 설정', onTap: () => _partMenu(x)),

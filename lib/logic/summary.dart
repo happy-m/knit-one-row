@@ -45,8 +45,8 @@ ProjectSummary summarize(Project p, {DateTime? now}) {
     switch (cur.status) {
       case PartStatus.setup:
         badge = CardBadge.needsGrid;
-        badgeText = '격자 필요';
-        sub = '${cur.name} · 격자 맞추기가 남았어요';
+        badgeText = cur.isText ? '영역 필요' : '격자 필요';
+        sub = '${cur.name} · ${cur.isText ? '설명 영역 잡기' : '격자 맞추기'}가 남았어요';
       case PartStatus.done:
         badge = CardBadge.done;
         badgeText = '완료';
@@ -57,7 +57,7 @@ ProjectSummary summarize(Project p, {DateTime? now}) {
           badge = CardBadge.row;
           badgeText = '${cur.row}단';
         }
-        sub = '${cur.name} · ${cur.row} / ${cur.lastRow}단';
+        sub = cur.totalRows == null ? '${cur.name} · ${cur.row}단' : '${cur.name} · ${cur.row} / ${cur.totalRows}단';
         pct = cur.progressFrac;
         resume = cur;
     }

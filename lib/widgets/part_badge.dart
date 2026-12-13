@@ -14,7 +14,7 @@ class PartBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     const strong = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
     return switch (part.status) {
-      PartStatus.setup => Text('격자 맞추기', style: strong.copyWith(color: Palette.mark)),
+      PartStatus.setup => Text(part.isText ? '영역 지정' : '격자 맞추기', style: strong.copyWith(color: Palette.mark)),
       PartStatus.done => Row(mainAxisSize: MainAxisSize.min, children: [
           const LineIcon(Ico.check, size: 16, color: Palette.mocha),
           const SizedBox(width: 4),

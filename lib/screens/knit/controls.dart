@@ -134,7 +134,7 @@ class RowCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   const Text('단', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.ink)),
                   const SizedBox(width: 6),
-                  Text('/ ${p.lastRow}', style: numStyle(size: 14, color: Palette.muted)),
+                  if (p.totalRows != null) Text('/ ${p.totalRows}', style: numStyle(size: 14, color: Palette.muted)),
                   // 단마다 코 수가 다른 차트: 이 단 코 수
                   if (sts != null) ...[
                     const Spacer(),
@@ -147,7 +147,9 @@ class RowCard extends StatelessWidget {
               Text(
                 p.done
                     ? '${p.name} 완료'
-                    : (p.round ?? false)
+                    : p.isText
+                        ? _textLine(p)
+                        : (p.round ?? false)
                         ? '원통 · 오른쪽에서 왼쪽'
                         : '${rs ? '겉면 · 왼쪽' : '안면 · 오른쪽'}으로 읽기',
                 maxLines: 1,
@@ -196,6 +198,13 @@ class RowCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 글 도안의 단 카드 한 줄: 몇 단까지 떴는지와 목표까지 남은 단
+String _textLine(Part p) {
+  final done = p.row > 1 ? '${p.row - 1}단까지 떴습니다' : '첫 단을 뜨는 중';
+  final g = p.goal;
+  return g == null ? done : '$done · 목표까지 ${(g - p.row + 1).clamp(0, g)}단';
 }
 
 /// 아래 조작부 (웹앱의 .k-ctrl): 왼쪽 단 카드, 오른쪽 다음 단과 이전 단·메모

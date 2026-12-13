@@ -20,7 +20,7 @@ Map<String, String> widgetView(Project? project, Part? part) {
     return {
       'w_state': widgetEmpty,
       'w_title': title,
-      'w_message': '격자 맞추기를 마치면 여기서 단을 올릴 수 있어요',
+      'w_message': '${part.isText ? '설명 영역 잡기' : '격자 맞추기'}를 마치면 여기서 단을 올릴 수 있어요',
     };
   }
   if (part.done) {
@@ -28,25 +28,26 @@ Map<String, String> widgetView(Project? project, Part? part) {
   }
   final rs = part.rightSideNow;
   final round = part.round ?? false;
-  final side = round ? '원통' : (rs ? '겉면 · ← 왼쪽으로' : '안면 · 오른쪽으로 →');
+  final side = part.isText ? '글 설명' : round ? '원통' : (rs ? '겉면 · ← 왼쪽으로' : '안면 · 오른쪽으로 →');
+  final face = part.isText ? '글 설명' : round ? '원통' : (rs ? '겉면' : '안면');
   var pill = '';
   var sub = '';
   final ar = part.activeRange;
   if (ar != null) {
     final (g, iter) = ar;
     pill = g.times == null ? '반복 $iter회째' : '반복 $iter/${g.times}회';
-    sub = '${g.from}~${g.to}단 반복 · ${round ? '원통' : (rs ? '겉면' : '안면')}';
+    sub = '${g.from}~${g.to}단 반복 · $face';
   } else if (part.whole != null) {
     final t = part.whole!.times;
     pill = t == null ? '전체 ${part.rep}회째' : '전체 ${part.rep}/$t회';
-    sub = '차트 전체 반복 · ${round ? '원통' : (rs ? '겉면' : '안면')}';
+    sub = '${part.isText ? '설명' : '차트'} 전체 반복 · $face';
   }
   return {
     'w_state': widgetActive,
     'w_project': project.name,
     'w_part': part.name,
     'w_row': '${part.row}',
-    'w_total': '/ ${part.lastRow}단',
+    'w_total': part.totalRows == null ? '단' : '/ ${part.totalRows}단',
     'w_side': side,
     'w_pill': pill,
     'w_sub': sub,
