@@ -1,6 +1,7 @@
 // 글 설명 도안 뜨기 화면의 컨트롤러: 단은 숫자로 세고, 읽는 줄에 형광펜 띠를 둔다 (웹앱 views/knit/text.js).
 // 다음 단·이전 단·단 이동·반복·메모·핀은 기호 차트와 같고(KnitController), 도안 탭과 단이 바뀐 뒤 줄 옮기기만 다르다.
 // 화면(위젯)을 모른다
+import '../../data/docs.dart';
 import '../../logic/text_lines.dart';
 import '../../models/models.dart';
 import '../knit/knit_controller.dart';
