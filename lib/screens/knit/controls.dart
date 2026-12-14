@@ -200,11 +200,12 @@ class RowCard extends StatelessWidget {
   }
 }
 
-/// 글 도안의 단 카드 한 줄: 몇 단까지 떴는지와 목표까지 남은 단
+/// 글 도안의 단 카드 한 줄: 몇 단까지 떴는지와 남은 단. 목표 단수가 있으면 카드 폭에 맞게 짧게 쓴다
 String _textLine(Part p) {
-  final done = p.row > 1 ? '${p.row - 1}단까지 떴습니다' : '첫 단을 뜨는 중';
   final g = p.goal;
-  return g == null ? done : '$done · 목표까지 ${(g - p.row + 1).clamp(0, g)}단';
+  if (g == null) return p.row > 1 ? '${p.row - 1}단까지 떴습니다' : '첫 단을 뜨는 중';
+  final left = (g - p.row + 1).clamp(0, g);
+  return '${p.row > 1 ? '${p.row - 1}단 뜸' : '첫 단'} · $left단 남음';
 }
 
 /// 아래 조작부 (웹앱의 .k-ctrl): 왼쪽 단 카드, 오른쪽 다음 단과 이전 단·메모
