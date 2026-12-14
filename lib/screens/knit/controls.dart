@@ -130,7 +130,7 @@ class RowCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text('${p.row}', style: numStyle(size: 34, height: 1.1)),
+                  Text('${p.shownRow}', style: numStyle(size: 34, height: 1.1)),
                   const SizedBox(width: 6),
                   const Text('단', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.ink)),
                   const SizedBox(width: 6),
@@ -159,9 +159,10 @@ class RowCard extends StatelessWidget {
               if (p.hasReps && !p.done)
                 Text.rich(
                   TextSpan(children: [
-                    const TextSpan(text: '처음부터 '),
-                    TextSpan(text: '${p.knitIndex + 1}', style: numStyle(size: 12, color: Palette.muted)),
-                    const TextSpan(text: '단째'),
+                    // 글 도안은 큰 숫자가 이미 처음부터 센 단이라, 형광펜이 찾는 도안 단 번호를 보인다
+                    TextSpan(text: p.isText ? '도안 ' : '처음부터 '),
+                    TextSpan(text: '${p.isText ? p.row : p.knitIndex + 1}', style: numStyle(size: 12, color: Palette.muted)),
+                    TextSpan(text: p.isText ? '단' : '단째'),
                   ]),
                   style: small,
                 ),
@@ -202,10 +203,11 @@ class RowCard extends StatelessWidget {
 
 /// 글 도안의 단 카드 한 줄: 몇 단까지 떴는지와 남은 단. 목표 단수가 있으면 카드 폭에 맞게 짧게 쓴다
 String _textLine(Part p) {
-  final g = p.goal;
-  if (g == null) return p.row > 1 ? '${p.row - 1}단까지 떴습니다' : '첫 단을 뜨는 중';
-  final left = (g - p.row + 1).clamp(0, g);
-  return '${p.row > 1 ? '${p.row - 1}단 뜸' : '첫 단'} · $left단 남음';
+  final n = p.shownRow;
+  final t = p.totalRows;
+  if (t == null) return n > 1 ? '${n - 1}단까지 떴습니다' : '첫 단을 뜨는 중';
+  final left = (t - n + 1).clamp(0, t);
+  return '${n > 1 ? '${n - 1}단 뜸' : '첫 단'} · $left단 남음';
 }
 
 /// 아래 조작부 (웹앱의 .k-ctrl): 왼쪽 단 카드, 오른쪽 다음 단과 이전 단·메모

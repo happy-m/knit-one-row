@@ -154,7 +154,8 @@ class _TextAreaScreenState extends State<TextAreaScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: Field(
-                  label: '목표 단수 (선택)',
+                  label: '목표 단수 (반복 포함, 선택)',
+                  hint: '반복한 단까지 모두 센 총 단수예요',
                   strong: true,
                   child: TextField(
                     controller: _goal,

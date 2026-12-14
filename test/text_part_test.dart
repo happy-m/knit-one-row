@@ -125,6 +125,28 @@ void main() {
       expect(p.done, isTrue);
     });
 
+    test('목표 단수는 반복까지 센 총 단수: 4~5단 7번이면 도안 41단에서 53단째로 끝난다', () {
+      final p = textPart(goal: 53)..ranges = [RepRange(id: 'a', from: 4, to: 5, times: 7)];
+      expect((p.lastRow, p.totalRows, p.passLength), (41, 53, 53));
+      p.seekKnit(34);
+      expect((p.row, p.shownRow), (22, 34));
+      p.seekKnit(9);
+      expect((p.row, p.iterOf(p.ranges.single), p.shownRow), (5, 3, 9));
+      p.seekKnit(53);
+      expect((p.row, p.shownRow, p.done), (41, 53, false));
+      p.nextRow();
+      expect(p.done, isTrue);
+    });
+
+    test('작품 카드는 처음부터 센 단으로', () {
+      final p = textPart(goal: 53)
+        ..ranges = [RepRange(id: 'a', from: 4, to: 5, times: 7)]
+        ..touched = true;
+      p.seekKnit(34);
+      expect(summarize(proj([p])).sub, '몸판 · 34 / 53단');
+      expect(widgetView(proj([p]), p)['w_row'], '34');
+    });
+
     test('홈 카드와 위젯: 목표 단수가 없으면 단만', () {
       final p = textPart()
         ..row = 7
@@ -181,6 +203,13 @@ void main() {
       c.tap(0.5, 0.305);
       c.tap(0.5, 0.105);
       expect(await f, (1, 3));
+    });
+
+    test('단 이동은 처음부터 센 단으로', () {
+      final p = textPart(goal: 10)..ranges = [RepRange(id: 'a', from: 2, to: 3, times: 2)];
+      final c = rig(p, []);
+      c.goToKnit(5);
+      expect((p.row, p.shownRow), (3, 5));
     });
 
     test('핀은 쪽 이름으로 꽂힌다', () {

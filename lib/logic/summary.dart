@@ -55,9 +55,9 @@ ProjectSummary summarize(Project p, {DateTime? now}) {
       case PartStatus.ready || PartStatus.active:
         if (cur.touched) {
           badge = CardBadge.row;
-          badgeText = '${cur.row}단';
+          badgeText = '${cur.shownRow}단';
         }
-        sub = cur.totalRows == null ? '${cur.name} · ${cur.row}단' : '${cur.name} · ${cur.row} / ${cur.totalRows}단';
+        sub = cur.totalRows == null ? '${cur.name} · ${cur.shownRow}단' : '${cur.name} · ${cur.shownRow} / ${cur.totalRows}단';
         pct = cur.progressFrac;
         resume = cur;
     }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 import '../logic/detect.dart';
+import '../logic/progress.dart';
 import '../logic/rep_text.dart';
 import '../models/models.dart';
 import '../theme.dart';
@@ -181,12 +182,13 @@ class _TextKnitScreenState extends State<TextKnitScreen> {
 
   Future<void> _rowMenu() async {
     final p = _p;
-    final a = await rowMenu(context, p, p.row);
+    final a = await rowMenu(context, p, p.shownRow);
     if (!mounted || a == null) return;
     switch (a.act) {
       case RowAct.jump:
-        final r = await keypad(context, lo: p.firstRow, hi: p.lastRow, current: p.row);
-        if (r != null && mounted) _c.goTo(r);
+        // 처음부터 센 단으로 옮긴다 (반복 포함)
+        final r = await keypad(context, lo: 1, hi: p.totalRows ?? 9999, current: p.shownRow);
+        if (r != null && mounted) _c.goToKnit(r);
       case RowAct.memo:
         await _memo();
       case RowAct.reps:

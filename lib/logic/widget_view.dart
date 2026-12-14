@@ -46,7 +46,7 @@ Map<String, String> widgetView(Project? project, Part? part) {
     'w_state': widgetActive,
     'w_project': project.name,
     'w_part': part.name,
-    'w_row': '${part.row}',
+    'w_row': '${part.shownRow}',
     'w_total': part.totalRows == null ? '단' : '/ ${part.totalRows}단',
     'w_side': side,
     'w_pill': pill,

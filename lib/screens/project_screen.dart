@@ -220,7 +220,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   ),
                   const SizedBox(width: 8),
                   if (x.status == PartStatus.active)
-                    Text(x.totalRows == null ? '${x.row}단' : '${x.row}/${x.totalRows}', style: numStyle(size: 14, color: current ? Palette.ink : Palette.muted))
+                    Text(x.totalRows == null ? '${x.shownRow}단' : '${x.shownRow}/${x.totalRows}', style: numStyle(size: 14, color: current ? Palette.ink : Palette.muted))
                   else
                     PartBadge(part: x),
                   IconBtn(paths: Ico.more, label: '${x.name} 설정', onTap: () => _partMenu(x)),

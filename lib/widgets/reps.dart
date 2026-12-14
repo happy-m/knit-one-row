@@ -169,7 +169,7 @@ Future<bool> _editWhole(BuildContext context, Part p) async {
     '전체 반복',
     '${p.isText ? '설명' : '차트'} 전체를 여러 번 뜹니다. 모티브처럼 같은 것을 여러 장 뜰 때 쓰세요. 개수를 비우면 직접 끝낼 때까지 셉니다.',
     [
-      if (p.isText) _F('goal', '한 번에 몇 단', p.goal, '단'),
+      if (p.isText) _F('goal', '한 번에 몇 단 (구간 반복 포함)', p.goal, '단'),
       _F('times', '몇 개', w?.times, '개', optional: true),
       if (w != null) _F('now', '지금', p.rep, '번째'),
     ],

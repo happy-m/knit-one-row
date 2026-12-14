@@ -44,6 +44,17 @@ class TextKnitController extends KnitController {
   /// 처음 열 때 확대할 기준이 되는 보통 줄 높이 (쪽 기준). 모르면 null
   double? get lineHeight => typicalLineHeight(lines?[seg] ?? const []);
 
+  /// 처음부터 n번째 단(반복 포함)으로 옮긴다
+  void goToKnit(int n) {
+    part
+      ..seekKnit(n)
+      ..touched = true;
+    notifyListeners();
+    settle();
+    save();
+    emit(KnitMessage('$n단으로 이동했습니다'));
+  }
+
   @override
   void next() {
     final was = part.done;
