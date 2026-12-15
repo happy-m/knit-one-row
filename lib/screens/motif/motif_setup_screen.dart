@@ -256,6 +256,7 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
                         Text(count == 0 ? '아직 안 찍음' : '$count단까지 찍음', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.mocha)),
                         const Spacer(),
                         LinkButton(label: '하나 지우기', onTap: count == 0 ? null : () => setState(() => ring.radii.removeLast())),
+                        const SizedBox(width: 14),
                         LinkButton(label: '같은 간격으로 채우기', onTap: _fillEven),
                       ],
                     ),

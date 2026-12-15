@@ -144,6 +144,7 @@ class Choice<T> extends StatelessWidget {
               child: Container(
                 height: 48,
                 alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 // 고른 것은 진한 테두리와 체크 (갈색으로 채운 버튼은 실행 버튼에만 쓴다)
                 decoration: BoxDecoration(
                   color: Palette.white,
@@ -154,12 +155,15 @@ class Choice<T> extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (e.key == value) ...[const LineIcon(Ico.check, size: 16, stroke: 2.6, color: Palette.ink), const SizedBox(width: 4)],
+                    // 긴 이름('모티브·원형 차트')은 잘리지 않게 글자를 줄여서 다 보인다
                     Flexible(
-                      child: Text(
-                        e.value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: e.key == value ? Palette.ink : Palette.muted),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          e.value,
+                          maxLines: 1,
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: e.key == value ? Palette.ink : Palette.muted),
+                        ),
                       ),
                     ),
                   ],
