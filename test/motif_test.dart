@@ -1,5 +1,6 @@
 // 모티브·원형 차트: 단 고리 계산, 파트 범위·저장, 뜨기 컨트롤러 (models/ring.dart, screens/motif/motif_knit_controller.dart)
 import 'package:flutter_test/flutter_test.dart';
+import 'package:knit_one_row/logic/chart/pieces.dart';
 import 'package:knit_one_row/logic/progress.dart';
 import 'package:knit_one_row/models/models.dart';
 import 'package:knit_one_row/screens/knit/knit_controller.dart';
