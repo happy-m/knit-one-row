@@ -82,7 +82,8 @@ class _AreaScreenState extends State<AreaScreen> {
     if (!mounted) return;
     setState(() => _finding = false);
     if (g == null) {
-      if (manual) toast(context, '이 페이지에서는 차트를 찾지 못했습니다. 손가락으로 끌어 직접 감싸주세요.');
+      // 처음 열 때 못 찾아도 알린다 (아무 표시가 없으면 기다리게 된다)
+      toast(context, manual ? '이 페이지에서는 차트를 찾지 못했습니다. 손가락으로 끌어 직접 감싸주세요.' : '차트를 자동으로 못 찾았어요. 손가락으로 끌어 감싸 주세요.');
       return;
     }
     const pad = 0.012;

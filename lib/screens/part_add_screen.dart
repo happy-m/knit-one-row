@@ -56,6 +56,8 @@ class _PartAddScreenState extends State<PartAddScreen> {
       return;
     }
     final label = _pages.isEmpty ? '이 쪽으로 고르기' : '${_pages.length + 1}번째로 고르기';
+    // 미리보기를 닫았을 때 파트 이름 칸으로 포커스가 돌아가 키보드가 다시 올라오지 않게
+    FocusManager.instance.primaryFocus?.unfocus();
     final ok = await push<bool>(context, _PagePreview(project: widget.project, page: page, pickLabel: label), fullscreen: true);
     if (ok == true && mounted) setState(() => _pages.add(page));
   }
