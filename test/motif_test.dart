@@ -73,7 +73,8 @@ void main() {
     test('저장했다 읽어도 고리가 남는다', () {
       final q = Part.fromJson(motif(Ring(cx: 0.4, cy: 0.6, aspect: 0.7, square: true, radii: [0.1, 0.25])).toJson());
       final r = q.segs.first.ring!;
-      expect((q.kind, r.cx, r.cy, r.aspect, r.square, r.radii), (PartKind.circ, 0.4, 0.6, 0.7, true, [0.1, 0.25]));
+      expect((q.kind, r.cx, r.cy, r.aspect, r.square), (PartKind.circ, 0.4, 0.6, 0.7, true));
+      expect(r.radii, [0.1, 0.25]);
     });
 
     test('마지막 단을 넘기면 완료', () {
