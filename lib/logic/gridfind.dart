@@ -50,17 +50,31 @@ typedef _Get = int Function(int i, int j);
 
 // 한 방향의 선 찾기. get(i, j): 선을 따라가는 방향 i(0..len-1), 선에 수직인 방향 j(0..n-1)의 밝기
 // minRun: 이 길이(px) 이상 이어진 어두운 줄만 선으로 친다 (칸 안의 기호·글자를 걸러낸다)
-Float32List _profile(_Get get, int len, int n, int dark, double minRun, [int from = 0, int? end]) {
+// reach: 선은 가늘어야 한다. 어두운 점이라도 선에 수직으로 reach px 떨어진 양옆이 모두 비슷하게 어두우면
+// 칠해진 칸(회색 '코 없음' 칸, 배색 차트의 색 칸)의 속이라 선으로 치지 않는다. 선이 엇갈리는 곳에서 끊기지 않게
+// 선을 따라 reach px 앞뒤의 양옆도 같이 본다. 0이면 이 검사를 하지 않는다
+Float32List _profile(_Get get, int len, int n, int dark, double minRun, [int from = 0, int? end, int reach = 0]) {
   final to = end ?? len;
   final p = Float32List(n);
+  bool line(int i, int j) {
+    final v = get(i, j);
+    if (v >= dark) return false;
+    if (reach <= 0) return true;
+    for (final di in [0, -reach, reach]) {
+      final ii = i + di;
+      if (ii < 0 || ii >= len) continue;
+      if ((j - reach < 0 ? 255 : get(ii, j - reach)) > v + 20 || (j + reach >= n ? 255 : get(ii, j + reach)) > v + 20) return true;
+    }
+    return false;
+  }
+
   for (var j = 0; j < n; j++) {
     var run = 0;
     var gap = 0;
     var sum = 0;
     for (var i = from; i <= to; i++) {
       // 선 굵기가 1px 안팎이라 흐리게 그려져도 놓치지 않게 양옆 줄도 같이 본다
-      final d = i < to &&
-          (get(i, j) < dark || (j > 0 && j + 1 < n && get(i, j - 1) < dark && get(i, j + 1) < dark));
+      final d = i < to && (line(i, j) || (j > 0 && j + 1 < n && line(i, j - 1) && line(i, j + 1)));
       if (d) {
         run += 1 + gap;
         gap = 0;
@@ -281,8 +295,10 @@ List<List<int>> _occupiedRuns(_Get get, int dark, List<double> along, List<doubl
 bool _mostlyIn(double a, double b, double f0, double f1) =>
     math.max(0.0, math.min(b, f1) - math.max(a, f0)) >= (b - a) * 0.5;
 
-/// gray: 밝기 배열(w*h). focus: 그림 안에서 사용자가 잡은 범위 (없으면 그림 전체). 못 찾으면 null
-GridResult? findGrid(Uint8List gray, int w, int h, [Focus? focus]) {
+/// gray: 밝기 배열(w*h). focus: 그림 안에서 사용자가 잡은 범위 (없으면 그림 전체). 못 찾으면 null.
+/// scale: 그림이 쪽의 몇 배로 그려졌는지 (px/pt). 선 굵기를 가늠하는 데 쓴다
+GridResult? findGrid(Uint8List gray, int w, int h, [Focus? focus, double scale = 2.85]) {
+  final reach = math.max(3, (scale * 1.75).round());
   final f = focus ?? Focus(0, 0, w.toDouble(), h.toDouble());
   // 바탕 밝기에서 충분히 어두운 것만 선으로 본다
   final hist = Uint32List(256);
@@ -301,8 +317,8 @@ GridResult? findGrid(Uint8List gray, int w, int h, [Focus? focus]) {
   int hGet(int i, int j) => gray[j * w + i]; // 가로 선: i는 x, j는 y
   int vGet(int i, int j) => gray[i * w + j]; // 세로 선: i는 y, j는 x
 
-  List<_Peak> hPeaks(double minRun) => _peaks(_profile(hGet, w, h, dark, minRun));
-  List<_Peak> vPeaks(double minRun, [int from = 0, int? to]) => _peaks(_profile(vGet, h, w, dark, minRun, from, to));
+  List<_Peak> hPeaks(double minRun) => _peaks(_profile(hGet, w, h, dark, minRun, 0, null, reach));
+  List<_Peak> vPeaks(double minRun, [int from = 0, int? to]) => _peaks(_profile(vGet, h, w, dark, minRun, from, to, reach));
 
   // 1차: 대강의 칸 크기. 칸 안의 기호가 선으로 잡히지 않게 '다른 방향 칸 크기보다 긴 줄만 선'으로 두어 번 다시 잰다
   var ys = _longest(_lattices(hPeaks(14), f.y0, f.y1));

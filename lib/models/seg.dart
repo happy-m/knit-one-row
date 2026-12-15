@@ -27,8 +27,9 @@ class Seg {
   List<List<(int, int)>>? cells;
 
   /// 뜨는 칸 찾는 방법의 판 (2: 칸 위·아래 가로선으로 판단, 3: 되돌아뜨기 기호 글자도 찾음,
-  /// 4: 위·아래 단과 이어지지 않는 숫자 칸 등을 뺌)
-  static const cellsVersion = 4;
+  /// 4: 위·아래 단과 이어지지 않는 숫자 칸 등을 뺌,
+  /// 5: 줄 끝의 회색 '코 없음' 칸을 뺌)
+  static const cellsVersion = 5;
 
   /// 차트 안에 되돌아뜨기 기호 글자(ds, w&t, 경사뜨기 등)가 있는지. 있을 때만 '뒤집기' 표시를 한다
   bool shortMarks = false;

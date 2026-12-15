@@ -1,6 +1,7 @@
 // 단마다 실제로 뜨는 칸 찾기: 옆선에서 늘리고 줄이는 차트는 단마다 코 수가 다르다.
 // 격자는 가장 넓은 단 기준으로 잡히므로, 칸의 위·아래 가로선이 둘 다 그려진 칸만 '뜨는 칸'으로 본다.
-// (세로선은 칸 안의 '|' 같은 기호와 붙어 헷갈리고, 회색으로 칠한 칸도 실제로 뜨는 칸일 수 있어 쓰지 않는다)
+// (세로선은 칸 안의 '|' 같은 기호와 붙어 헷갈려 쓰지 않는다)
+// 기호 차트에서 줄 양 끝에 있는, 기호 없이 회색으로만 칠한 칸은 '코 없음' 칸이라 뺀다 (배색 차트의 색 칸은 그대로 둔다)
 import 'dart:typed_data';
 import 'dart:ui' show Offset, Rect;
 
@@ -11,7 +12,8 @@ import '../detect.dart';
 
 /// 줄마다(위에서부터, 모든 덩어리를 이어서) 뜨는 칸 구간 목록 [(왼쪽 칸, 오른쪽 칸)]. 칸 번호는 그 덩어리의 왼쪽부터 0.
 /// 선을 거의 못 찾으면(선이 아주 흐린 도안 등) 믿을 수 없어 null
-List<List<(int, int)>>? findInsideCells(Uint8List gray, int w, int h, List<GridBlock> blocks) {
+/// chroma: 픽셀마다 색의 진하기(RGB 최댓값 - 최솟값). 회색 칸과 색칠한 칸을 가른다. 없으면 모두 무채색으로 본다
+List<List<(int, int)>>? findInsideCells(Uint8List gray, int w, int h, List<GridBlock> blocks, {Uint8List? chroma}) {
   int at(double x, double y) {
     final px = (x * w).round().clamp(0, w - 1), py = (y * h).round().clamp(0, h - 1);
     return gray[py * w + px];
@@ -34,10 +36,35 @@ List<List<(int, int)>>? findInsideCells(Uint8List gray, int w, int h, List<GridB
     return on * 2 > n;
   }
 
+  // 칸 안쪽을 가로세로 9곳씩 찍어 본다: 바탕 밝기(가운뎃값), 기호가 있는지(바탕과 다른 점이 둘 이상), 무채색인지
+  ({int fill, bool symbol, bool neutral}) look(double x0, double x1, double y0, double y1) {
+    const n = 9;
+    final vs = <int>[], cs = <int>[];
+    for (var a = 0; a < n; a++) {
+      for (var c = 0; c < n; c++) {
+        final x = x0 + (x1 - x0) * (0.2 + 0.6 * a / (n - 1)), y = y0 + (y1 - y0) * (0.2 + 0.6 * c / (n - 1));
+        vs.add(at(x, y));
+        if (chroma != null) {
+          final px = (x * w).round().clamp(0, w - 1), py = (y * h).round().clamp(0, h - 1);
+          cs.add(chroma[py * w + px]);
+        }
+      }
+    }
+    final fill = ([...vs]..sort())[vs.length ~/ 2];
+    return (
+      fill: fill,
+      symbol: vs.where((v) => (v - fill).abs() > 40).length >= 2,
+      neutral: cs.isEmpty || (cs..sort())[cs.length ~/ 2] < 16,
+    );
+  }
+
   final out = <List<(int, int)>>[];
   var found = 0, total = 0;
   for (final b in blocks) {
-    final lines = <List<(int, int)>>[];
+    var lines = <List<(int, int)>>[];
+    // 뜨는 칸마다: 기호가 있는지, '코 없음'처럼 보이는지 (기호 없이 회색으로만 칠한 칸)
+    final symbolAt = <(int, int)>{}, blankGray = <(int, int)>{};
+    var insideHere = 0;
     for (var i = 0; i < b.rows; i++) {
       final y0 = b.ys[i], y1 = b.ys[i + 1];
       final runs = <(int, int)>[];
@@ -47,6 +74,13 @@ List<List<(int, int)>>? findInsideCells(Uint8List gray, int w, int h, List<GridB
         if (inside) {
           start ??= j;
           found++;
+          insideHere++;
+          final c = look(b.xs[j], b.xs[j + 1], y0, y1);
+          if (c.symbol) {
+            symbolAt.add((i, j));
+          } else if (c.neutral && c.fill >= 110 && c.fill <= 228) {
+            blankGray.add((i, j));
+          }
         } else if (start != null) {
           runs.add((start, j - 1));
           start = null;
@@ -55,6 +89,26 @@ List<List<(int, int)>>? findInsideCells(Uint8List gray, int w, int h, List<GridB
       if (start != null) runs.add((start, b.cols - 1));
       total += b.cols;
       lines.add(runs);
+    }
+    // 기호 차트(뜨는 칸 다섯에 하나 이상 기호가 있음)에서만 줄 양 끝의 '코 없음' 칸을 깎는다.
+    // 가운데 것은 두면 조각이 나뉜 것처럼 보이므로 건드리지 않는다
+    if (blankGray.isNotEmpty && symbolAt.length * 5 >= insideHere) {
+      lines = [
+        for (final (i, runs) in lines.indexed)
+          () {
+            final kept = <(int, int)>[];
+            for (var (l, r) in runs) {
+              while (l <= r && blankGray.contains((i, l))) {
+                l++;
+              }
+              while (r >= l && blankGray.contains((i, r))) {
+                r--;
+              }
+              if (l <= r) kept.add((l, r));
+            }
+            return kept.isEmpty ? runs : kept;
+          }(),
+      ];
     }
     for (final runs in dropFloatingRuns(lines)) {
       out.add(runs.isEmpty ? [(0, b.cols - 1)] : runs);
@@ -114,10 +168,10 @@ Future<void> fillInsideCells(PdfDocument doc, Seg sg) async {
   final blocks = sg.blocks;
   if (blocks == null || blocks.isEmpty) return;
   final page = doc.pages[sg.page - 1];
-  final g = await renderGray(page, longSide: 2000);
+  final g = await renderGrayChroma(page, longSide: 2000);
   if (g == null) return;
   sg
-    ..cells = findInsideCells(g.$1, g.$2, g.$3, blocks)
+    ..cells = findInsideCells(g.$1, g.$3, g.$4, blocks, chroma: g.$2)
     ..shortMarks = await hasShortRowMarks(page, boundsOf(blocks))
     ..cellsChecked = true;
 }

@@ -68,6 +68,60 @@ void main() {
       expect(c[2], [(0, 1), (6, 7)]);
     });
 
+    group("회색 '코 없음' 칸", () {
+      // 2줄 × 4칸, 모든 칸에 테두리. filled: 칠할 칸 (줄, 칸, 밝기). symbols: '|' 기호를 그릴 칸
+      (Uint8List, Uint8List, int, int) chart(List<(int, int, int)> filled, List<(int, int)> symbols, {int chroma = 0}) {
+        const w = 400, h = 200;
+        final b = GridBlock([0.1, 0.3, 0.5, 0.7, 0.9], [0.1, 0.5, 0.9]);
+        final img = drawn(b, [
+          [0, 1, 2, 3],
+          [0, 1, 2, 3],
+        ]);
+        final g = img.$1, ch = Uint8List(w * h);
+        for (final (r, c, v) in filled) {
+          for (var y = (b.ys[r] * h).round() + 1; y < (b.ys[r + 1] * h).round(); y++) {
+            for (var x = (b.xs[c] * w).round() + 1; x < (b.xs[c + 1] * w).round(); x++) {
+              g[y * w + x] = v;
+              ch[y * w + x] = chroma;
+            }
+          }
+        }
+        for (final (r, c) in symbols) {
+          final x = ((b.xs[c] + b.xs[c + 1]) / 2 * w).round();
+          for (var y = ((b.ys[r] + 0.08) * h).round(); y < ((b.ys[r + 1] - 0.08) * h).round(); y++) {
+            g[y * w + x] = 0;
+            g[y * w + x + 1] = 0;
+          }
+        }
+        return (g, ch, w, h);
+      }
+
+      final b = GridBlock([0.1, 0.3, 0.5, 0.7, 0.9], [0.1, 0.5, 0.9]);
+      const allSymbols = [(0, 2), (0, 3), (1, 1), (1, 2), (1, 3)];
+
+      test('기호 차트에서 줄 끝의 회색 빈 칸은 뜨는 칸에서 뺀다', () {
+        final img = chart([(0, 0, 189), (0, 1, 189), (1, 0, 189)], allSymbols);
+        final c = findInsideCells(img.$1, img.$3, img.$4, [b], chroma: img.$2)!;
+        expect(c[0], [(2, 3)]);
+        expect(c[1], [(1, 3)]);
+      });
+
+      test('색이 있는 칸(배색)은 빼지 않는다', () {
+        final img = chart([(0, 0, 150), (0, 1, 150), (1, 0, 150)], allSymbols, chroma: 120);
+        final c = findInsideCells(img.$1, img.$3, img.$4, [b], chroma: img.$2)!;
+        expect(c[0], [(0, 3)]);
+        expect(c[1], [(0, 3)]);
+      });
+
+      test('기호가 하나도 없는 차트(회색 실 배색)는 빼지 않는다', () {
+        // 아래 줄에 기본으로 그려지는 '|' 기호는 흰색으로 덮어 지운다
+        final img = chart([(0, 0, 189), (0, 1, 189), (1, 0, 189), (1, 1, 255), (1, 2, 255), (1, 3, 255)], const []);
+        final c = findInsideCells(img.$1, img.$3, img.$4, [b], chroma: img.$2)!;
+        expect(c[0], [(0, 3)]);
+        expect(c[1], [(0, 3)]);
+      });
+    });
+
     test('떠 있는 칸 빼기: 위·아래와 이어진 구간이 있을 때만', () {
       expect(
         dropFloatingRuns([
