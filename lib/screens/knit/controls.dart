@@ -76,6 +76,7 @@ class RowCard extends StatelessWidget {
     const small = TextStyle(fontSize: 12, color: Palette.muted);
     // 단마다 코 수가 다른 차트: 이 단 코 수와, 지난 단보다 늘거나 줄었는지
     final sts = p.done ? null : p.stitchesAt(p.row);
+    final textSmall = p.isText && !p.done ? _textSmall(p) : null;
     final guide = p.rowGuide;
     return Semantics(
       button: true,
@@ -156,8 +157,8 @@ class RowCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 14, color: Palette.ink),
               ),
-              if (p.isText && !p.done && _textSmall(p) case final t?)
-                Text(t, style: small)
+              if (textSmall != null)
+                Text(textSmall, style: small)
               else if (!p.isText && p.hasReps && !p.done)
                 Text.rich(
                   TextSpan(children: [
