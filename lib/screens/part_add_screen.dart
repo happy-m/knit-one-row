@@ -133,10 +133,10 @@ class _PartAddScreenState extends State<PartAddScreen> {
                           strong: true,
                           child: Choice<PartKind>(
                             value: _kind,
-                            options: const {PartKind.chart: '기호 차트', PartKind.circ: '원형 차트', PartKind.text: '글 설명만'},
+                            options: const {PartKind.chart: '기호 차트', PartKind.circ: '모티브·원형 차트', PartKind.text: '글 설명만'},
                             onChanged: (k) {
                               if (k == PartKind.circ) {
-                                toast(context, '원형 차트는 아직 옮기는 중입니다. 지금은 기호 차트와 글 설명만 됩니다.');
+                                toast(context, '모티브·원형 차트는 다시 만드는 중입니다. 지금은 기호 차트와 글 설명만 됩니다.');
                                 return;
                               }
                               setState(() => _kind = k);
