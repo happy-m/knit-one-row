@@ -38,7 +38,7 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
   final _view = TransformationController();
   Size _box = Size.zero;
 
-  /// 끌고 있는 경계 점 (없으면 null). 끄는 동안에는 그림이 움직이지 않게 한다
+  /// 끌고 있는 경계 점 번호, 가운데 표시면 -1 (없으면 null). 끄는 동안에는 그림이 움직이지 않게 한다
   int? _drag;
 
   /// 점을 누른 손가락을 뗄 때 새 경계가 찍히지 않게
@@ -121,8 +121,16 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
     return null;
   }
 
+  /// 그 자리가 가운데 표시인지
+  bool _onCenter(Offset o, Size size) {
+    final ring = _ring!, r = _crop!.rect;
+    final at = Offset((ring.cx - r.left) / r.width * size.width, (ring.cy - r.top) / r.height * size.height);
+    return (at - o).distance <= 20 / _zoom;
+  }
+
   void _down(Offset o, Size size) {
-    final i = _step == 2 ? _dotAt(o, size) : null;
+    // 경계 점이 먼저, 그다음 가운데 표시 (가운데를 끌면 고리 전체가 같이 움직인다)
+    final i = (_step == 2 ? _dotAt(o, size) : null) ?? (_onCenter(o, size) ? -1 : null);
     _onDot = i != null;
     if (i != null) setState(() => _drag = i);
   }
@@ -131,7 +139,15 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
     final i = _drag;
     if (i == null) return;
     final n = _norm(o, size);
-    setState(() => _ring!.move(i, _ring!.dist(n.dx, n.dy)));
+    setState(() {
+      if (i < 0) {
+        _ring!
+          ..cx = n.dx
+          ..cy = n.dy;
+      } else {
+        _ring!.move(i, _ring!.dist(n.dx, n.dy));
+      }
+    });
   }
 
   void _up() {
@@ -213,7 +229,7 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
                 child: Text(
                   switch (_step) {
                     0 => '차트를 사각형으로 감싸주세요.',
-                    1 => '차트 한가운데를 탭해 주세요.',
+                    1 => '차트 한가운데를 탭해 주세요. 표시를 끌어서 옮겨도 됩니다.',
                     _ => '가운데에서 바깥으로, ${count + 1}단이 끝나는 자리를 탭해 주세요.',
                   },
                   style: const TextStyle(fontSize: 16, height: 1.5, color: Palette.ink),
@@ -251,16 +267,17 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 14,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(count == 0 ? '아직 안 찍음' : '$count단까지 찍음', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.mocha)),
-                        const Spacer(),
                         LinkButton(label: '하나 지우기', onTap: count == 0 ? null : () => setState(() => ring.radii.removeLast())),
-                        const SizedBox(width: 14),
+                        LinkButton(label: '전체 지우기', onTap: count == 0 ? null : () => setState(() => ring.radii.clear())),
                         LinkButton(label: '같은 간격으로 채우기', onTap: _fillEven),
                       ],
                     ),
-                    const Text('찍은 점은 끌어서 고칠 수 있어요. 찍지 않고 넘어가면 단 수만 적고 띠 없이 셉니다.', style: hintStyle),
+                    const Text('찍은 점을 끌면 크기가, 가운데 표시를 끌면 위치가 바뀝니다. 찍지 않고 넘어가면 단 수만 적고 띠 없이 셉니다.', style: hintStyle),
                   ],
                 ),
               ),
