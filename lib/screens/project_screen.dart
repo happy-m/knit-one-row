@@ -217,7 +217,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                 decoration: BoxDecoration(color: Palette.highlight, borderRadius: BorderRadius.circular(8)),
-                                child: const Text('이어 뜨기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.ink)),
+                                child: Text(x.touched ? '이어 뜨기' : '뜨기 시작', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.ink)),
                               ),
                             ],
                           ],
