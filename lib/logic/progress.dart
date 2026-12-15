@@ -61,6 +61,13 @@ extension Progress on Part {
     return n;
   }
 
+  /// 글 도안의 지금 면: 원통·겉면·안면. 뜨는 방식을 안 정했으면 null
+  String? get textFace {
+    final r = round;
+    if (!isText || r == null) return null;
+    return r ? '원통' : (rightSideNow ? '겉면' : '안면');
+  }
+
   /// 단 카드·작품 카드·위젯에 보일 지금 단: 글 도안은 처음부터 센 실제 단 수, 기호 차트는 도안 단 번호
   int get shownRow => isText ? knitIndex + 1 : row;
 

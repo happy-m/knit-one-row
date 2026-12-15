@@ -138,6 +138,21 @@ void main() {
       expect(p.done, isTrue);
     });
 
+    test('뜨는 방식: 안 정함이면 면 없음, 평면은 반복까지 센 순서로 겉·안을 번갈아, 원통은 늘 원통', () {
+      final p = textPart(goal: 53)..ranges = [RepRange(id: 'a', from: 4, to: 5, times: 7)];
+      expect(p.textFace, isNull);
+      p
+        ..round = false
+        ..firstRightSide = false;
+      p.seekKnit(1);
+      expect(p.textFace, '안면');
+      p.seekKnit(34);
+      expect(p.textFace, '겉면');
+      expect(widgetView(proj([p]), p)['w_side'], '겉면');
+      p.round = true;
+      expect(p.textFace, '원통');
+    });
+
     test('작품 카드는 처음부터 센 단으로', () {
       final p = textPart(goal: 53)
         ..ranges = [RepRange(id: 'a', from: 4, to: 5, times: 7)]

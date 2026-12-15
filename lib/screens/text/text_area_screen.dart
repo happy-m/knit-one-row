@@ -12,7 +12,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/rect_picker.dart';
 import '../../widgets/seg_chips.dart';
 import '../part_add_screen.dart';
-import '../text_knit_screen.dart';
+import 'text_mode_screen.dart';
 
 class TextAreaScreen extends StatefulWidget {
   const TextAreaScreen({super.key, required this.project, required this.part, this.seg = 0});
@@ -85,7 +85,7 @@ class _TextAreaScreenState extends State<TextAreaScreen> {
     _keep();
     await replaceWith(
       context,
-      _last ? TextKnitScreen(project: widget.project, part: _p) : TextAreaScreen(project: widget.project, part: _p, seg: _si + 1),
+      _last ? TextModeScreen(project: widget.project, part: _p) : TextAreaScreen(project: widget.project, part: _p, seg: _si + 1),
     );
   }
 
@@ -177,7 +177,7 @@ class _TextAreaScreenState extends State<TextAreaScreen> {
                 OutlinedButton(onPressed: _area == null ? null : _saveAndClose, child: const Text('저장하고 목록으로')),
                 FilledButton(
                   onPressed: _area == null ? null : _next,
-                  child: Text(_last ? '완료하고 뜨기 시작' : '다음 구간 (${_p.segs[_si + 1].page}쪽)'),
+                  child: Text(_last ? '다음: 뜨는 방식' : '다음 구간 (${_p.segs[_si + 1].page}쪽)'),
                 ),
               ],
             ),

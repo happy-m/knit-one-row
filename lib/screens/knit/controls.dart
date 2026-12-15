@@ -156,13 +156,14 @@ class RowCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 14, color: Palette.ink),
               ),
-              if (p.hasReps && !p.done)
+              if (p.isText && !p.done && _textSmall(p) case final t?)
+                Text(t, style: small)
+              else if (!p.isText && p.hasReps && !p.done)
                 Text.rich(
                   TextSpan(children: [
-                    // 글 도안은 큰 숫자가 이미 처음부터 센 단이라, 형광펜이 찾는 도안 단 번호를 보인다
-                    TextSpan(text: p.isText ? '도안 ' : '처음부터 '),
-                    TextSpan(text: '${p.isText ? p.row : p.knitIndex + 1}', style: numStyle(size: 12, color: Palette.muted)),
-                    TextSpan(text: p.isText ? '단' : '단째'),
+                    const TextSpan(text: '처음부터 '),
+                    TextSpan(text: '${p.knitIndex + 1}', style: numStyle(size: 12, color: Palette.muted)),
+                    const TextSpan(text: '단째'),
                   ]),
                   style: small,
                 ),
@@ -202,12 +203,27 @@ class RowCard extends StatelessWidget {
 }
 
 /// 글 도안의 단 카드 한 줄: 몇 단까지 떴는지와 남은 단. 목표 단수가 있으면 카드 폭에 맞게 짧게 쓴다
+/// 뜨는 방식을 정했으면 면이 앞에 오고 뜬 단 수는 아래 작은 줄로 내려간다 ('겉면 · 20단 남음')
 String _textLine(Part p) {
   final n = p.shownRow;
   final t = p.totalRows;
-  if (t == null) return n > 1 ? '${n - 1}단까지 떴습니다' : '첫 단을 뜨는 중';
-  final left = (t - n + 1).clamp(0, t);
-  return '${n > 1 ? '${n - 1}단 뜸' : '첫 단'} · $left단 남음';
+  final face = p.textFace;
+  final done = n > 1 ? '${n - 1}단 뜸' : '첫 단';
+  if (t == null) {
+    final s = n > 1 ? '${n - 1}단까지 떴습니다' : '첫 단을 뜨는 중';
+    return face == null ? s : '$face · $s';
+  }
+  final left = '${(t - n + 1).clamp(0, t)}단 남음';
+  return face == null ? '$done · $left' : '$face · $left';
+}
+
+/// 글 도안 단 카드의 작은 줄: 면을 정했으면 뜬 단 수, 반복이 있으면 형광펜이 찾는 도안 단 번호
+String? _textSmall(Part p) {
+  final bits = <String>[
+    if (p.textFace != null && p.totalRows != null) p.shownRow > 1 ? '${p.shownRow - 1}단 뜸' : '첫 단',
+    if (p.hasReps) '도안 ${p.row}단',
+  ];
+  return bits.isEmpty ? null : bits.join(' · ');
 }
 
 /// 아래 조작부 (웹앱의 .k-ctrl): 왼쪽 단 카드, 오른쪽 다음 단과 이전 단·메모

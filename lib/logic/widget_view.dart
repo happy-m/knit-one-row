@@ -28,8 +28,8 @@ Map<String, String> widgetView(Project? project, Part? part) {
   }
   final rs = part.rightSideNow;
   final round = part.round ?? false;
-  final side = part.isText ? '글 설명' : round ? '원통' : (rs ? '겉면 · ← 왼쪽으로' : '안면 · 오른쪽으로 →');
-  final face = part.isText ? '글 설명' : round ? '원통' : (rs ? '겉면' : '안면');
+  final side = part.isText ? (part.textFace ?? '글 설명') : round ? '원통' : (rs ? '겉면 · ← 왼쪽으로' : '안면 · 오른쪽으로 →');
+  final face = part.isText ? (part.textFace ?? '글 설명') : round ? '원통' : (rs ? '겉면' : '안면');
   var pill = '';
   var sub = '';
   final ar = part.activeRange;
