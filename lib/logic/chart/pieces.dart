@@ -49,7 +49,7 @@ extension Pieces on Part {
   List<SplitZone> _findZones() {
     final out = <SplitZone>[];
     // 글 설명 도안에는 칸이 없다
-    if (isText) return out;
+    if (isText || isCirc) return out;
     int? from;
     var n = 0;
     for (var r = firstRow; r <= lastRow + 1; r++) {

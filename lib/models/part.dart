@@ -117,6 +117,10 @@ class Part {
 
   bool get isText => kind == PartKind.text;
 
+  /// 모티브·원형 차트인지 (가운데에서 바깥으로 한 바퀴씩 뜨는 차트. 첫 구간만 쓴다)
+  bool get isCirc => kind == PartKind.circ;
+  int get _circRows => segs.isEmpty ? 0 : (segs.first.ring?.n ?? 0);
+
   /// 목표 단수: 구간 반복까지 모두 센 총 단수 (도안의 '53단이 될 때까지'). 정해진 단수가 없으면 null
   int? goal;
 
@@ -305,11 +309,11 @@ class Part {
               : PartStatus.ready;
 
   /// 모든 구간의 격자를 맞췄는지 (글 도안은 모든 구간의 설명 영역을 잡았는지)
-  bool get hasGrid => segs.isNotEmpty && segs.every((s) => isText ? s.area != null : s.hasGrid);
-  bool get ready => hasGrid && (isText || round != null);
+  bool get hasGrid => isCirc ? _circRows > 0 : segs.isNotEmpty && segs.every((s) => isText ? s.area != null : s.hasGrid);
+  bool get ready => hasGrid && (isText || isCirc || round != null);
 
   /// 파트 전체의 단 범위: 구간들의 단 번호를 모두 합친 것. 글 도안은 1단부터 목표 단수까지 (없으면 끝없이)
-  int get firstRow => isText ? 1 : segs.where((s) => s.hasGrid).fold<int?>(null, (m, s) => m == null || s.firstRow < m ? s.firstRow : m) ?? 1;
+  int get firstRow => isText || isCirc ? 1 : segs.where((s) => s.hasGrid).fold<int?>(null, (m, s) => m == null || s.firstRow < m ? s.firstRow : m) ?? 1;
   /// 글 도안은 목표 단수에서 반복으로 더 뜨는 단을 뺀 도안 번호 (반복 구간 끝보다 앞당기지는 않는다)
   int get _textLast {
     final g = goal;
@@ -321,7 +325,7 @@ class Part {
     return last < 1 ? 1 : last;
   }
 
-  int get lastRow => isText ? _textLast : segs.where((s) => s.hasGrid).fold<int?>(null, (m, s) => m == null || s.lastRow > m ? s.lastRow : m) ?? 1;
+  int get lastRow => isCirc ? (_circRows < 1 ? 1 : _circRows) : isText ? _textLast : segs.where((s) => s.hasGrid).fold<int?>(null, (m, s) => m == null || s.lastRow > m ? s.lastRow : m) ?? 1;
   int get rows => lastRow - firstRow + 1;
 
   /// 그 단이 들어 있는 구간 번호. 어느 구간에도 없으면 가장 가까운 구간

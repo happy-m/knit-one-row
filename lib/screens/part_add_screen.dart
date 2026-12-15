@@ -12,6 +12,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import '../widgets/zoom.dart';
 import 'area_screen.dart';
+import 'motif/motif_setup_screen.dart';
 import 'text/text_area_screen.dart';
 
 class PartAddScreen extends StatefulWidget {
@@ -61,13 +62,16 @@ class _PartAddScreenState extends State<PartAddScreen> {
 
   Future<void> _next() async {
     final old = widget.part;
+    if (_kind == PartKind.circ && _pages.length > 1) {
+      return toast(context, '모티브·원형 차트는 한 쪽만 고를 수 있어요. 차트가 여러 개면 파트를 나눠 주세요.');
+    }
     if (old != null) {
       if (old.kind != _kind) {
         // 형태를 바꾸면 진행 위치는 처음으로. 잡아 둔 영역은 그대로 둔다
         final ok = await confirm(
           context,
           title: '도안 형태 바꾸기',
-          body: '${_kind == PartKind.text ? '글 설명' : '기호 차트'}로 바꾸면 ${old.isText ? '' : '격자 설정과 '}진행 위치가 처음으로 돌아갑니다. 영역은 그대로 둡니다.',
+          body: '${_kind == PartKind.text ? '글 설명' : _kind == PartKind.circ ? '모티브·원형 차트' : '기호 차트'}로 바꾸면 ${old.isText ? '' : '격자 설정과 '}진행 위치가 처음으로 돌아갑니다. 영역은 그대로 둡니다.',
           ok: '바꾸기',
         );
         if (!ok || !mounted) return;
@@ -104,7 +108,14 @@ class _PartAddScreenState extends State<PartAddScreen> {
     final part = Part(id: Store.uid(), name: _name.text.trim(), kind: _kind, pages: _pages);
     widget.project.parts.add(part);
     Store.touch();
-    await replaceWith(context, part.isText ? TextAreaScreen(project: widget.project, part: part) : AreaScreen(project: widget.project, part: part));
+    await replaceWith(
+      context,
+      part.isCirc
+          ? MotifSetupScreen(project: widget.project, part: part)
+          : part.isText
+              ? TextAreaScreen(project: widget.project, part: part)
+              : AreaScreen(project: widget.project, part: part),
+    );
   }
 
   @override
@@ -134,13 +145,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
                           child: Choice<PartKind>(
                             value: _kind,
                             options: const {PartKind.chart: '기호 차트', PartKind.circ: '모티브·원형 차트', PartKind.text: '글 설명만'},
-                            onChanged: (k) {
-                              if (k == PartKind.circ) {
-                                toast(context, '모티브·원형 차트는 다시 만드는 중입니다. 지금은 기호 차트와 글 설명만 됩니다.');
-                                return;
-                              }
-                              setState(() => _kind = k);
-                            },
+                            onChanged: (k) => setState(() => _kind = k),
                           ),
                         ),
                         Text(_kind == PartKind.text ? '설명이 있는 쪽' : '차트가 있는 쪽', style: labelStyle),

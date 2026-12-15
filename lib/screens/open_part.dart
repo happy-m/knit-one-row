@@ -5,10 +5,15 @@ import '../models/models.dart';
 import 'area_screen.dart';
 import 'knit_screen.dart';
 import 'mode_screen.dart';
+import 'motif/motif_setup_screen.dart';
+import 'motif_knit_screen.dart';
 import 'text/text_area_screen.dart';
 import 'text_knit_screen.dart';
 
 Widget partScreen(Project project, Part part) {
+  if (part.isCirc) {
+    return part.ready ? MotifKnitScreen(project: project, part: part) : MotifSetupScreen(project: project, part: part);
+  }
   if (part.isText) {
     if (part.ready) return TextKnitScreen(project: project, part: part);
     final i = part.segs.indexWhere((s) => s.area == null);

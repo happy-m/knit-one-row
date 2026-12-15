@@ -3,4 +3,5 @@ export 'grid.dart';
 export 'info.dart';
 export 'part.dart';
 export 'project.dart';
+export 'ring.dart';
 export 'seg.dart';

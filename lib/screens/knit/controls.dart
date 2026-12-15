@@ -148,7 +148,7 @@ class RowCard extends StatelessWidget {
               Text(
                 p.done
                     ? '${p.name} 완료'
-                    : p.isText
+                    : p.isText || p.isCirc
                         ? _textLine(p)
                         : (p.round ?? false)
                         ? '원통 · 오른쪽에서 왼쪽'

@@ -2,6 +2,7 @@
 import 'dart:ui' show Rect;
 
 import 'grid.dart';
+import 'ring.dart';
 
 class Seg {
   Seg(this.page);
@@ -14,6 +15,9 @@ class Seg {
 
   /// 격자 덩어리들, 위에서 아래로 (선 위치는 쪽 기준 0~1). 위아래로 떨어진 차트를 함께 감싸면 여러 개
   List<GridBlock>? blocks;
+
+  /// 모티브·원형 차트의 단 고리 (그 밖의 도안은 null)
+  Ring? ring;
 
   /// 직접 맞추기에서 찍은 기준점 (단: 세로, 코: 가로). 자동으로 맞췄으면 null
   Pair? calRows, calCols;
@@ -48,6 +52,7 @@ class Seg {
   /// 격자를 지운다 (쪽이나 형태가 바뀌었을 때)
   void clearGrid() {
     area = null;
+    ring = null;
     blocks = null;
     cells = null;
     cellsChecked = false;
@@ -212,6 +217,7 @@ class Seg {
   Map<String, Object?> toJson() => {
         'page': page,
         if (area != null) 'area': [area!.left, area!.top, area!.right, area!.bottom],
+        if (ring != null) 'ring': ring!.toJson(),
         if (blocks != null) 'blocks': [for (final b in blocks!) {'xs': b.xs, 'ys': b.ys}],
         if (calRows != null) 'calRows': calRows!.toJson(),
         if (calCols != null) 'calCols': calCols!.toJson(),
@@ -229,6 +235,7 @@ class Seg {
     final a = j['area'] == null ? null : nums(j['area']);
     return Seg((j['page'] as num).toInt())
       ..area = a == null ? null : Rect.fromLTRB(a[0], a[1], a[2], a[3])
+      ..ring = Ring.fromJson(j['ring'])
       ..blocks = j['blocks'] == null ? null : [for (final b in j['blocks'] as List) GridBlock(nums((b as Map)['xs']), nums(b['ys']))]
       ..calRows = j['calRows'] == null ? null : Pair.fromJson(j['calRows'] as Map)
       ..calCols = j['calCols'] == null ? null : Pair.fromJson(j['calCols'] as Map)
