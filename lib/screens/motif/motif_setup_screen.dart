@@ -245,7 +245,17 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
             child: LayoutBuilder(
               builder: (context, c) {
                 _box = c.biggest;
-                return InteractiveViewer(
+                // 그림이 상자 안에서 차지하는 자리. 점이 그림 밖 여백에 놓여도 잡을 수 있게 상자 전체에서 손가락을 받는다
+                final ratio = crop.image.width / crop.image.height;
+                final fit = _box.width / _box.height > ratio ? Size(_box.height * ratio, _box.height) : Size(_box.width, _box.width / ratio);
+                final origin = Offset((_box.width - fit.width) / 2, (_box.height - fit.height) / 2);
+                Offset inPicture(Offset o) => _view.toScene(o) - origin;
+                return Listener(
+                  onPointerDown: (e) => _down(inPicture(e.localPosition), fit),
+                  onPointerMove: (e) => _moveTo(inPicture(e.localPosition), fit),
+                  onPointerUp: (_) => _c.up(),
+                  onPointerCancel: (_) => _c.up(),
+                  child: InteractiveViewer(
                   transformationController: _view,
                   minScale: 1,
                   maxScale: 10,
@@ -257,25 +267,20 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
                       child: LayoutBuilder(
                         builder: (context, cb) {
                           final size = cb.biggest;
-                          return Listener(
-                            onPointerDown: (e) => _down(e.localPosition, size),
-                            onPointerMove: (e) => _moveTo(e.localPosition, size),
-                            onPointerUp: (_) => _c.up(),
-                            onPointerCancel: (_) => _c.up(),
-                            child: GestureDetector(
-                              onTapUp: (d) => _tap(d.localPosition, size),
-                              child: AnimatedBuilder(
-                                animation: _view,
-                                builder: (context, _) => CustomPaint(
-                                  size: size,
-                                  painter: RingPainter(crop: crop, ring: ring, zoom: _zoom, setup: true, showCenter: true, nextNo: _c.step == 2 ? ring.radii.length + 1 : null),
-                                ),
+                          return GestureDetector(
+                            onTapUp: (d) => _tap(d.localPosition, size),
+                            child: AnimatedBuilder(
+                              animation: _view,
+                              builder: (context, _) => CustomPaint(
+                                size: size,
+                                painter: RingPainter(crop: crop, ring: ring, zoom: _zoom, setup: true, showCenter: true, nextNo: _c.step == 2 ? ring.radii.length + 1 : null),
                               ),
                             ),
                           );
                         },
                       ),
                     ),
+                  ),
                   ),
                 );
               },
