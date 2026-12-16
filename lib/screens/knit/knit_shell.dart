@@ -3,6 +3,7 @@
 // 화면마다 다른 것(도안 그림, 구간 칩, 안내 문구, 단 이동 방식)만 넘겨받는다
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/store.dart';
 import '../../logic/rep_text.dart';
 import '../../models/models.dart';
 import '../../theme.dart';
@@ -30,6 +31,14 @@ mixin KnitShell<W extends StatefulWidget> on State<W> {
   // ---- 창 띄우기 ----
 
   /// 지금 단의 메모 쓰기
+  /// 메모 카드를 밀어서 지울 때
+  void deleteMemo(RowMemo m) {
+    _part.memos.remove(m);
+    Store.touch();
+    controller.memosChanged();
+    toast(context, '${m.row}단 메모를 지웠습니다');
+  }
+
   Future<void> editMemoHere() async {
     if (await editMemo(context, _part, _part.row) && mounted) controller.memosChanged();
   }
@@ -131,7 +140,7 @@ mixin KnitShell<W extends StatefulWidget> on State<W> {
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                       child: Text(hint, textAlign: TextAlign.center, style: hintStyle),
                     ),
-                  if (memoHere != null) MemoCard(memo: memoHere, onTap: editMemoHere),
+                  if (memoHere != null) MemoCard(memo: memoHere, onTap: editMemoHere, onDelete: () => deleteMemo(memoHere)),
                   KnitControls(part: p, onRowCard: onRowCard, onNext: c.next, onPrev: c.prev, onMemo: editMemoHere, onPiece: onPiece),
                   if (repBar != null) RepBar(text: repBar, onTap: openReps),
                 ],

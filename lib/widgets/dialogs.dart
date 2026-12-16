@@ -15,14 +15,19 @@ Future<void> replaceWith(BuildContext context, Widget screen) =>
 // ---- 아래에서 올라오는 창 ----
 
 /// 아래 창의 틀: 제목, 내용, 맨 아래 '닫기'. 내용은 children(ctx)로 만든다
-Future<T?> showSheet<T>(BuildContext context, String title, List<Widget> Function(BuildContext ctx) children) {
+Future<T?> showSheet<T>(BuildContext context, String title, List<Widget> Function(BuildContext ctx) children) =>
+    showLiveSheet<T>(context, () => title, (ctx, _) => children(ctx));
+
+/// 열어 둔 채로 내용이 바뀌는 아래 창 (목록에서 항목을 지울 때 등). refresh를 부르면 제목과 내용을 다시 만든다
+Future<T?> showLiveSheet<T>(BuildContext context, String Function() title, List<Widget> Function(BuildContext ctx, VoidCallback refresh) children) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Palette.white,
     constraints: const BoxConstraints(maxWidth: 520),
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (ctx) => SafeArea(
+    builder: (_) => StatefulBuilder(
+      builder: (ctx, setState) => SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.8),
         child: SingleChildScrollView(
@@ -33,9 +38,9 @@ Future<T?> showSheet<T>(BuildContext context, String title, List<Widget> Functio
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
-                child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.muted)),
+                child: Text(title(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.muted)),
               ),
-              ...children(ctx),
+              ...children(ctx, () => setState(() {})),
               SheetRow(
                 center: true,
                 onTap: () => Navigator.of(ctx).pop(),
@@ -44,6 +49,7 @@ Future<T?> showSheet<T>(BuildContext context, String title, List<Widget> Functio
             ],
           ),
         ),
+      ),
       ),
     ),
   );

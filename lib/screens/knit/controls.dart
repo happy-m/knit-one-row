@@ -8,20 +8,28 @@ import '../../logic/row_card_text.dart';
 import '../../models/models.dart';
 import '../../theme.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/swipe_delete.dart';
 
 const _pad = EdgeInsets.fromLTRB(12, 0, 12, 12);
 
 /// 메모가 있는 단에 오면 보이는 카드. 단이 바뀔 때마다 한 번 깜빡인다. 누르면 고치기
 class MemoCard extends StatelessWidget {
-  const MemoCard({super.key, required this.memo, required this.onTap});
+  const MemoCard({super.key, required this.memo, required this.onTap, required this.onDelete});
 
   final RowMemo memo;
   final VoidCallback onTap;
 
+  /// 카드를 오른쪽으로 밀어 드러난 '삭제'를 눌렀을 때
+  final VoidCallback onDelete;
+
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        child: TweenAnimationBuilder<double>(
+        child: SwipeDelete(
+          key: ValueKey(memo.row),
+          radius: 12,
+          onDelete: onDelete,
+          child: TweenAnimationBuilder<double>(
           key: ValueKey(memo.row),
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 900),
@@ -48,6 +56,7 @@ class MemoCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(memo.text, style: const TextStyle(fontSize: 16, height: 1.4, color: Palette.ink)),
             ],
+          ),
           ),
         ),
       );
