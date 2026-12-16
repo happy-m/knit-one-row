@@ -1,4 +1,5 @@
 // 격자 맞추기 1단계: 차트 영역을 지정하면 격자 선을 찾아 자동으로 맞춘다
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -293,11 +294,14 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       ..cells = widget.cells;
     final vary = probe.stitchesVary;
     // 격자 범위에 여백을 조금 두고 보여준다 (옆의 번호 칸도 보이게)
+    // 칸 수가 적은 차트는 비율 여백만으로 두 자리 번호('16 ←')가 잘리므로 옆은 적어도 두 칸 너비만큼 둔다
     final b = f.bounds;
+    final cols = f.blocks.fold(1, (a, x) => math.max(a, x.cols));
+    final mx = math.max(b.width * 0.06, b.width / cols * 2);
     final view = Rect.fromLTRB(
-      b.left - b.width * 0.06,
+      b.left - mx,
       b.top - b.height * 0.08,
-      b.right + b.width * 0.06,
+      b.right + mx,
       b.bottom + b.height * 0.08,
     ).intersect(f.crop.rect);
     final aspect = (view.width / f.crop.rect.width * f.crop.image.width) / (view.height / f.crop.rect.height * f.crop.image.height);

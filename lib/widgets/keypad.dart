@@ -3,22 +3,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// lo~hi 사이의 단 번호를 받는다. 취소하면 null
-Future<int?> keypad(BuildContext context, {required int lo, required int hi, required int current}) {
+/// lo~hi 사이의 단 번호를 받는다. 취소하면 null.
+/// 단 이동이 아닌 데(전체 단 수 묻기 등)에 쓸 때는 title·action·note로 문구를 바꾼다 (note: 숫자를 적었을 때 아래 줄)
+Future<int?> keypad(BuildContext context, {required int lo, required int hi, required int current, String? title, String? action, String? note}) {
   return showModalBottomSheet<int>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Palette.white,
     constraints: const BoxConstraints(maxWidth: 520),
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (_) => _Keypad(lo: lo, hi: hi, current: current),
+    builder: (_) => _Keypad(lo: lo, hi: hi, current: current, title: title, action: action, note: note),
   );
 }
 
 class _Keypad extends StatefulWidget {
-  const _Keypad({required this.lo, required this.hi, required this.current});
+  const _Keypad({required this.lo, required this.hi, required this.current, this.title, this.action, this.note});
 
   final int lo, hi, current;
+  final String? title, action, note;
 
   @override
   State<_Keypad> createState() => _KeypadState();
@@ -46,7 +48,7 @@ class _KeypadState extends State<_Keypad> {
     final note = _val.isEmpty
         ? '지금 ${widget.current}단'
         : ok
-            ? '이동하면 ${n - 1 >= lo ? '${n - 1}단까지 뜬 것으로' : '처음부터 시작으로'} 표시됩니다'
+            ? widget.note ?? '이동하면 ${n - 1 >= lo ? '${n - 1}단까지 뜬 것으로' : '처음부터 시작으로'} 표시됩니다'
             : '$lo~$hi 사이로 적어주세요';
     const small = TextStyle(fontSize: 14, color: Palette.muted);
     return SafeArea(
@@ -60,7 +62,7 @@ class _KeypadState extends State<_Keypad> {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Row(
                 children: [
-                  const Expanded(child: Text('몇 단으로 갈까요?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink))),
+                  Expanded(child: Text(widget.title ?? '몇 단으로 갈까요?', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink))),
                   Text('$lo~$hi단', style: small),
                 ],
               ),
@@ -83,7 +85,7 @@ class _KeypadState extends State<_Keypad> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                SizedBox(height: 52, child: FilledButton(onPressed: ok ? () => Navigator.of(context).pop(n) : null, child: const Text('이동'))),
+                SizedBox(height: 52, child: FilledButton(onPressed: ok ? () => Navigator.of(context).pop(n) : null, child: Text(widget.action ?? '이동'))),
               ],
             ),
             Padding(padding: const EdgeInsets.fromLTRB(4, 10, 4, 10), child: Text(note, style: small)),

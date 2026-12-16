@@ -115,7 +115,7 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
 
   Future<void> _fillEven() async {
     if (!_c.canFillEven) return toast(context, '첫 단과 마지막 단이 끝나는 자리를 먼저 찍어 주세요.');
-    final n = await keypad(context, lo: 2, hi: 300, current: _c.count);
+    final n = await keypad(context, lo: 2, hi: 300, current: _c.count, title: '전부 몇 단인가요?', action: '채우기', note: '첫 단과 마지막 단 사이를 같은 간격으로 나눕니다');
     if (n == null || !mounted) return;
     _c.fillEven(n);
   }
@@ -126,7 +126,7 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
     int? plain;
     if (_c.needsPlain) {
       // 경계를 찍지 않았으면 단 수만 세는 화면으로 쓴다
-      plain = await keypad(context, lo: 1, hi: 999, current: _c.plainDefault);
+      plain = await keypad(context, lo: 1, hi: 999, current: _c.plainDefault, title: '전부 몇 단인가요?', action: '확인', note: '단 경계 없이 단 수만 셉니다');
       if (plain == null || !mounted) return;
     }
     _c.apply(plain: plain);
