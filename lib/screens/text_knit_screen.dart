@@ -173,6 +173,9 @@ class _TextKnitScreenState extends State<TextKnitScreen> with KnitShell<TextKnit
   // ---- 창 띄우기 ----
 
   /// 단 이동은 처음부터 센 단으로 (반복 포함)
+  @override
+  void goToShown(int r) => _c.goToKnit(r);
+
   Future<void> _rowMenu() => openRowMenu(
         shown: _p.shownRow,
         jump: () async {

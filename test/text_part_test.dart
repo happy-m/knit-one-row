@@ -154,6 +154,17 @@ void main() {
       expect(p.textFace, '원통');
     });
 
+    test('단 메모는 단 카드에 보이는 단(처음부터 센 단)에 뜬다. 반복 때문에 도안 단 번호가 같아도 다른 단에는 안 뜬다', () {
+      final q = textPart(goal: 53)..ranges = [RepRange(id: 'a', from: 4, to: 5, times: 7)];
+      q.memos.add(RowMemo(22, '메모'));
+      q.seekKnit(22);
+      expect((q.shownRow, q.memoHere?.text), (22, '메모'));
+      q.seekKnit(34);
+      expect((q.row, q.shownRow, q.memoHere), (22, 34, null));
+      q.seekKnit(20);
+      expect(q.memoAhead?.row, 22);
+    });
+
     test('단 카드 글: 뜬 단·남은 단, 면을 정하면 면이 앞에, 반복이 있으면 도안 단 번호', () {
       final p = textPart(goal: 6);
       expect((cardLine(p), cardSmallLine(p)), ('첫 단 · 6단 남음', null));

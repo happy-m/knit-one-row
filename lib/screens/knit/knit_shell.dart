@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/store.dart';
+import '../../logic/progress.dart';
 import '../../logic/rep_text.dart';
 import '../../models/models.dart';
 import '../../theme.dart';
@@ -40,8 +41,11 @@ mixin KnitShell<W extends StatefulWidget> on State<W> {
   }
 
   Future<void> editMemoHere() async {
-    if (await editMemo(context, _part, _part.row) && mounted) controller.memosChanged();
+    if (await editMemo(context, _part, _part.shownRow) && mounted) controller.memosChanged();
   }
+
+  /// 단 카드에 보이는 번호의 단으로 옮긴다 (메모 목록에서 '이 단으로 이동'). 글 도안 화면은 처음부터 센 단으로 옮기게 바꿔 쓴다
+  void goToShown(int r) => controller.goTo(r);
 
   /// 반복 설정
   Future<void> openReps() async {
@@ -81,10 +85,10 @@ mixin KnitShell<W extends StatefulWidget> on State<W> {
       case RowAct.reps:
         await openReps();
       case RowAct.memoList:
-        final r = await memoList(context, p, canJump: true, curRow: p.row);
+        final r = await memoList(context, p, canJump: true, curRow: p.shownRow);
         if (!mounted) return;
         if (r != null) {
-          controller.goTo(r);
+          goToShown(r);
         } else {
           controller.memosChanged();
         }
@@ -113,7 +117,7 @@ mixin KnitShell<W extends StatefulWidget> on State<W> {
   }) {
     final c = controller;
     final p = _part, proj = _project;
-    final memoHere = p.done ? null : p.memoAt(p.row);
+    final memoHere = p.memoHere;
     final repBar = repBarText(p);
     final picking = c.picking != null;
     final from = c.pickFrom;

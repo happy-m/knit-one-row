@@ -107,7 +107,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
       case 'edit':
         return _go(PartAddScreen(project: p, part: part));
       case 'memos':
-        await memoList(context, part, curRow: part.row);
+        await memoList(context, part, curRow: part.shownRow);
       case 'dup':
         final n = await ask(context, '새 파트 이름', value: '${part.name} 2', label: '같은 격자 설정을 쓰고, 진행 위치는 처음부터 시작합니다');
         if (n == null) return;

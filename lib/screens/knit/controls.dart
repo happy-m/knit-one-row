@@ -76,12 +76,12 @@ class RowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = part;
     final rs = p.rightSideNow;
-    final here = p.done ? null : p.memoAt(p.row);
-    final next = p.done ? null : p.nextMemo(p.row);
+    final here = p.memoHere;
+    final next = p.memoAhead;
     final memoHint = here != null
         ? '이 단에 메모'
         : next != null
-            ? '다음 메모 ${next.row}단 · ${next.row - p.row}단 남음'
+            ? '다음 메모 ${next.row}단 · ${next.row - p.shownRow}단 남음'
             : null;
     const small = TextStyle(fontSize: 12, color: Palette.muted);
     // 단마다 코 수가 다른 차트: 이 단 코 수와, 지난 단보다 늘거나 줄었는지

@@ -71,6 +71,13 @@ extension Progress on Part {
   /// 단 카드·작품 카드·위젯에 보일 지금 단: 글 도안은 처음부터 센 실제 단 수, 기호 차트는 도안 단 번호
   int get shownRow => isText ? knitIndex + 1 : row;
 
+  /// 지금 단의 메모. 메모의 단 번호는 단 카드에 보이는 번호(shownRow)다:
+  /// 글 도안은 처음부터 센 단 수라서, 반복하는 단에 단 메모가 반복마다 뜨지 않는다
+  RowMemo? get memoHere => done ? null : memoAt(shownRow);
+
+  /// 다음으로 메모가 있는 단
+  RowMemo? get memoAhead => done ? null : nextMemo(shownRow);
+
   /// 처음부터 n번째 단(반복 포함)으로 옮긴다. 글 도안의 단 이동에 쓴다
   void seekKnit(int n) {
     row = firstRow;
