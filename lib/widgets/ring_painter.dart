@@ -123,7 +123,7 @@ class RingPainter extends CustomPainter {
   /// halo: 도안 선 위에서도 읽히게 글자 둘레를 희게
   void _text(Canvas canvas, String s, Offset center, double size, Color color, {bool halo = false}) {
     TextPainter make(TextStyle style) => TextPainter(text: TextSpan(text: s, style: style), textDirection: ui.TextDirection.ltr)..layout();
-    final base = TextStyle(fontSize: size, fontWeight: FontWeight.w800, height: 1);
+    final base = TextStyle(fontFamily: 'Pretendard', fontSize: size, fontWeight: FontWeight.w800, height: 1);
     final tp = make(base.copyWith(color: color));
     final at = center - Offset(tp.width / 2, tp.height / 2);
     if (halo) {
