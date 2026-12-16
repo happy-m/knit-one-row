@@ -99,8 +99,9 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
 
   void _down(Offset o, Size size) {
     final n = _norm(o, size);
-    // 화면에서 20px 안이면 닿은 것으로 친다 (쪽 가로 단위로 바꿔서)
-    _c.down(n.dx, n.dy, 20 / _zoom / size.width * _crop!.rect.width);
+    // 화면에서 20px 안이면 닿은 것으로, 8px 넘게 움직이면 끌기로 친다 (쪽 가로 단위로 바꿔서)
+    final px = _px(size);
+    _c.down(n.dx, n.dy, 20 * px, slop: 8 * px, grip: RingPainter.startGrip * px);
   }
 
   void _moveTo(Offset o, Size size) {
@@ -108,9 +109,19 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
     _c.moveTo(n.dx, n.dy);
   }
 
+  /// 화면 1px이 쪽 가로 단위로 얼마인지
+  double _px(Size size) => 1 / _zoom / size.width * _crop!.rect.width;
+
   void _tap(Offset o, Size size) {
     final n = _norm(o, size);
-    _c.tap(n.dx, n.dy);
+    switch (_c.tap(n.dx, n.dy, minGap: 5 * _px(size))) {
+      case MotifTap.tooClose:
+        toast(context, '이미 찍은 단과 너무 가까워요. 확대해서 찍어 주세요.');
+      case MotifTap.inStart:
+        toast(context, '시작 고리 안쪽이에요. 고리 밖을 탭하거나 시작 표시를 끌어 줄여 주세요.');
+      case MotifTap.done || MotifTap.none:
+        break;
+    }
   }
 
   Future<void> _fillEven() async {
@@ -197,17 +208,21 @@ class _MotifSetupScreenState extends State<MotifSetupScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(count == 0 ? '아직 안 찍음' : '$count단까지 찍음', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.mocha)),
                     Wrap(
-                      spacing: 14,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 18,
                       children: [
-                        Text(count == 0 ? '아직 안 찍음' : '$count단까지 찍음', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.mocha)),
-                        LinkButton(label: '하나 지우기', onTap: count == 0 ? null : _c.removeLast),
-                        LinkButton(label: '전체 지우기', onTap: count == 0 ? null : _c.clear),
-                        LinkButton(label: '같은 간격으로 채우기', onTap: _fillEven),
+                        for (final (label, onTap) in <(String, VoidCallback?)>[
+                          ('방금 찍은 단 지우기', count == 0 ? null : _c.undoLast),
+                          ('전체 지우기', count == 0 ? null : _c.clear),
+                          ('같은 간격으로 채우기', _fillEven),
+                          (_c.hasStart ? '시작 고리 빼기' : '시작 고리 넣기', _c.toggleStart),
+                        ])
+                          // 링크가 한 줄을 다 차지하지 않게 글자 너비만큼만
+                          IntrinsicWidth(child: SizedBox(height: 36, child: LinkButton(label: label, onTap: onTap))),
                       ],
                     ),
-                    const Text('찍은 점을 끌면 크기가, 가운데 표시를 끌면 위치가 바뀝니다. 찍지 않고 넘어가면 단 수만 적고 띠 없이 셉니다.', style: hintStyle),
+                    const Text('점을 끌면 크기가, 가운데 표시를 끌면 위치가 바뀝니다. 점 가까이를 탭하면 새 단이 찍힙니다. 찍지 않고 넘어가면 단 수만 적고 띠 없이 셉니다.', style: hintStyle),
                   ],
                 ),
               ),

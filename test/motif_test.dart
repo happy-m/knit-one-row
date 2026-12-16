@@ -147,7 +147,7 @@ void main() {
       }
       expect(c.count, 3);
       expect(c.ring!.radii[1], closeTo(0.2, 1e-9));
-      c.removeLast();
+      c.undoLast();
       expect((c.count, c.canFillEven), (2, true));
       c.fillEven(5);
       expect(c.count, 5);
@@ -179,8 +179,8 @@ void main() {
       var saved = 0;
       final c = MotifSetupController(p, onSave: () => saved++)
         ..placeRing(const Rect.fromLTWH(0, 0, 1, 1), 1)
-        ..removeLast()
-        ..removeLast();
+        ..undoLast()
+        ..undoLast();
       expect(p.segs.first.ring!.n, 5);
       c.apply();
       expect((p.segs.first.ring!.n, p.row, saved), (3, 3, 1));
@@ -191,6 +191,66 @@ void main() {
       expect((c.needsPlain, c.plainDefault), (true, 10));
       c.apply(plain: 12);
       expect((c.part.lastRow, c.part.segs.first.ring!.hasRings), (12, false));
+    });
+
+    test('점 가까이를 탭하면(움직이지 않고 떼면) 끌기가 아니라 새 단이 찍힌다. 거의 겹치면 안 찍는다', () {
+      final c = rig(ring: Ring(cx: 0.5, cy: 0.5, aspect: 1, radii: [0.2]))..toStep(2);
+      c
+        ..down(0.69, 0.5, 0.02, slop: 0.008)
+        ..moveTo(0.692, 0.5)
+        ..up();
+      expect(c.ring!.radii, [0.2]);
+      expect(c.tap(0.69, 0.5, minGap: 0.005), MotifTap.done);
+      expect(c.count, 2);
+      expect(c.tap(0.702, 0.5, minGap: 0.005), MotifTap.tooClose);
+      expect(c.count, 2);
+    });
+
+    test('방금 찍은 단 지우기는 맨 바깥이 아니라 마지막에 찍은 단을 지운다 (끌어 옮긴 뒤에도)', () {
+      final c = rig()..toStep(2);
+      for (final x in [0.6, 0.9, 0.7]) {
+        c
+          ..down(x, 0.3, 0)
+          ..tap(x, 0.3);
+      }
+      final mid = c.ring!.radii[1];
+      c
+        ..down(0.5 + mid, 0.5, 0.02)
+        ..moveTo(0.5 + mid + 0.03, 0.5)
+        ..up()
+        ..undoLast();
+      expect(c.count, 2);
+      expect(c.ring!.radii.last, closeTo(c.ring!.dist(0.9, 0.3), 1e-9));
+      c.undoLast();
+      expect(c.ring!.radii.single, closeTo(c.ring!.dist(0.6, 0.3), 1e-9));
+    });
+
+    test('시작 고리: 새 차트에는 작게 들어가고, 손잡이를 끌어 크기를 바꾸고, 빼거나 다시 넣는다. 1단 띠는 시작 고리 밖부터', () {
+      final c = rig()..toStep(2);
+      final s = c.ring!.start;
+      expect(s, greaterThan(0));
+      expect(c.tap(0.5 + s / 2, 0.5), MotifTap.inStart);
+      c
+        ..down(0.5 - s - 0.03, 0.5, 0.02, grip: 0.03)
+        ..moveTo(0.5 - s - 0.05, 0.5)
+        ..up();
+      expect(c.drag, null);
+      expect(c.ring!.start, closeTo(s + 0.02, 1e-9));
+      c
+        ..down(0.8, 0.5, 0)
+        ..tap(0.8, 0.5);
+      expect(c.ring!.bandOf(1).$1, closeTo(s + 0.02, 1e-9));
+      c.toggleStart();
+      expect((c.hasStart, c.ring!.bandOf(1).$1), (false, 0.0));
+      c.toggleStart();
+      expect(c.hasStart, true);
+      final back = Ring.fromJson(c.ring!.toJson())!;
+      expect(back.start, c.ring!.start);
+    });
+
+    test('전에 저장한 차트는 시작 고리 없이 그대로 열린다', () {
+      final c = rig(ring: Ring.fromJson({'cx': 0.5, 'cy': 0.5, 'aspect': 1, 'radii': [0.1, 0.2]}));
+      expect((c.hasStart, c.ring!.bandOf(1)), (false, (0.0, 0.1)));
     });
   });
 }

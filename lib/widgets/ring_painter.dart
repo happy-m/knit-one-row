@@ -1,4 +1,5 @@
 // 모티브·원형 차트 그림 위에 단 고리를 그린다: 맞추기에서는 찍은 경계와 점, 뜨기에서는 다 뜬 안쪽을 흐리게 하고 지금 단에 노란 띠
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,9 @@ import '../theme.dart';
 
 class RingPainter extends CustomPainter {
   RingPainter({required this.crop, required this.ring, this.zoom = 1, this.now, this.setup = false, this.showCenter = false, this.nextNo});
+
+  /// 시작 고리에서 '시작' 손잡이 가운데까지의 거리 (화면 px)
+  static const startGrip = 24.0;
 
   final Crop crop;
   final Ring ring;
@@ -81,11 +85,33 @@ class RingPainter extends CustomPainter {
     for (final r in ring.radii) {
       canvas.drawPath(_shape(size, r), line);
     }
-    for (final (i, r) in ring.radii.indexed) {
-      final d = dotAt(size, r);
-      canvas.drawCircle(d, 9 * k, Paint()..color = Palette.mocha);
-      _text(canvas, '${i + 1}', d, 10 * k, Palette.white);
+    if (ring.start > 0) {
+      // 시작 고리: 점선, 왼쪽에 '시작' 손잡이
+      canvas.drawPath(_dashed(_shape(size, ring.start), 5 * k, 3.5 * k), line);
+      final at = _pt(size, ring.cx - ring.start, ring.cy);
+      final grip = at.translate(-startGrip * k, 0);
+      canvas.drawLine(at, grip, line..strokeWidth = 1.4 * k);
+      final pill = RRect.fromRectAndRadius(Rect.fromCenter(center: grip, width: 36 * k, height: 22 * k), Radius.circular(11 * k));
+      canvas.drawRRect(pill, Paint()..color = Palette.white);
+      canvas.drawRRect(pill, line);
+      _text(canvas, '시작', grip, 11 * k, Palette.mocha);
+      line.strokeWidth = 1.8 * k;
     }
+    // 경계마다 작은 점. 번호는 점 사이가 좁으면 5단마다와 마지막 단에만, 넓으면(확대하면) 모두
+    final dots = [for (final r in ring.radii) dotAt(size, r)];
+    var tight = false;
+    for (var i = 1; i < dots.length; i++) {
+      if ((dots[i].dx - dots[i - 1].dx) * zoom < 20) tight = true;
+    }
+    final last = dots.length - 1;
+    for (final (i, d) in dots.indexed) {
+      // 마지막 단 번호와 겹치는 5단째 번호는 뺀다
+      final label = !tight || i == last || ((i + 1) % 5 == 0 && (dots[last].dx - d.dx) * zoom >= 20);
+      canvas.drawCircle(d, (label ? 4.5 : 3.8) * k, Paint()..color = label ? Palette.mocha : Palette.white);
+      canvas.drawCircle(d, (label ? 4.5 : 3.8) * k, line..strokeWidth = 1.5 * k);
+      if (label) _text(canvas, '${i + 1}', d.translate(0, 14 * k), 12 * k, Palette.mocha, halo: true);
+    }
+    line.strokeWidth = 1.8 * k;
     final no = nextNo;
     if (no != null) {
       // 다음에 찍을 자리 쪽으로 뻗는 안내선
@@ -94,12 +120,33 @@ class RingPainter extends CustomPainter {
     }
   }
 
-  void _text(Canvas canvas, String s, Offset center, double size, Color color) {
-    final tp = TextPainter(
-      text: TextSpan(text: s, style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: color, height: 1)),
-      textDirection: ui.TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
+  /// halo: 도안 선 위에서도 읽히게 글자 둘레를 희게
+  void _text(Canvas canvas, String s, Offset center, double size, Color color, {bool halo = false}) {
+    TextPainter make(TextStyle style) => TextPainter(text: TextSpan(text: s, style: style), textDirection: ui.TextDirection.ltr)..layout();
+    final base = TextStyle(fontSize: size, fontWeight: FontWeight.w800, height: 1);
+    final tp = make(base.copyWith(color: color));
+    final at = center - Offset(tp.width / 2, tp.height / 2);
+    if (halo) {
+      make(base.copyWith(
+        foreground: Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size * 0.3
+          ..strokeJoin = StrokeJoin.round
+          ..color = Palette.white,
+      )).paint(canvas, at);
+    }
+    tp.paint(canvas, at);
+  }
+
+  /// 선을 점선으로
+  Path _dashed(Path src, double on, double off) {
+    final out = Path();
+    for (final m in src.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += on + off) {
+        out.addPath(m.extractPath(d, math.min(d + on, m.length)), Offset.zero);
+      }
+    }
+    return out;
   }
 
   @override
