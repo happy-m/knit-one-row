@@ -17,7 +17,7 @@ class SwipeDelete extends StatefulWidget {
 }
 
 class _SwipeDeleteState extends State<SwipeDelete> {
-  /// 버튼이 다 드러났을 때 내용이 왼쪽으로 밀려난 거리
+  /// 버튼이 다 드러났을 때 내용의 오른쪽이 줄어든 너비
   static const _open = 80.0;
 
   /// 지금 밀려난 거리 (0 ~ _open)
@@ -52,10 +52,11 @@ class _SwipeDeleteState extends State<SwipeDelete> {
               ),
             ),
           ),
-        AnimatedContainer(
+        // 내용을 화면 밖으로 밀어내지 않고 오른쪽을 좁혀서 자리를 낸다 (왼쪽에 있는 글이 계속 보이게)
+        AnimatedPadding(
           duration: _dragging ? Duration.zero : const Duration(milliseconds: 160),
           curve: Curves.easeOut,
-          transform: Matrix4.translationValues(-_dx, 0, 0),
+          padding: EdgeInsets.only(right: _dx),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             // 열려 있을 때 내용을 누르면 닫기만 한다
