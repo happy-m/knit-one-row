@@ -1,4 +1,4 @@
-// 오른쪽으로 밀면 왼쪽에 '삭제' 버튼이 드러나는 줄·카드. 버튼을 눌러야 지워진다 (밀기만 해서는 안 지워진다)
+// 왼쪽으로 밀면 오른쪽에 '삭제' 버튼이 드러나는 줄·카드. 버튼을 눌러야 지워진다 (밀기만 해서는 안 지워진다)
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
@@ -17,9 +17,10 @@ class SwipeDelete extends StatefulWidget {
 }
 
 class _SwipeDeleteState extends State<SwipeDelete> {
-  /// 버튼이 다 드러났을 때 내용이 밀려난 거리
+  /// 버튼이 다 드러났을 때 내용이 왼쪽으로 밀려난 거리
   static const _open = 80.0;
 
+  /// 지금 밀려난 거리 (0 ~ _open)
   double _dx = 0;
   bool _dragging = false;
 
@@ -35,7 +36,7 @@ class _SwipeDeleteState extends State<SwipeDelete> {
       children: [
         if (shown)
           Positioned(
-            left: 0,
+            right: 0,
             top: 0,
             bottom: 0,
             width: _open - 8,
@@ -54,14 +55,14 @@ class _SwipeDeleteState extends State<SwipeDelete> {
         AnimatedContainer(
           duration: _dragging ? Duration.zero : const Duration(milliseconds: 160),
           curve: Curves.easeOut,
-          transform: Matrix4.translationValues(_dx, 0, 0),
+          transform: Matrix4.translationValues(-_dx, 0, 0),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             // 열려 있을 때 내용을 누르면 닫기만 한다
             onTap: shown ? () => _settle(0) : null,
             onHorizontalDragUpdate: (d) => setState(() {
               _dragging = true;
-              _dx = (_dx + d.delta.dx).clamp(0, _open);
+              _dx = (_dx - d.delta.dx).clamp(0, _open);
             }),
             onHorizontalDragEnd: (_) => _settle(_dx > _open / 2 ? _open : 0),
             onHorizontalDragCancel: () => _settle(0),

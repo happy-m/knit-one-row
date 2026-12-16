@@ -19,7 +19,7 @@ class MemoCard extends StatelessWidget {
   final RowMemo memo;
   final VoidCallback onTap;
 
-  /// 카드를 오른쪽으로 밀어 드러난 '삭제'를 눌렀을 때
+  /// 카드를 왼쪽으로 밀어 드러난 '삭제'를 눌렀을 때
   final VoidCallback onDelete;
 
   @override

@@ -132,7 +132,7 @@ Future<int?> memoList(BuildContext context, Part part, {bool canJump = false, in
           ),
         ),
       );
-  final v = await showLiveSheet<int>(context, () => '${part.name} · 단 메모 ${part.memos.length}개 · 오른쪽으로 밀면 삭제', (ctx, refresh) {
+  final v = await showLiveSheet<int>(context, () => '${part.name} · 단 메모 ${part.memos.length}개 · 왼쪽으로 밀면 삭제', (ctx, refresh) {
     final list = [...part.memos]..sort((a, b) => a.row.compareTo(b.row));
     return [
       line(ctx, -1, '+ 새 메모'),
