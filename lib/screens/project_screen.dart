@@ -10,13 +10,10 @@ import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import '../widgets/memo.dart';
 import '../widgets/part_badge.dart';
-import 'area_screen.dart';
 import 'doc_screen.dart';
 import 'info_screen.dart';
 import 'open_part.dart';
-import 'motif/motif_setup_screen.dart';
 import 'part_add_screen.dart';
-import 'text/text_area_screen.dart';
 
 class ProjectScreen extends StatefulWidget {
   const ProjectScreen({super.key, required this.project});
@@ -106,11 +103,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
     if (!mounted || v == null) return;
     switch (v) {
       case 'cal':
-        return _go(part.isCirc
-            ? MotifSetupScreen(project: p, part: part)
-            : part.isText
-                ? TextAreaScreen(project: p, part: part)
-                : AreaScreen(project: p, part: part));
+        return _go(setupScreen(p, part));
       case 'edit':
         return _go(PartAddScreen(project: p, part: part));
       case 'memos':

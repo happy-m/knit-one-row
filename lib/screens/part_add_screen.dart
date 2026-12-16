@@ -11,9 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import '../widgets/zoom.dart';
-import 'area_screen.dart';
-import 'motif/motif_setup_screen.dart';
-import 'text/text_area_screen.dart';
+import 'open_part.dart';
 
 class PartAddScreen extends StatefulWidget {
   const PartAddScreen({super.key, required this.project, this.part});
@@ -112,11 +110,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
     Store.touch();
     await replaceWith(
       context,
-      part.isCirc
-          ? MotifSetupScreen(project: widget.project, part: part)
-          : part.isText
-              ? TextAreaScreen(project: widget.project, part: part)
-              : AreaScreen(project: widget.project, part: part),
+      setupScreen(widget.project, part),
     );
   }
 

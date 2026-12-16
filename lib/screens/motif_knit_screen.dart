@@ -6,26 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 import '../logic/detect.dart';
-import '../logic/rep_text.dart';
 import '../models/models.dart';
-import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
-import '../widgets/dialogs.dart';
-import '../widgets/keypad.dart';
-import '../widgets/legend.dart';
-import '../widgets/memo.dart';
-import '../widgets/reps.dart';
 import '../widgets/ring_painter.dart';
-import '../widgets/row_menu.dart';
-import '../widgets/videos.dart';
 import '../widgets/zoom.dart';
-import 'doc_screen.dart';
-import 'knit/controls.dart';
 import 'knit/knit_controller.dart';
-import 'knit/top_bar.dart';
+import 'knit/knit_shell.dart';
 import 'motif/motif_knit_controller.dart';
-import 'open_part.dart';
 
 class MotifKnitScreen extends StatefulWidget {
   const MotifKnitScreen({super.key, required this.project, required this.part});
@@ -37,7 +25,10 @@ class MotifKnitScreen extends StatefulWidget {
   State<MotifKnitScreen> createState() => _MotifKnitScreenState();
 }
 
-class _MotifKnitScreenState extends State<MotifKnitScreen> {
+class _MotifKnitScreenState extends State<MotifKnitScreen> with KnitShell<MotifKnitScreen> {
+  @override
+  KnitController get controller => _c;
+
   late final MotifKnitController _c = MotifKnitController(project: widget.project, part: widget.part);
   StreamSubscription<KnitEvent>? _sub;
   Crop? _crop;
@@ -91,128 +82,16 @@ class _MotifKnitScreenState extends State<MotifKnitScreen> {
     }
   }
 
-  // ---- 창 띄우기 ----
-
-  Future<void> _rowMenu() async {
-    final p = _p;
-    final a = await rowMenu(context, p, p.row);
-    if (!mounted || a == null) return;
-    switch (a.act) {
-      case RowAct.jump:
-        final r = await keypad(context, lo: p.firstRow, hi: p.lastRow, current: p.row);
-        if (r != null && mounted) _c.goTo(r);
-      case RowAct.memo:
-        await _memo();
-      case RowAct.reps:
-        await _reps();
-      case RowAct.memoList:
-        final r = await memoList(context, p, canJump: true, curRow: p.row);
-        if (!mounted) return;
-        if (r != null) {
-          _c.goTo(r);
-        } else {
-          _c.memosChanged();
-        }
-      case RowAct.pin:
-        _c.armPin(a.kind!);
-      case RowAct.unpin:
-        _c.unpin(a.kind!);
-      case RowAct.pieces:
-        break;
-    }
-  }
-
-  Future<void> _memo() async {
-    if (await editMemo(context, _p, _p.row) && mounted) _c.memosChanged();
-  }
-
-  Future<void> _reps() async {
-    if (await repeatSheet(context, _p, _c.pickRows)) _c.repsChanged();
-  }
-
-  Future<void> _switch() async {
-    final proj = widget.project;
-    final pick = await pickPart(context, proj, _p);
-    if (pick == null || pick.id == _p.id || !mounted) return;
-    await replaceWith(context, partScreen(proj, pick));
-  }
-
-  Future<void> _toggleLegend() async {
-    if (_c.legendOn) return _c.setLegend(false);
-    if (widget.project.legends.isEmpty && !await setupLegend(context, widget.project)) return;
-    if (mounted && widget.project.legends.isNotEmpty) _c.setLegend(true);
-  }
-
   // ---- 화면 ----
 
   @override
   Widget build(BuildContext context) {
-    final p = _p;
-    final proj = widget.project;
-    final crop = _crop;
     final ring = _c.ring;
-    final memoHere = p.done ? null : p.memoAt(p.row);
-    final repBar = repBarText(p);
-    final picking = _c.picking != null;
-    return Scaffold(
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Column(
-                children: [
-                  KnitTopBar(
-                    project: proj,
-                    part: p,
-                    legendOn: _c.legendOn,
-                    onSwitch: _switch,
-                    onLegend: _toggleLegend,
-                    onVideo: () => videoMenu(context, proj),
-                    onDoc: () => push<void>(context, DocScreen(project: proj)),
-                  ),
-                  Expanded(
-                    child: _error != null
-                        ? Center(child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)))
-                        : crop == null || ring == null
-                            ? const Center(child: CircularProgressIndicator())
-                            : _chart(crop, ring),
-                  ),
-                  if (memoHere != null) MemoCard(memo: memoHere, onTap: _memo),
-                  KnitControls(part: p, onRowCard: _rowMenu, onNext: _c.next, onPrev: _c.prev, onMemo: _memo),
-                  if (repBar != null) RepBar(text: repBar, onTap: _reps),
-                ],
-              ),
-            ),
-            if (_c.legendOn)
-              Positioned(
-                left: 10,
-                right: 10,
-                top: 64,
-                height: (MediaQuery.sizeOf(context).height * 0.48).clamp(0.0, 420.0),
-                child: LegendPanel(
-                  project: proj,
-                  onClose: () => _c.setLegend(false),
-                  onEdit: () async {
-                    await manageLegends(context, proj);
-                    if (mounted) _c.setLegend(proj.legends.isNotEmpty);
-                  },
-                ),
-              ),
-            if (picking || _c.arming != null)
-              Positioned(
-                left: 12,
-                right: 12,
-                top: 10,
-                child: PickBar(
-                  text: picking
-                      ? (_c.pickFrom == null ? '반복 시작 단의 고리를 탭하세요' : '시작 ${_c.pickFrom}단 · 끝 단의 고리를 탭하세요')
-                      : '${pinKinds[_c.arming]} 핀을 꽂을 자리를 탭하세요',
-                  onCancel: () => picking ? _c.endPick(null) : _c.cancelArming(),
-                ),
-              ),
-          ],
-        ),
-      ),
+    return knitShell(
+      body: chartSlot(error: _error, ready: _crop != null && ring != null, child: () => _chart(_crop!, ring!)),
+      onRowCard: openRowMenu,
+      pickStart: '반복 시작 단의 고리를 탭하세요',
+      pickEnd: (from) => '시작 $from단 · 끝 단의 고리를 탭하세요',
     );
   }
 

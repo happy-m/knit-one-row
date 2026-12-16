@@ -10,6 +10,13 @@ import 'motif_knit_screen.dart';
 import 'text/text_area_screen.dart';
 import 'text_knit_screen.dart';
 
+/// 파트를 처음부터 다시 맞출 때 갈 화면 (도안 형태마다 다르다)
+Widget setupScreen(Project project, Part part) => part.isCirc
+    ? MotifSetupScreen(project: project, part: part)
+    : part.isText
+        ? TextAreaScreen(project: project, part: part)
+        : AreaScreen(project: project, part: part);
+
 Widget partScreen(Project project, Part part) {
   if (part.isCirc) {
     return part.ready ? MotifKnitScreen(project: project, part: part) : MotifSetupScreen(project: project, part: part);

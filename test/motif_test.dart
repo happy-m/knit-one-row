@@ -1,10 +1,13 @@
 // 모티브·원형 차트: 단 고리 계산, 파트 범위·저장, 뜨기 컨트롤러 (models/ring.dart, screens/motif/motif_knit_controller.dart)
+import 'dart:ui' show Rect;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knit_one_row/logic/chart/pieces.dart';
 import 'package:knit_one_row/logic/progress.dart';
 import 'package:knit_one_row/models/models.dart';
 import 'package:knit_one_row/screens/knit/knit_controller.dart';
 import 'package:knit_one_row/screens/motif/motif_knit_controller.dart';
+import 'package:knit_one_row/screens/motif/motif_setup_controller.dart';
 
 Project proj(Part p) => Project(id: 'x', name: '블랭킷', size: '', fileName: '', fileSize: 0, pages: 2, created: 0)..parts.add(p);
 
@@ -116,6 +119,78 @@ void main() {
       c.armPin('S');
       c.tap(0.65, 0.5);
       expect(c.part.pins['S']!.label, '2단');
+    });
+  });
+
+  group('모티브 맞추기 컨트롤러', () {
+    MotifSetupController rig({Ring? ring}) {
+      final p = Part(id: 'm', name: '모티브', kind: PartKind.circ, pages: [1]);
+      p.segs.first.ring = ring;
+      return MotifSetupController(p, onSave: () {})..placeRing(const Rect.fromLTWH(0, 0, 1, 1), 1);
+    }
+
+    test('처음에는 그림 한가운데에 가운데를 둔다. 가운데·모양 단계의 탭은 가운데를 옮긴다', () {
+      final c = rig()..toStep(1);
+      expect((c.ring!.cx, c.ring!.cy), (0.5, 0.5));
+      c
+        ..down(0.3, 0.4, 0.02)
+        ..tap(0.3, 0.4);
+      expect((c.ring!.cx, c.ring!.cy, c.count), (0.3, 0.4, 0));
+    });
+
+    test('단 경계 단계의 탭은 경계를 찍는다. 하나 지우기, 전체 지우기, 같은 간격으로 채우기', () {
+      final c = rig()..toStep(2);
+      for (final x in [0.6, 0.8, 0.7]) {
+        c
+          ..down(x, 0.5, 0.02)
+          ..tap(x, 0.5);
+      }
+      expect(c.count, 3);
+      expect(c.ring!.radii[1], closeTo(0.2, 1e-9));
+      c.removeLast();
+      expect((c.count, c.canFillEven), (2, true));
+      c.fillEven(5);
+      expect(c.count, 5);
+      c.clear();
+      expect((c.count, c.needsPlain, c.canFillEven), (0, true, false));
+    });
+
+    test('경계 점을 끌면 그 단의 크기가, 가운데 표시를 끌면 위치가 바뀐다. 끈 뒤의 탭은 찍지 않는다', () {
+      final c = rig(ring: Ring(cx: 0.5, cy: 0.5, aspect: 1, radii: [0.1, 0.2]))..toStep(2);
+      c.down(0.7, 0.5, 0.02);
+      expect(c.drag, 1);
+      c
+        ..moveTo(0.75, 0.5)
+        ..up()
+        ..tap(0.75, 0.5);
+      expect(c.count, 2);
+      expect(c.ring!.radii[1], closeTo(0.25, 1e-9));
+      c.down(0.5, 0.5, 0.02);
+      expect(c.drag, -1);
+      c
+        ..moveTo(0.4, 0.45)
+        ..up();
+      expect((c.ring!.cx, c.ring!.cy, c.drag), (0.4, 0.45, null));
+    });
+
+    test('끝내면 파트에 넣는다. 고치다 그만두면 원래 고리는 그대로', () {
+      final p = Part(id: 'm', name: '모티브', kind: PartKind.circ, pages: [1])..row = 5;
+      p.segs.first.ring = Ring(cx: 0.5, cy: 0.5, aspect: 1, radii: [0.1, 0.2, 0.3, 0.4, 0.45]);
+      var saved = 0;
+      final c = MotifSetupController(p, onSave: () => saved++)
+        ..placeRing(const Rect.fromLTWH(0, 0, 1, 1), 1)
+        ..removeLast()
+        ..removeLast();
+      expect(p.segs.first.ring!.n, 5);
+      c.apply();
+      expect((p.segs.first.ring!.n, p.row, saved), (3, 3, 1));
+    });
+
+    test('경계를 안 찍고 끝내면 적은 단 수로', () {
+      final c = rig();
+      expect((c.needsPlain, c.plainDefault), (true, 10));
+      c.apply(plain: 12);
+      expect((c.part.lastRow, c.part.segs.first.ring!.hasRings), (12, false));
     });
   });
 }

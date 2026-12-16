@@ -7,25 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import '../logic/detect.dart';
 import '../logic/progress.dart';
-import '../logic/rep_text.dart';
 import '../models/models.dart';
-import '../theme.dart';
 import '../widgets/chart_painter.dart';
 import '../widgets/common.dart';
-import '../widgets/dialogs.dart';
 import '../widgets/keypad.dart';
-import '../widgets/legend.dart';
-import '../widgets/memo.dart';
-import '../widgets/reps.dart';
-import '../widgets/row_menu.dart';
 import '../widgets/seg_chips.dart';
-import '../widgets/videos.dart';
 import '../widgets/zoom.dart';
-import 'doc_screen.dart';
-import 'knit/controls.dart';
 import 'knit/knit_controller.dart';
-import 'knit/top_bar.dart';
-import 'open_part.dart';
+import 'knit/knit_shell.dart';
 import 'text/text_knit_controller.dart';
 
 class TextKnitScreen extends StatefulWidget {
@@ -38,7 +27,10 @@ class TextKnitScreen extends StatefulWidget {
   State<TextKnitScreen> createState() => _TextKnitScreenState();
 }
 
-class _TextKnitScreenState extends State<TextKnitScreen> {
+class _TextKnitScreenState extends State<TextKnitScreen> with KnitShell<TextKnitScreen> {
+  @override
+  KnitController get controller => _c;
+
   late final TextKnitController _c = TextKnitController(project: widget.project, part: widget.part);
   StreamSubscription<KnitEvent>? _sub;
 
@@ -180,148 +172,38 @@ class _TextKnitScreenState extends State<TextKnitScreen> {
 
   // ---- 창 띄우기 ----
 
-  Future<void> _rowMenu() async {
-    final p = _p;
-    final a = await rowMenu(context, p, p.shownRow);
-    if (!mounted || a == null) return;
-    switch (a.act) {
-      case RowAct.jump:
-        // 처음부터 센 단으로 옮긴다 (반복 포함)
-        final r = await keypad(context, lo: 1, hi: p.totalRows ?? 9999, current: p.shownRow);
-        if (r != null && mounted) _c.goToKnit(r);
-      case RowAct.memo:
-        await _memo();
-      case RowAct.reps:
-        await _reps();
-      case RowAct.memoList:
-        final r = await memoList(context, p, canJump: true, curRow: p.row);
-        if (!mounted) return;
-        if (r != null) {
-          _c.goTo(r);
-        } else {
-          _c.memosChanged();
-        }
-      case RowAct.pin:
-        _c.armPin(a.kind!);
-      case RowAct.unpin:
-        _c.unpin(a.kind!);
-      case RowAct.pieces:
-        break;
-    }
-  }
-
-  Future<void> _memo() async {
-    if (await editMemo(context, _p, _p.row) && mounted) _c.memosChanged();
-  }
-
-  Future<void> _reps() async {
-    if (await repeatSheet(context, _p, _c.pickRows)) _c.repsChanged();
-  }
-
-  Future<void> _switch() async {
-    final proj = widget.project;
-    final pick = await pickPart(context, proj, _p);
-    if (pick == null || pick.id == _p.id || !mounted) return;
-    await replaceWith(context, partScreen(proj, pick));
-  }
-
-  Future<void> _toggleLegend() async {
-    if (_c.legendOn) return _c.setLegend(false);
-    if (widget.project.legends.isEmpty && !await setupLegend(context, widget.project)) return;
-    if (mounted && widget.project.legends.isNotEmpty) _c.setLegend(true);
-  }
+  /// 단 이동은 처음부터 센 단으로 (반복 포함)
+  Future<void> _rowMenu() => openRowMenu(
+        shown: _p.shownRow,
+        jump: () async {
+          final r = await keypad(context, lo: 1, hi: _p.totalRows ?? 9999, current: _p.shownRow);
+          if (r != null && mounted) _c.goToKnit(r);
+        },
+      );
 
   // ---- 화면 ----
 
   @override
   Widget build(BuildContext context) {
     final p = _p;
-    final proj = widget.project;
-    final crop = _crop;
-    final memoHere = p.done ? null : p.memoAt(p.row);
-    final repBar = repBarText(p);
-    final picking = _c.picking != null;
-    return Scaffold(
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Column(
-                children: [
-                  KnitTopBar(
-                    project: proj,
-                    part: p,
-                    legendOn: _c.legendOn,
-                    onSwitch: _switch,
-                    onLegend: _toggleLegend,
-                    onVideo: () => videoMenu(context, proj),
-                    onDoc: () => push<void>(context, DocScreen(project: proj)),
-                  ),
-                  if (p.segs.length > 1)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: SegChips(
-                        labels: [for (final (i, x) in p.segs.indexed) '${i + 1} · ${x.page}쪽'],
-                        current: _c.seg,
-                        here: p.line?.seg,
-                        onTap: _c.showSeg,
-                      ),
-                    ),
-                  Expanded(
-                    child: _error != null
-                        ? Center(child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.mark)))
-                        : crop == null
-                            ? const Center(child: CircularProgressIndicator())
-                            : _TextView(
-                                crop: crop,
-                                part: p,
-                                segIndex: _c.seg,
-                                view: _view,
-                                onLayout: _onLayout,
-                                onTap: _c.tap,
-                              ),
-                  ),
-                  if (p.line == null && !p.done)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
-                      child: Text('읽는 줄을 탭하면 형광펜이 옮겨가고, 그 단의 줄로 기억합니다.', textAlign: TextAlign.center, style: hintStyle),
-                    ),
-                  if (memoHere != null) MemoCard(memo: memoHere, onTap: _memo),
-                  KnitControls(part: p, onRowCard: _rowMenu, onNext: _c.next, onPrev: _c.prev, onMemo: _memo),
-                  if (repBar != null) RepBar(text: repBar, onTap: _reps),
-                ],
-              ),
-            ),
-            if (_c.legendOn)
-              Positioned(
-                left: 10,
-                right: 10,
-                top: 64,
-                height: (MediaQuery.sizeOf(context).height * 0.48).clamp(0.0, 420.0),
-                child: LegendPanel(
-                  project: proj,
-                  onClose: () => _c.setLegend(false),
-                  onEdit: () async {
-                    await manageLegends(context, proj);
-                    if (mounted) _c.setLegend(proj.legends.isNotEmpty);
-                  },
-                ),
-              ),
-            if (picking || _c.arming != null)
-              Positioned(
-                left: 12,
-                right: 12,
-                top: 10,
-                child: PickBar(
-                  text: picking
-                      ? (_c.pickFrom == null ? "반복 시작 단의 줄('5단: …')을 탭하세요" : '시작 ${_c.pickFrom}단 · 끝 단의 줄을 탭하세요')
-                      : '${pinKinds[_c.arming]} 핀을 꽂을 자리를 탭하세요',
-                  onCancel: () => picking ? _c.endPick(null) : _c.cancelArming(),
-                ),
-              ),
-          ],
-        ),
+    return knitShell(
+      chips: p.segs.length > 1
+          ? SegChips(
+              labels: [for (final (i, x) in p.segs.indexed) '${i + 1} · ${x.page}쪽'],
+              current: _c.seg,
+              here: p.line?.seg,
+              onTap: _c.showSeg,
+            )
+          : null,
+      body: chartSlot(
+        error: _error,
+        ready: _crop != null,
+        child: () => _TextView(crop: _crop!, part: p, segIndex: _c.seg, view: _view, onLayout: _onLayout, onTap: _c.tap),
       ),
+      hint: p.line == null && !p.done ? '읽는 줄을 탭하면 형광펜이 옮겨가고, 그 단의 줄로 기억합니다.' : null,
+      onRowCard: _rowMenu,
+      pickStart: "반복 시작 단의 줄('5단: …')을 탭하세요",
+      pickEnd: (from) => '시작 $from단 · 끝 단의 줄을 탭하세요',
     );
   }
 }

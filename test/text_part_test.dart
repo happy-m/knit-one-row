@@ -3,6 +3,7 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knit_one_row/logic/progress.dart';
+import 'package:knit_one_row/logic/row_card_text.dart';
 import 'package:knit_one_row/logic/summary.dart';
 import 'package:knit_one_row/logic/text_lines.dart';
 import 'package:knit_one_row/logic/widget_view.dart';
@@ -151,6 +152,22 @@ void main() {
       expect(widgetView(proj([p]), p)['w_side'], '겉면');
       p.round = true;
       expect(p.textFace, '원통');
+    });
+
+    test('단 카드 글: 뜬 단·남은 단, 면을 정하면 면이 앞에, 반복이 있으면 도안 단 번호', () {
+      final p = textPart(goal: 6);
+      expect((cardLine(p), cardSmallLine(p)), ('첫 단 · 6단 남음', null));
+      p.nextRow();
+      expect(cardLine(p), '1단 뜸 · 5단 남음');
+      final q = textPart(goal: 53)..ranges = [RepRange(id: 'a', from: 4, to: 5, times: 7)];
+      q.seekKnit(34);
+      expect((cardLine(q), cardSmallLine(q)), ('33단 뜸 · 20단 남음', '도안 22단'));
+      q
+        ..round = false
+        ..firstRightSide = false;
+      expect((cardLine(q), cardSmallLine(q)), ('겉면 · 20단 남음', '33단 뜸 · 도안 22단'));
+      final n = textPart()..row = 3;
+      expect(cardLine(n), '2단까지 떴습니다');
     });
 
     test('작품 카드는 처음부터 센 단으로', () {
