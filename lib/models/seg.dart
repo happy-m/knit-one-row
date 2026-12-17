@@ -2,7 +2,6 @@
 import 'dart:ui' show Rect;
 
 import 'grid.dart';
-import 'ring.dart';
 
 class Seg {
   Seg(this.page);
@@ -16,9 +15,6 @@ class Seg {
   /// 격자 덩어리들, 위에서 아래로 (선 위치는 쪽 기준 0~1). 위아래로 떨어진 차트를 함께 감싸면 여러 개
   List<GridBlock>? blocks;
 
-  /// 모티브·원형 차트의 단 고리 (그 밖의 도안은 null)
-  Ring? ring;
-
   /// 직접 맞추기에서 찍은 기준점 (단: 세로, 코: 가로). 자동으로 맞췄으면 null
   Pair? calRows, calCols;
 
@@ -27,9 +23,8 @@ class Seg {
   List<List<(int, int)>>? cells;
 
   /// 뜨는 칸 찾는 방법의 판 (2: 칸 위·아래 가로선으로 판단, 3: 되돌아뜨기 기호 글자도 찾음,
-  /// 4: 위·아래 단과 이어지지 않는 숫자 칸 등을 뺌,
-  /// 5: 줄 끝의 회색 '코 없음' 칸을 뺌)
-  static const cellsVersion = 5;
+  /// 4: 위·아래 단과 이어지지 않는 숫자 칸 등을 뺌)
+  static const cellsVersion = 4;
 
   /// 차트 안에 되돌아뜨기 기호 글자(ds, w&t, 경사뜨기 등)가 있는지. 있을 때만 '뒤집기' 표시를 한다
   bool shortMarks = false;
@@ -53,7 +48,6 @@ class Seg {
   /// 격자를 지운다 (쪽이나 형태가 바뀌었을 때)
   void clearGrid() {
     area = null;
-    ring = null;
     blocks = null;
     cells = null;
     cellsChecked = false;
@@ -218,7 +212,6 @@ class Seg {
   Map<String, Object?> toJson() => {
         'page': page,
         if (area != null) 'area': [area!.left, area!.top, area!.right, area!.bottom],
-        if (ring != null) 'ring': ring!.toJson(),
         if (blocks != null) 'blocks': [for (final b in blocks!) {'xs': b.xs, 'ys': b.ys}],
         if (calRows != null) 'calRows': calRows!.toJson(),
         if (calCols != null) 'calCols': calCols!.toJson(),
@@ -236,7 +229,6 @@ class Seg {
     final a = j['area'] == null ? null : nums(j['area']);
     return Seg((j['page'] as num).toInt())
       ..area = a == null ? null : Rect.fromLTRB(a[0], a[1], a[2], a[3])
-      ..ring = Ring.fromJson(j['ring'])
       ..blocks = j['blocks'] == null ? null : [for (final b in j['blocks'] as List) GridBlock(nums((b as Map)['xs']), nums(b['ys']))]
       ..calRows = j['calRows'] == null ? null : Pair.fromJson(j['calRows'] as Map)
       ..calCols = j['calCols'] == null ? null : Pair.fromJson(j['calCols'] as Map)

@@ -160,7 +160,6 @@ Future<Detected?> detectGrid(PdfPage page, ui.Rect user) async {
         user.right * raw.fullW - raw.x,
         user.bottom * raw.fullH - raw.y,
       ),
-      raw.fullW / page.width,
     );
     if (g == null || g.rows < 2 || g.cols < 2) return null;
     // 선 위치를 쪽 기준 좌표로 바꿔 글자 위치와 맞춘다
@@ -188,26 +187,6 @@ Future<Detected?> detectGrid(PdfPage page, ui.Rect user) async {
     return Detected(crop: Crop(await img.createImage(), raw.rect), blocks: blocks, numbers: numbers);
   } finally {
     img.dispose();
-  }
-}
-
-/// 쪽 전체를 그려 회색 값과 색의 진하기(RGB 최댓값 - 최솟값)로. 뜨는 칸을 찾을 때 회색 칸과 색칠한 칸을 가르는 데 쓴다
-Future<(Uint8List, Uint8List, int, int)?> renderGrayChroma(PdfPage page, {double longSide = 2000}) async {
-  final raw = await _renderRaw(page, const ui.Rect.fromLTWH(0, 0, 1, 1), longSide);
-  if (raw == null) return null;
-  try {
-    final img = raw.img;
-    final px = img.pixels; // BGRA
-    final n = img.width * img.height;
-    final gray = Uint8List(n), chroma = Uint8List(n);
-    for (var i = 0, j = 0; j < n; i += 4, j++) {
-      final b = px[i], g = px[i + 1], r = px[i + 2];
-      gray[j] = (r * 299 + g * 587 + b * 114) ~/ 1000;
-      chroma[j] = math.max(r, math.max(g, b)) - math.min(r, math.min(g, b));
-    }
-    return (gray, chroma, img.width, img.height);
-  } finally {
-    raw.img.dispose();
   }
 }
 

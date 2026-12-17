@@ -6,7 +6,6 @@ import '../models/models.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'dialogs.dart';
-import 'swipe_delete.dart';
 
 /// 메모 쓰기 창. 단 번호도 여기서 고친다. 바뀌었으면 true
 Future<bool> editMemo(BuildContext context, Part part, int row) async {
@@ -119,36 +118,11 @@ class _MemoDialogState extends State<_MemoDialog> {
 
 /// 메모 목록. canJump면 고른 메모의 단으로 이동할지 묻고, 이동할 단 번호를 돌려준다
 Future<int?> memoList(BuildContext context, Part part, {bool canJump = false, int curRow = 1}) async {
-  Widget line(BuildContext ctx, int value, String label, [String? sub]) => SheetRow(
-        onTap: () => Navigator.of(ctx).pop(value),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 16, color: Palette.ink)),
-              if (sub != null) Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: Palette.muted)),
-            ],
-          ),
-        ),
-      );
-  final v = await showLiveSheet<int>(context, () => '${part.name} · 단 메모 ${part.memos.length}개 · 왼쪽으로 밀면 삭제', (ctx, refresh) {
-    final list = [...part.memos]..sort((a, b) => a.row.compareTo(b.row));
-    return [
-      line(ctx, -1, '+ 새 메모'),
-      for (final m in list)
-        SwipeDelete(
-          key: ObjectKey(m),
-          onDelete: () {
-            part.memos.remove(m);
-            Store.touch();
-            refresh();
-            toast(context, '${m.row}단 메모를 지웠습니다');
-          },
-          child: line(ctx, m.row, '${m.row}단', m.text.length > 40 ? '${m.text.substring(0, 40)}…' : m.text.split('\n').first),
-        ),
-    ];
-  });
+  final list = [...part.memos]..sort((a, b) => a.row.compareTo(b.row));
+  final v = await sheet<int>(context, '${part.name} · 단 메모 ${list.length}개', [
+    const SheetItem('+ 새 메모', -1),
+    for (final m in list) SheetItem('${m.row}단', m.row, sub: m.text.length > 40 ? '${m.text.substring(0, 40)}…' : m.text.split('\n').first),
+  ]);
   if (v == null || !context.mounted) return null;
   if (v == -1) {
     await editMemo(context, part, curRow);

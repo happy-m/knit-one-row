@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -90,12 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final ok = await confirm(
         context,
         title: '백업 파일이 준비됐어요',
-        // 기기마다 저장하는 곳 이름이 다르다
-        body: '작품 ${b.count}개 · ${mb}MB\n도안과 기록은 이 앱 안에만 있어서 앱을 지우면 함께 지워집니다. ${switch (defaultTargetPlatform) {
-          TargetPlatform.iOS || TargetPlatform.macOS => "다음 화면에서 '파일에 저장'을 골라 '파일' 앱이나 iCloud Drive에 넣어 두세요.",
-          TargetPlatform.android => '다음 화면에서 Google Drive나 내 파일(다운로드 폴더)처럼 앱 밖에 저장해 두세요.',
-          _ => '내려받은 파일을 클라우드나 다른 기기처럼 안전한 곳에 넣어 두세요.',
-        }}',
+        body: "작품 ${b.count}개 · ${mb}MB\n도안과 기록은 이 앱 안에만 있어서 앱을 지우면 함께 지워집니다. 다음 화면에서 '파일에 저장'을 골라 '파일' 앱이나 iCloud Drive에 넣어 두세요.",
         ok: '내보내기',
       );
       if (!ok) return;
@@ -344,9 +338,9 @@ class _ProjectCard extends StatelessWidget {
                               minimumSize: const Size(0, 40),
                               side: const BorderSide(color: Palette.ink, width: 1.5),
                             ),
-                            child: Row(
+                            child: const Row(
                               mainAxisSize: MainAxisSize.min,
-                              children: [const PlayIcon(color: Palette.ink), const SizedBox(width: 6), Text(resume.touched ? '이어 뜨기' : '뜨기 시작')],
+                              children: [PlayIcon(color: Palette.ink), SizedBox(width: 6), Text('이어 뜨기')],
                             ),
                           )
                         else

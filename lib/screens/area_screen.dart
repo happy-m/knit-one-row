@@ -1,5 +1,4 @@
 // 격자 맞추기 1단계: 차트 영역을 지정하면 격자 선을 찾아 자동으로 맞춘다
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -83,8 +82,7 @@ class _AreaScreenState extends State<AreaScreen> {
     if (!mounted) return;
     setState(() => _finding = false);
     if (g == null) {
-      // 처음 열 때 못 찾아도 알린다 (아무 표시가 없으면 기다리게 된다)
-      toast(context, manual ? '이 페이지에서는 차트를 찾지 못했습니다. 손가락으로 끌어 직접 감싸주세요.' : '차트를 자동으로 못 찾았어요. 손가락으로 끌어 감싸 주세요.');
+      if (manual) toast(context, '이 페이지에서는 차트를 찾지 못했습니다. 손가락으로 끌어 직접 감싸주세요.');
       return;
     }
     const pad = 0.012;
@@ -145,8 +143,8 @@ class _AreaScreenState extends State<AreaScreen> {
       final page = (await widget.project.openDoc()).pages[sg.page - 1];
       found = await detectGrid(page, area);
       // 단마다 실제로 뜨는 칸 (옆선에서 늘리고 줄이는 차트)
-      final g = found == null ? null : await renderGrayChroma(page, longSide: 2000);
-      if (g != null) cells = findInsideCells(g.$1, g.$3, g.$4, found!.blocks, chroma: g.$2);
+      final g = found == null ? null : await renderGray(page, longSide: 2000);
+      if (g != null) cells = findInsideCells(g.$1, g.$2, g.$3, found!.blocks);
       if (found != null) marks = await hasShortRowMarks(page, found.bounds);
     } catch (_) {
       // 찾지 못했으면 직접 맞추기로 간다
@@ -294,14 +292,11 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       ..cells = widget.cells;
     final vary = probe.stitchesVary;
     // 격자 범위에 여백을 조금 두고 보여준다 (옆의 번호 칸도 보이게)
-    // 칸 수가 적은 차트는 비율 여백만으로 두 자리 번호('16 ←')가 잘리므로 옆은 적어도 두 칸 너비만큼 둔다
     final b = f.bounds;
-    final cols = f.blocks.fold(1, (a, x) => math.max(a, x.cols));
-    final mx = math.max(b.width * 0.06, b.width / cols * 2);
     final view = Rect.fromLTRB(
-      b.left - mx,
+      b.left - b.width * 0.06,
       b.top - b.height * 0.08,
-      b.right + mx,
+      b.right + b.width * 0.06,
       b.bottom + b.height * 0.08,
     ).intersect(f.crop.rect);
     final aspect = (view.width / f.crop.rect.width * f.crop.image.width) / (view.height / f.crop.rect.height * f.crop.image.height);

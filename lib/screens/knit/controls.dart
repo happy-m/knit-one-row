@@ -4,32 +4,23 @@ import 'package:material_ui/material_ui.dart';
 import '../../logic/chart/pieces.dart';
 import '../../logic/progress.dart';
 import '../../logic/chart/row_guide.dart';
-import '../../logic/row_card_text.dart';
 import '../../models/models.dart';
 import '../../theme.dart';
 import '../../widgets/icons.dart';
-import '../../widgets/swipe_delete.dart';
 
 const _pad = EdgeInsets.fromLTRB(12, 0, 12, 12);
 
 /// 메모가 있는 단에 오면 보이는 카드. 단이 바뀔 때마다 한 번 깜빡인다. 누르면 고치기
 class MemoCard extends StatelessWidget {
-  const MemoCard({super.key, required this.memo, required this.onTap, required this.onDelete});
+  const MemoCard({super.key, required this.memo, required this.onTap});
 
   final RowMemo memo;
   final VoidCallback onTap;
 
-  /// 카드를 왼쪽으로 밀어 드러난 '삭제'를 눌렀을 때
-  final VoidCallback onDelete;
-
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        child: SwipeDelete(
-          key: ValueKey(memo.row),
-          radius: 12,
-          onDelete: onDelete,
-          child: TweenAnimationBuilder<double>(
+        child: TweenAnimationBuilder<double>(
           key: ValueKey(memo.row),
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 900),
@@ -57,7 +48,6 @@ class MemoCard extends StatelessWidget {
               Text(memo.text, style: const TextStyle(fontSize: 16, height: 1.4, color: Palette.ink)),
             ],
           ),
-          ),
         ),
       );
 }
@@ -76,17 +66,16 @@ class RowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = part;
     final rs = p.rightSideNow;
-    final here = p.memoHere;
-    final next = p.memoAhead;
+    final here = p.done ? null : p.memoAt(p.row);
+    final next = p.done ? null : p.nextMemo(p.row);
     final memoHint = here != null
         ? '이 단에 메모'
         : next != null
-            ? '다음 메모 ${next.row}단 · ${next.row - p.shownRow}단 남음'
+            ? '다음 메모 ${next.row}단 · ${next.row - p.row}단 남음'
             : null;
     const small = TextStyle(fontSize: 12, color: Palette.muted);
     // 단마다 코 수가 다른 차트: 이 단 코 수와, 지난 단보다 늘거나 줄었는지
     final sts = p.done ? null : p.stitchesAt(p.row);
-    final textSmall = p.isText && !p.done ? cardSmallLine(p) : null;
     final guide = p.rowGuide;
     return Semantics(
       button: true,
@@ -141,11 +130,11 @@ class RowCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text('${p.shownRow}', style: numStyle(size: 34, height: 1.1)),
+                  Text('${p.row}', style: numStyle(size: 34, height: 1.1)),
                   const SizedBox(width: 6),
                   const Text('단', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.ink)),
                   const SizedBox(width: 6),
-                  if (p.totalRows != null) Text('/ ${p.totalRows}', style: numStyle(size: 14, color: Palette.muted)),
+                  Text('/ ${p.lastRow}', style: numStyle(size: 14, color: Palette.muted)),
                   // 단마다 코 수가 다른 차트: 이 단 코 수
                   if (sts != null) ...[
                     const Spacer(),
@@ -158,18 +147,14 @@ class RowCard extends StatelessWidget {
               Text(
                 p.done
                     ? '${p.name} 완료'
-                    : p.isText || p.isCirc
-                        ? cardLine(p)
-                        : (p.round ?? false)
+                    : (p.round ?? false)
                         ? '원통 · 오른쪽에서 왼쪽'
                         : '${rs ? '겉면 · 왼쪽' : '안면 · 오른쪽'}으로 읽기',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 14, color: Palette.ink),
               ),
-              if (textSmall != null)
-                Text(textSmall, style: small)
-              else if (!p.isText && p.hasReps && !p.done)
+              if (p.hasReps && !p.done)
                 Text.rich(
                   TextSpan(children: [
                     const TextSpan(text: '처음부터 '),

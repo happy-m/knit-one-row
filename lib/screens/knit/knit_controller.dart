@@ -63,9 +63,7 @@ class KnitController extends ChangeNotifier {
   /// 화면이 들을 일들
   Stream<KnitEvent> get events => _events.stream;
 
-  /// 화면에 일을 알린다 (글 도안 컨트롤러도 쓴다)
-  @protected
-  void emit(KnitEvent e) {
+  void _emit(KnitEvent e) {
     if (!_events.isClosed) _events.add(e);
   }
 
@@ -128,21 +126,21 @@ class KnitController extends ChangeNotifier {
     if (i == seg) return;
     seg = i;
     notifyListeners();
-    emit(KnitShowSeg(i));
+    _emit(KnitShowSeg(i));
     final at = part.segIndexFor(part.row);
-    if (i != at) emit(KnitMessage('${part.segs[i].page}쪽 차트를 보는 중입니다. 지금 단은 ${part.segs[at].page}쪽에 있어요.'));
+    if (i != at) _emit(KnitMessage('${part.segs[i].page}쪽 차트를 보는 중입니다. 지금 단은 ${part.segs[at].page}쪽에 있어요.'));
   }
 
   /// 단이 바뀐 뒤: 다른 구간으로 넘어갔으면 그 구간 차트로 바꾸고, 아니면 지금 단을 따라간다
   void settle({bool note = false}) {
     final want = part.segIndexFor(part.row);
     if (want == seg) {
-      emit(const KnitFollow());
+      _emit(const KnitFollow());
     } else {
       seg = want;
       notifyListeners();
-      emit(KnitShowSeg(want));
-      if (note) emit(KnitMessage('${s.page}쪽 차트로 넘어왔어요'));
+      _emit(KnitShowSeg(want));
+      if (note) _emit(KnitMessage('${s.page}쪽 차트로 넘어왔어요'));
     }
     maybeAskPieces();
   }
@@ -165,31 +163,31 @@ class KnitController extends ChangeNotifier {
     if (res == StepResult.piece) {
       final z = part.zoneAt(part.row);
       final was = part.piecesDone.isEmpty || z == null ? '' : '${part.pieceName(part.piecesDone.last, z)} 조각을 다 떴어요 · ';
-      emit(KnitMessage('$was이제 ${part.pieceLabel} ${part.row}단부터 떠요', duration: const Duration(seconds: 4)));
+      _emit(KnitMessage('$was이제 ${part.pieceLabel} ${part.row}단부터 떠요', duration: const Duration(seconds: 4)));
       return;
     }
     final note = repNote(part, res);
-    if (note != null) emit(KnitMessage(note, duration: const Duration(milliseconds: 1800)));
+    if (note != null) _emit(KnitMessage(note, duration: const Duration(milliseconds: 1800)));
   }
 
   void prev() {
     final ok = part.prevRow();
     notifyListeners();
-    if (!ok) return emit(const KnitMessage('첫 단입니다'));
+    if (!ok) return _emit(const KnitMessage('첫 단입니다'));
     settle(note: true);
     save();
   }
 
   void goTo(int r) {
     final p = part;
-    if (r < p.firstRow || r > p.lastRow) return emit(KnitMessage('${p.firstRow}~${p.lastRow}단 사이로 적어주세요'));
+    if (r < p.firstRow || r > p.lastRow) return _emit(KnitMessage('${p.firstRow}~${p.lastRow}단 사이로 적어주세요'));
     p
       ..jumpTo(r)
       ..touched = true;
     notifyListeners();
     settle();
     save();
-    emit(KnitMessage('$r단으로 이동했습니다'));
+    _emit(KnitMessage('$r단으로 이동했습니다'));
   }
 
   // ---- 도안 탭: 칸 표시, 반복 단 고르기, 핀 꽂기, 칸 비교 ----
@@ -245,13 +243,13 @@ class KnitController extends ChangeNotifier {
       p.pins[k] = KnitPin(x: span == null ? x : (span.$1 + span.$2) / 2, y: sg.rowCenter(r), label: where, at: DateTime.now().millisecondsSinceEpoch, seg: seg);
       notifyListeners();
       save();
-      emit(KnitMessage('${pinKinds[k]} 핀을 꽂았습니다 · $where'));
+      _emit(KnitMessage('${pinKinds[k]} 핀을 꽂았습니다 · $where'));
       return;
     }
     if (p.done) return;
-    if (r != p.row) return emit(const KnitMessage('다른 단으로 가려면 그 단을 길게 누르세요'));
+    if (r != p.row) return _emit(const KnitMessage('다른 단으로 가려면 그 단을 길게 누르세요'));
     final c = sg.stitchAt(r, x, fromRight: p.readsFromRight(r), runs: p.runsAt(sg, r));
-    if (c == null) return emit(const KnitMessage('이 단에서는 뜨지 않는 칸이에요'));
+    if (c == null) return _emit(const KnitMessage('이 단에서는 뜨지 않는 칸이에요'));
     p
       ..mark = p.mark == c ? null : c
       ..touched = true;
@@ -268,16 +266,16 @@ class KnitController extends ChangeNotifier {
     final fr = p.readsFromRight(r);
     final c = sg.stitchAt(r, x, fromRight: fr, runs: p.runsAt(sg, r));
     final span = c == null ? null : sg.stitchSpan(r, c, fromRight: fr, runs: p.runsAt(sg, r));
-    if (c == null || span == null) return emit(const KnitMessage('이 단에서는 뜨지 않는 칸이에요'));
+    if (c == null || span == null) return _emit(const KnitMessage('이 단에서는 뜨지 않는 칸이에요'));
     final (t, b) = sg.bandOf(r);
-    emit(KnitCompareCell(page: sg.page, cell: (left: span.$1, top: t, right: span.$2, bottom: b), label: '$r단 $c번 칸'));
+    _emit(KnitCompareCell(page: sg.page, cell: (left: span.$1, top: t, right: span.$2, bottom: b), label: '$r단 $c번 칸'));
   }
 
   /// 핀 꽂기 시작 (다음 탭에 꽂힌다)
   void armPin(String k) {
     arming = k;
     notifyListeners();
-    emit(KnitMessage('${pinKinds[k]} 핀을 꽂을 자리를 도안에서 탭하세요', duration: const Duration(seconds: 5)));
+    _emit(KnitMessage('${pinKinds[k]} 핀을 꽂을 자리를 도안에서 탭하세요', duration: const Duration(seconds: 5)));
   }
 
   void cancelArming() {
@@ -289,7 +287,7 @@ class KnitController extends ChangeNotifier {
     part.pins.remove(k);
     notifyListeners();
     save();
-    emit(KnitMessage('${pinKinds[k]} 핀을 뺐습니다'));
+    _emit(KnitMessage('${pinKinds[k]} 핀을 뺐습니다'));
   }
 
   // ---- 나뉜 조각 ----
@@ -303,7 +301,7 @@ class KnitController extends ChangeNotifier {
     final z = p.zoneAt(p.row);
     if (z == null) return;
     _askedPieces = true;
-    emit(KnitAskPieces(z));
+    _emit(KnitAskPieces(z));
   }
 
   /// 조각 뜨는 방식을 정한 뒤 (묻는 창에서 파트에 넣은 다음)
@@ -312,7 +310,7 @@ class KnitController extends ChangeNotifier {
     if (settleRow) {
       settle();
     } else {
-      emit(const KnitFollow());
+      _emit(const KnitFollow());
     }
     save();
   }
@@ -336,7 +334,7 @@ class KnitController extends ChangeNotifier {
     notifyListeners();
     settle();
     save();
-    emit(KnitMessage('${part.pieceLabel} ${part.row}단으로 바꿨어요'));
+    _emit(KnitMessage('${part.pieceLabel} ${part.row}단으로 바꿨어요'));
   }
 
   // ---- 단 카드 메뉴에서 고친 뒤 ----

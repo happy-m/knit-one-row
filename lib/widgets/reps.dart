@@ -167,9 +167,8 @@ Future<bool> _editWhole(BuildContext context, Part p) async {
   final r = await _form(
     context,
     '전체 반복',
-    '${p.isText ? '설명' : '차트'} 전체를 여러 번 뜹니다. 모티브처럼 같은 것을 여러 장 뜰 때 쓰세요. 개수를 비우면 직접 끝낼 때까지 셉니다.',
+    '차트 전체를 여러 번 뜹니다. 모티브처럼 같은 것을 여러 장 뜰 때 쓰세요. 개수를 비우면 직접 끝낼 때까지 셉니다.',
     [
-      if (p.isText) _F('goal', '한 번에 몇 단 (구간 반복 포함)', p.goal, '단'),
       _F('times', '몇 개', w?.times, '개', optional: true),
       if (w != null) _F('now', '지금', p.rep, '번째'),
     ],
@@ -181,19 +180,6 @@ Future<bool> _editWhole(BuildContext context, Part p) async {
       ..whole = null
       ..rep = 1;
     return true;
-  }
-  if (p.isText) {
-    // 글 도안은 한 번이 몇 단인지 알아야 처음으로 돌아갈 수 있다
-    final g = r['goal'] as int?;
-    if (g == null || g < 1) {
-      if (context.mounted) toast(context, '한 번에 몇 단인지 적어주세요.');
-      return context.mounted ? _editWhole(context, p) : false;
-    }
-    if (g < p.row) {
-      if (context.mounted) toast(context, '지금 ${p.row}단을 뜨는 중이라 그보다 작게는 못 정해요.');
-      return context.mounted ? _editWhole(context, p) : false;
-    }
-    p.goal = g;
   }
   final t = r['times'] as int?;
   p.whole = WholeRepeat(t != null && t > 1 ? t : null);
@@ -234,7 +220,7 @@ Future<bool> repeatSheet(BuildContext context, Part p, PickRows pick) async {
           ],
         ),
         const SizedBox(height: 6),
-        label('전체 반복 · ${p.isText ? '설명' : '차트'} 전체를 여러 번 (모티브 등)'),
+        label('전체 반복 · 차트 전체를 여러 번 (모티브 등)'),
         if (w != null) item('전체 × ${_times(w.times, '개')}', '지금 ${p.rep}번째', 'whole') else AddButton(label: '전체 반복 켜기', onTap: () => pick('whole')),
         const SizedBox(height: 8),
       ];

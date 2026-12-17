@@ -51,22 +51,6 @@ class KnitPin {
       );
 }
 
-/// 글 도안에서 읽는 줄: 구간 번호와 그 줄의 위·아래 (쪽 기준 0~1)
-class TextLine {
-  const TextLine({required this.seg, required this.top, required this.bot});
-
-  final int seg;
-  final double top, bot;
-
-  /// 같은 줄인지 (위치가 거의 같으면)
-  bool same(TextLine o) => o.seg == seg && (o.top - top).abs() < 0.002;
-
-  Map<String, Object?> toJson() => {'seg': seg, 'top': top, 'bot': bot};
-  static TextLine? fromJson(Object? j) => j is Map
-      ? TextLine(seg: (j['seg'] as num?)?.toInt() ?? 0, top: (j['top'] as num).toDouble(), bot: (j['bot'] as num).toDouble())
-      : null;
-}
-
 /// 단 메모 (웹앱의 part.memos)
 class RowMemo {
   RowMemo(this.row, this.text);
@@ -112,35 +96,6 @@ class Part {
     }
     return best;
   }
-
-  // ---- 글 설명 도안 (kind == text) ----
-
-  bool get isText => kind == PartKind.text;
-
-  /// 모티브·원형 차트인지 (가운데에서 바깥으로 한 바퀴씩 뜨는 차트. 첫 구간만 쓴다)
-  bool get isCirc => kind == PartKind.circ;
-  int get _circRows => segs.isEmpty ? 0 : (segs.first.ring?.n ?? 0);
-
-  /// 목표 단수: 구간 반복까지 모두 센 총 단수 (도안의 '53단이 될 때까지'). 정해진 단수가 없으면 null
-  int? goal;
-
-  /// 지금 읽는 줄 (형광펜 띠)
-  TextLine? line;
-
-  /// 단마다 직접 골라 둔 읽는 줄 (반복으로 같은 단에 돌아오면 같은 줄을 비춘다)
-  Map<int, TextLine> lineAt = {};
-
-  /// 화면에 보일 전체 단 수. 글 도안은 반복까지 센 실제 단 수(전체 반복이 있으면 그 횟수만큼)이고, 모르면 null
-  int? get totalRows {
-    if (!isText) return lastRow;
-    final g = goal, w = whole;
-    if (g == null || w == null) return g;
-    final t = w.times;
-    return t == null ? null : g * t;
-  }
-
-  /// 구간 반복으로 더 뜨는 단 수 (횟수 미정 구간은 1번으로 센다)
-  int get _rangeExtra => ranges.fold(0, (n, g) => n + ((g.times ?? 1) - 1) * (g.to - g.from + 1));
 
   /// 뜨는 방식: 원통인지, 평면이면 첫 단이 겉면인지. null이면 아직 안 정함
   bool? round;
@@ -203,12 +158,6 @@ class Part {
           'whole': whole == null ? null : {'times': whole!.times},
         },
         'pins': {for (final e in pins.entries) e.key: e.value.toJson()},
-        if (isText)
-          'text': {
-            'goal': goal,
-            'line': line?.toJson(),
-            'lineAt': {for (final e in lineAt.entries) '${e.key}': e.value.toJson()},
-          },
         if (pieceMode != null)
           'pieces': {
             'mode': pieceMode,
@@ -237,7 +186,6 @@ class Part {
     pieceRows = {};
     piecesDone = [];
     pieceZone = null;
-    line = null;
   }
 
   static Part fromJson(Map<String, Object?> j) {
@@ -275,18 +223,7 @@ class Part {
           ? null
           : WholeRepeat((((j['reps'] as Map)['whole'] as Map)['times'] as num?)?.toInt())
       ..pins = {for (final e in ((j['pins'] as Map?) ?? const {}).entries) '${e.key}': KnitPin.fromJson(e.value as Map)}
-      .._readPieces(j['pieces'])
-      .._readText(j['text']);
-  }
-
-  void _readText(Object? v) {
-    if (v is! Map) return;
-    goal = (v['goal'] as num?)?.toInt();
-    line = TextLine.fromJson(v['line']);
-    lineAt = {
-      for (final e in ((v['lineAt'] as Map?) ?? const {}).entries)
-        if (TextLine.fromJson(e.value) case final l?) int.parse('${e.key}'): l,
-    };
+      .._readPieces(j['pieces']);
   }
 
   void _readPieces(Object? v) {
@@ -308,24 +245,13 @@ class Part {
               ? PartStatus.active
               : PartStatus.ready;
 
-  /// 모든 구간의 격자를 맞췄는지 (글 도안은 모든 구간의 설명 영역을 잡았는지)
-  bool get hasGrid => isCirc ? _circRows > 0 : segs.isNotEmpty && segs.every((s) => isText ? s.area != null : s.hasGrid);
-  bool get ready => hasGrid && (isText || isCirc || round != null);
+  /// 모든 구간의 격자를 맞췄는지
+  bool get hasGrid => segs.isNotEmpty && segs.every((s) => s.hasGrid);
+  bool get ready => hasGrid && round != null;
 
-  /// 파트 전체의 단 범위: 구간들의 단 번호를 모두 합친 것. 글 도안은 1단부터 목표 단수까지 (없으면 끝없이)
-  int get firstRow => isText || isCirc ? 1 : segs.where((s) => s.hasGrid).fold<int?>(null, (m, s) => m == null || s.firstRow < m ? s.firstRow : m) ?? 1;
-  /// 글 도안은 목표 단수에서 반복으로 더 뜨는 단을 뺀 도안 번호 (반복 구간 끝보다 앞당기지는 않는다)
-  int get _textLast {
-    final g = goal;
-    if (g == null) return 9999;
-    var last = g - _rangeExtra;
-    for (final r in ranges) {
-      if (r.to > last) last = r.to;
-    }
-    return last < 1 ? 1 : last;
-  }
-
-  int get lastRow => isCirc ? (_circRows < 1 ? 1 : _circRows) : isText ? _textLast : segs.where((s) => s.hasGrid).fold<int?>(null, (m, s) => m == null || s.lastRow > m ? s.lastRow : m) ?? 1;
+  /// 파트 전체의 단 범위: 구간들의 단 번호를 모두 합친 것
+  int get firstRow => segs.where((s) => s.hasGrid).fold<int?>(null, (m, s) => m == null || s.firstRow < m ? s.firstRow : m) ?? 1;
+  int get lastRow => segs.where((s) => s.hasGrid).fold<int?>(null, (m, s) => m == null || s.lastRow > m ? s.lastRow : m) ?? 1;
   int get rows => lastRow - firstRow + 1;
 
   /// 그 단이 들어 있는 구간 번호. 어느 구간에도 없으면 가장 가까운 구간

@@ -11,7 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import '../widgets/zoom.dart';
-import 'open_part.dart';
+import 'area_screen.dart';
 
 class PartAddScreen extends StatefulWidget {
   const PartAddScreen({super.key, required this.project, this.part});
@@ -54,39 +54,13 @@ class _PartAddScreenState extends State<PartAddScreen> {
       return;
     }
     final label = _pages.isEmpty ? '이 쪽으로 고르기' : '${_pages.length + 1}번째로 고르기';
-    // 미리보기를 닫았을 때 파트 이름 칸으로 포커스가 돌아가 키보드가 다시 올라오지 않게
-    FocusManager.instance.primaryFocus?.unfocus();
     final ok = await push<bool>(context, _PagePreview(project: widget.project, page: page, pickLabel: label), fullscreen: true);
     if (ok == true && mounted) setState(() => _pages.add(page));
   }
 
-  Future<void> _next() async {
+  void _next() {
     final old = widget.part;
-    if (_kind == PartKind.circ && _pages.length > 1) {
-      return toast(context, '모티브·원형 차트는 한 쪽만 고를 수 있어요. 차트가 여러 개면 파트를 나눠 주세요.');
-    }
     if (old != null) {
-      if (old.kind != _kind) {
-        // 형태를 바꾸면 진행 위치는 처음으로. 잡아 둔 영역은 그대로 둔다
-        final ok = await confirm(
-          context,
-          title: '도안 형태 바꾸기',
-          body: '${_kind == PartKind.text ? '글 설명' : _kind == PartKind.circ ? '모티브·원형 차트' : '기호 차트'}로 바꾸면 ${old.isText ? '' : '격자 설정과 '}진행 위치가 처음으로 돌아갑니다. 영역은 그대로 둡니다.',
-          ok: '바꾸기',
-        );
-        if (!ok || !mounted) return;
-        for (final sg in old.segs) {
-          final a = sg.area;
-          sg
-            ..clearGrid()
-            ..area = a;
-        }
-        old
-          ..kind = _kind
-          ..resetProgress()
-          ..lineAt = {}
-          ..pins = {};
-      }
       // 그대로 남은 쪽은 맞춰 둔 격자를 유지하고, 새로 고른 쪽만 빈 구간으로 둔다
       final keep = [...old.segs];
       old.segs = [
@@ -108,10 +82,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
     final part = Part(id: Store.uid(), name: _name.text.trim(), kind: _kind, pages: _pages);
     widget.project.parts.add(part);
     Store.touch();
-    await replaceWith(
-      context,
-      setupScreen(widget.project, part),
-    );
+    replaceWith(context, AreaScreen(project: widget.project, part: part));
   }
 
   @override
@@ -120,7 +91,7 @@ class _PartAddScreenState extends State<PartAddScreen> {
     final can = _name.text.trim().isNotEmpty && _pages.isNotEmpty;
     final many = _pages.length > 1;
     // 다음으로 못 넘어가는 이유 (버튼 위에 한 줄)
-    final why = _name.text.trim().isEmpty ? '파트 이름을 적어 주세요' : (_pages.isEmpty ? '${_kind == PartKind.text ? '설명이' : '차트가'} 있는 쪽을 하나 이상 골라 주세요' : null);
+    final why = _name.text.trim().isEmpty ? '파트 이름을 적어 주세요' : (_pages.isEmpty ? '차트가 있는 쪽을 하나 이상 골라 주세요' : null);
     return Scaffold(
       appBar: Header(title: widget.part == null ? '파트 추가' : '파트 고치기', sub: '${p.name}${p.size.isNotEmpty ? ' · 사이즈 ${p.size}' : ''}'),
       body: SafeArea(
@@ -140,11 +111,17 @@ class _PartAddScreenState extends State<PartAddScreen> {
                           strong: true,
                           child: Choice<PartKind>(
                             value: _kind,
-                            options: const {PartKind.chart: '기호 차트', PartKind.circ: '모티브·원형 차트', PartKind.text: '글 설명만'},
-                            onChanged: (k) => setState(() => _kind = k),
+                            options: const {PartKind.chart: '기호 차트', PartKind.circ: '원형 차트', PartKind.text: '글 설명만'},
+                            onChanged: (k) {
+                              if (k != PartKind.chart) {
+                                toast(context, '원형 차트와 글 설명은 아직 옮기는 중입니다. 지금은 기호 차트만 됩니다.');
+                                return;
+                              }
+                              setState(() => _kind = k);
+                            },
                           ),
                         ),
-                        Text(_kind == PartKind.text ? '설명이 있는 쪽' : '차트가 있는 쪽', style: labelStyle),
+                        const Text('차트가 있는 쪽', style: labelStyle),
                         const SizedBox(height: 6),
                         const Text(
                           '누르면 크게 보고 고를 수 있어요. 고른 쪽을 다시 누르면 빠져요. 여러 쪽이면 뜨는 순서대로 고르세요.',

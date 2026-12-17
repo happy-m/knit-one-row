@@ -10,6 +10,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
 import '../widgets/memo.dart';
 import '../widgets/part_badge.dart';
+import 'area_screen.dart';
 import 'doc_screen.dart';
 import 'info_screen.dart';
 import 'open_part.dart';
@@ -91,7 +92,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final p = widget.project;
     final i = p.parts.indexOf(part);
     final v = await sheet(context, part.name, [
-      SheetItem(part.isText ? '설명 영역 다시 잡기' : part.isCirc ? '차트 다시 맞추기' : '격자 다시 맞추기', 'cal'),
+      const SheetItem('격자 다시 맞추기', 'cal'),
       const SheetItem('이름·형태·쪽 고치기', 'edit'),
       SheetItem(part.memos.isEmpty ? '단 메모 달기' : '단 메모 (${part.memos.length}개)', 'memos'),
       const SheetItem('복제 (왼팔·오른팔처럼 같은 차트를 한 번 더)', 'dup'),
@@ -103,11 +104,11 @@ class _ProjectScreenState extends State<ProjectScreen> {
     if (!mounted || v == null) return;
     switch (v) {
       case 'cal':
-        return _go(setupScreen(p, part));
+        return _go(AreaScreen(project: p, part: part));
       case 'edit':
         return _go(PartAddScreen(project: p, part: part));
       case 'memos':
-        await memoList(context, part, curRow: part.shownRow);
+        await memoList(context, part, curRow: part.row);
       case 'dup':
         final n = await ask(context, '새 파트 이름', value: '${part.name} 2', label: '같은 격자 설정을 쓰고, 진행 위치는 처음부터 시작합니다');
         if (n == null) return;
@@ -156,17 +157,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
 
   String _meta(Part x) {
     final bits = <String>[];
-    if (x.isText) {
-      bits.add('글 설명');
-      if (x.goal != null) bits.add('목표 ${x.goal}단');
-    } else {
-      if (x.isCirc) {
-        bits.add('모티브');
-      } else if (x.ready) {
-        bits.add((x.round ?? false) ? '원통' : '평면');
-      }
-      if (x.hasGrid) bits.add('${x.firstRow}~${x.lastRow}단');
-    }
+    if (x.ready) bits.add((x.round ?? false) ? '원통' : '평면');
+    if (x.hasGrid) bits.add('${x.firstRow}~${x.lastRow}단');
     bits.add(x.pagesLabel);
     if (x.ranges.isNotEmpty) bits.add('구간 반복 ${x.ranges.length}개');
     if (x.whole != null) bits.add('전체 ${x.whole!.times == null ? '횟수 미정' : '${x.whole!.times}번'}');
@@ -210,7 +202,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                 decoration: BoxDecoration(color: Palette.highlight, borderRadius: BorderRadius.circular(8)),
-                                child: Text(x.touched ? '이어 뜨기' : '뜨기 시작', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.ink)),
+                                child: const Text('이어 뜨기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.ink)),
                               ),
                             ],
                           ],
@@ -222,7 +214,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   ),
                   const SizedBox(width: 8),
                   if (x.status == PartStatus.active)
-                    Text(x.totalRows == null ? '${x.shownRow}단' : '${x.shownRow}/${x.totalRows}', style: numStyle(size: 14, color: current ? Palette.ink : Palette.muted))
+                    Text('${x.row}/${x.lastRow}', style: numStyle(size: 14, color: current ? Palette.ink : Palette.muted))
                   else
                     PartBadge(part: x),
                   IconBtn(paths: Ico.more, label: '${x.name} 설정', onTap: () => _partMenu(x)),
