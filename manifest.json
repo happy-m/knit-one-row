@@ -1,0 +1,18 @@
+{
+  "name": "뜨개한단",
+  "short_name": "뜨개한단",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F5F5F3",
+  "theme_color": "#F5F5F3",
+  "description": "도안을 보면서 한 단씩 따라가는 뜨개 앱",
+  "orientation": "portrait-primary",
+  "lang": "ko",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/Icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/Icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
