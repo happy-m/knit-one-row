@@ -26,6 +26,11 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // dev 가지의 CI는 KNIT_DEV=1로 빌드한다: 패키지 이름 끝에 .dev를 붙여 상용 앱과 따로 깔리게
+        if (System.getenv("KNIT_DEV") != null) {
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
     }
 
     // 앱 서명: CI가 GitHub Secrets의 키를 ANDROID_KEYSTORE_FILE에 풀어 두면 그 키로 서명한다.

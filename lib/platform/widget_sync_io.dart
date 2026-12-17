@@ -14,6 +14,8 @@ import '../logic/widget_view.dart';
 import '../models/models.dart';
 
 const _provider = 'KnitWidgetProvider';
+// 위젯 클래스 전체 이름. dev 앱은 패키지 이름 끝에 .dev가 붙어 짧은 이름으로는 못 찾으니 항상 전체 이름으로 부른다
+const _providerClass = 'io.github.happym.knit_one_row.$_provider';
 
 Future<String?> _get(String key) => HomeWidget.getWidgetData<String>(key);
 Future<void> _put(String key, String value) => HomeWidget.saveWidgetData<String>(key, value);
@@ -89,7 +91,7 @@ class WidgetSync {
           await _put('w_cover_id', project.id);
         }
       }
-      await HomeWidget.updateWidget(androidName: _provider);
+      await HomeWidget.updateWidget(qualifiedAndroidName: _providerClass);
     } catch (_) {}
   }
 
@@ -122,5 +124,5 @@ Future<void> widgetTap(Uri? uri) async {
   await _putView(widgetView(shell, part));
   await _put('w_part_json', jsonEncode(part.toJson()));
   await _put('w_changed', '${DateTime.now().millisecondsSinceEpoch}');
-  await HomeWidget.updateWidget(androidName: _provider);
+  await HomeWidget.updateWidget(qualifiedAndroidName: _providerClass);
 }

@@ -1,0 +1,73 @@
+# dev 가지에 올릴 때마다 개발판 APK(뜨개한단 dev)를 만든다.
+# 상용 앱과 패키지 이름이 달라(.dev) 한 폰에 둘 다 깔 수 있고, 저장 데이터도 따로다.
+# 받는 곳: https://github.com/happy-m/knit-one-row/releases/download/dev-latest/knit-one-row-dev.apk
+name: dev
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dev
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # 아이콘·이름을 상용과 같이 맞춘 뒤, 홈 화면 이름만 '뜨개한단 dev'로
+      - name: 아이콘·이름
+        run: |
+          flutter create --platforms=web --project-name knit_one_row --org io.github.happym .
+          git checkout -- lib test pubspec.yaml analysis_options.yaml android && git clean -fdq -- lib test android
+          python3 branding/apply.py
+          sed -i '0,/android:label="뜨개한단"/s//android:label="뜨개한단 dev"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:label="뜨개한단 dev"' android/app/src/main/AndroidManifest.xml
+          flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+      - name: 서명 키 준비
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 Secret이 없어 디버그 키로 서명합니다"
+            exit 0
+          fi
+          echo "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          PW_TRIM="$(printf %s "$PW" | tr -d '\r\n' | sed 's/^ *//;s/ *$//')"
+          if keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$PW_TRIM" > /dev/null 2>&1; then
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::서명 키 비밀번호가 맞지 않아 이번에는 디버그 키로 서명합니다"
+          fi
+      - run: flutter build apk --release
+        env:
+          KNIT_DEV: "1"
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      # 'dev-latest' 릴리스(시험판 표시)에 APK를 덮어 올린다
+      - name: dev 릴리스에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk knit-one-row-dev.apk
+          git tag -f dev-latest
+          git push -f origin refs/tags/dev-latest
+          if ! gh release view dev-latest > /dev/null 2>&1; then
+            gh release create dev-latest --prerelease --title "개발판 (dev)" --notes "dev 가지의 최신 빌드. 상용 앱과 따로 깔린다."
+          fi
+          gh release upload dev-latest knit-one-row-dev.apk --clobber
+          gh release edit dev-latest --notes "dev 가지의 최신 빌드 (${GITHUB_SHA::7}). 상용 앱과 따로 깔린다."
