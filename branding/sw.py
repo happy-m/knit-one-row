@@ -13,6 +13,8 @@ import os
 import sys
 
 WEB = sys.argv[1] if len(sys.argv) > 1 else 'build/web'
+# 캐시 이름 앞머리. 상용과 개발판(/dev/)은 같은 주소(origin)라 캐시 저장소를 같이 쓰므로 서로 지우지 않게 다르게 준다
+PREFIX = sys.argv[2] if len(sys.argv) > 2 else 'knit-one-row-'
 
 # 저장하지 않는 것: 디버그용 기호표, 소스 지도, 라이선스 전문, 아이폰 시작 그림, APK
 SKIP_EXT = ('.symbols', '.map', '.apk')
@@ -49,7 +51,8 @@ if missing:
 
 sw = """'use strict';
 // 앱 파일을 휴대폰에 저장해 두고 그 파일로 연다 (branding/sw.py가 빌드 때 만든다)
-const VERSION = 'knit-one-row-%(version)s';
+const PREFIX = '%(prefix)s';
+const VERSION = PREFIX + '%(version)s';
 const CORE = %(core)s;
 
 self.addEventListener('install', (e) => {
@@ -63,7 +66,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('knit-one-row-') && k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -74,6 +77,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.endsWith('.apk')) return;
+  // 개발판(/dev/ 아래)은 개발판 서비스 워커가 맡는다. 상용 워커가 가로채면 상용 화면이 뜬다
+  if (url.pathname.startsWith(new URL('dev/', self.registration.scope).pathname)) return;
   const nav = req.mode === 'navigate';
   e.respondWith(
     caches.open(VERSION).then(async (cache) => {
@@ -91,7 +96,7 @@ self.addEventListener('fetch', (e) => {
     })
   );
 });
-""" % {'version': version, 'core': json.dumps(core, ensure_ascii=False)}
+""" % {'prefix': PREFIX, 'version': version, 'core': json.dumps(core, ensure_ascii=False)}
 
 with open(os.path.join(WEB, 'flutter_service_worker.js'), 'w', encoding='utf-8') as f:
     f.write(sw)

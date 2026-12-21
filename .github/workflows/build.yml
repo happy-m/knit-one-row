@@ -73,12 +73,21 @@ jobs:
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - run: cp build/app/outputs/flutter-apk/app-release.apk build/web/knit-one-row.apk
+      # 웹 개발판(dev 가지가 web-build-dev에 올려 둔 것)을 /dev/에 같이 넣는다. 아직 없으면 건너뛴다
+      - name: 웹 개발판 넣기
+        run: |
+          if git clone -q --depth 1 -b web-build-dev "https://github.com/${{ github.repository }}" build/web/dev; then
+            rm -rf build/web/dev/.git
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
