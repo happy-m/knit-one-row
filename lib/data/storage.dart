@@ -4,11 +4,18 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
 import '../models/models.dart';
 import 'persist_stub.dart' if (dart.library.js_interop) 'persist_web.dart';
+
+/// 개발판 빌드인지 (CI가 dev 가지에서 --dart-define=KNIT_DEV=true로 빌드한다)
+const _dev = bool.fromEnvironment('KNIT_DEV');
+
+/// 웹 개발판(/dev/)은 상용 웹과 같은 주소(origin)라 IndexedDB를 같이 쓰므로 저장소 이름을 따로 둔다.
+/// 안드로이드 개발판은 앱 자체가 따로라 이름을 바꾸지 않는다 (이미 저장된 작품이 그대로 보이게)
+const _box = kIsWeb && _dev ? 'dev_' : '';
 
 class Storage {
   static late Box<String> _projects;
@@ -22,9 +29,9 @@ class Storage {
   static Future<void> init() async {
     try {
       await Hive.initFlutter('knit');
-      _projects = await Hive.openBox<String>('projects');
-      _files = await Hive.openLazyBox<Uint8List>('files');
-      _meta = await Hive.openBox<String>('meta');
+      _projects = await Hive.openBox<String>('${_box}projects');
+      _files = await Hive.openLazyBox<Uint8List>('${_box}files');
+      _meta = await Hive.openBox<String>('${_box}meta');
       ready = true;
     } catch (e) {
       error.value = '저장소를 열지 못해 작품이 저장되지 않습니다. ($e)';

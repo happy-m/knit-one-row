@@ -1,0 +1,33 @@
+# 사이트만 다시 올린다 (앱은 새로 만들지 않는다). dev 가지가 웹 개발판을 만든 뒤 불러 쓴다.
+# 상용 웹(web-build 가지) + 상용 APK(지금 사이트에 올라가 있는 것) + 웹 개발판(web-build-dev 가지 → /dev/)
+name: pages
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 사이트 모으기
+        run: |
+          git clone -q --depth 1 -b web-build "https://github.com/${{ github.repository }}" site
+          git clone -q --depth 1 -b web-build-dev "https://github.com/${{ github.repository }}" site/dev
+          rm -rf site/.git site/dev/.git
+          curl -fsSL -o site/knit-one-row.apk "https://happy-m.github.io/knit-one-row/knit-one-row.apk"
+          ls site site/dev | head -40
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

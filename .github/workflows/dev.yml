@@ -1,6 +1,7 @@
 # dev 가지에 올릴 때마다 개발판 APK(뜨개한단 dev)를 만든다.
 # 상용 앱과 패키지 이름이 달라(.dev) 한 폰에 둘 다 깔 수 있고, 저장 데이터도 따로다.
 # 받는 곳: https://github.com/happy-m/knit-one-row/releases/download/dev-latest/knit-one-row-dev.apk
+# 웹 개발판도 만든다: https://happy-m.github.io/knit-one-row/dev/ (저장소는 상용 웹과 따로)
 name: dev
 on:
   push:
@@ -9,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: dev
@@ -35,9 +37,23 @@ jobs:
           python3 branding/apply.py
           sed -i '0,/android:label="뜨개한단"/s//android:label="뜨개한단 dev"/' android/app/src/main/AndroidManifest.xml
           grep -q 'android:label="뜨개한단 dev"' android/app/src/main/AndroidManifest.xml
+          sed -i 's/"name": "뜨개한단"/"name": "뜨개한단 dev"/; s/"short_name": "뜨개한단"/"short_name": "뜨개한단 dev"/' web/manifest.json
+          sed -i 's#<title>뜨개한단</title>#<title>뜨개한단 dev</title>#; s#content="뜨개한단">#content="뜨개한단 dev">#' web/index.html
+          grep -q '"short_name": "뜨개한단 dev"' web/manifest.json && grep -q '<title>뜨개한단 dev</title>' web/index.html
           flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
+      # 웹 개발판: /knit-one-row/dev/ 아래에서 열리고, 캐시·저장소 이름을 상용과 다르게
+      - run: flutter build web --release --no-web-resources-cdn --base-href /knit-one-row/dev/ --dart-define=KNIT_DEV=true
+      - run: python3 branding/sw.py build/web knit-dev-
+      - name: 웹 개발판을 web-build-dev 가지에 올리기
+        run: |
+          cd build/web
+          git init -q -b web-build-dev
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm "dev web build ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" web-build-dev
+          rm -rf .git
       - name: 서명 키 준비
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -54,7 +70,7 @@ jobs:
           else
             echo "::warning::서명 키 비밀번호가 맞지 않아 이번에는 디버그 키로 서명합니다"
           fi
-      - run: flutter build apk --release
+      - run: flutter build apk --release --dart-define=KNIT_DEV=true
         env:
           KNIT_DEV: "1"
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -71,3 +87,8 @@ jobs:
           fi
           gh release upload dev-latest knit-one-row-dev.apk --clobber
           gh release edit dev-latest --notes "dev 가지의 최신 빌드 (${GITHUB_SHA::7}). 상용 앱과 따로 깔린다."
+      # 사이트(GitHub Pages)는 main에서만 올릴 수 있어, main의 pages 작업을 불러 웹 개발판을 /dev/에 넣는다
+      - name: 사이트 다시 올리기 요청
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
