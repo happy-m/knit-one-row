@@ -297,3 +297,23 @@ class LinkRow extends StatelessWidget {
         ],
       );
 }
+
+/// 긴 글(약관·처리방침)을 읽는 화면
+class DocScreen extends StatelessWidget {
+  const DocScreen({super.key, required this.title, required this.text});
+
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: Header(title: title, sub: '뜨개한단'),
+        body: SafeArea(
+          top: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            children: [SelectableText(text, style: const TextStyle(fontSize: 14, color: Palette.ink, height: 1.7))],
+          ),
+        ),
+      );
+}

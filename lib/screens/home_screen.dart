@@ -9,11 +9,13 @@ import 'package:pdfrx/pdfrx.dart';
 import '../data/backup.dart';
 import '../data/cloud.dart';
 import '../data/store.dart';
+import '../data/terms.dart';
 import '../logic/summary.dart';
 import '../models/models.dart';
 import '../platform/files.dart';
 import '../theme.dart';
 import '../version.dart';
+import '../widgets/auth_parts.dart' show DocScreen;
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
@@ -173,6 +175,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
           row(ctx, '백업 내보내기', _backupWhen(), _export),
           row(ctx, '백업 가져오기', null, _import),
+          row(ctx, '이용약관', null, () => push<void>(context, DocScreen(title: '이용약관', text: termsText))),
+          row(ctx, '개인정보 처리방침', null,
+              () => push<void>(context, DocScreen(title: '개인정보 처리방침', text: privacyPolicyText))),
         ]);
   }
 
