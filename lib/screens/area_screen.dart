@@ -17,6 +17,7 @@ import '../widgets/seg_chips.dart';
 import '../widgets/zoom.dart';
 import 'cal_points_screen.dart';
 import 'mode_screen.dart';
+import 'open_part.dart';
 import 'part_add_screen.dart';
 
 class AreaScreen extends StatefulWidget {
@@ -102,9 +103,12 @@ class _AreaScreenState extends State<AreaScreen> {
 
   /// 페이지 다시 고르기: 파트 추가 화면을 고치기로 열고, 쪽이 바뀌면 이 화면을 새로 연다
   Future<void> _repick() async {
-    final before = _p.pages.join(',');
+    final before = _p.pages.join(','), kind = _p.kind;
     await push<void>(context, PartAddScreen(project: widget.project, part: _p));
-    if (!mounted || _p.pages.join(',') == before) return;
+    if (!mounted) return;
+    // 도안 형태를 바꿨으면 그 형태의 화면으로 (글 설명이면 설명 영역 잡기, 모티브면 모티브 맞추기)
+    if (_p.kind != kind) return replaceWith(context, partScreen(widget.project, _p));
+    if (_p.pages.join(',') == before) return;
     // 아직 맞추지 않은 첫 구간부터 다시
     final i = _p.segs.indexWhere((s) => !s.hasGrid);
     await replaceWith(context, AreaScreen(project: widget.project, part: _p, seg: i < 0 ? 0 : i));

@@ -11,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/rect_picker.dart';
 import '../../widgets/seg_chips.dart';
+import '../open_part.dart';
 import '../part_add_screen.dart';
 import 'text_mode_screen.dart';
 
@@ -98,9 +99,12 @@ class _TextAreaScreenState extends State<TextAreaScreen> {
   Future<void> _repick() async {
     _s.area = _area;
     Store.touch();
-    final before = _p.pages.join(',');
+    final before = _p.pages.join(','), kind = _p.kind;
     await push<void>(context, PartAddScreen(project: widget.project, part: _p));
-    if (!mounted || _p.pages.join(',') == before) return;
+    if (!mounted) return;
+    // 도안 형태를 바꿨으면 그 형태의 화면으로 (기호 차트면 격자 맞추기, 모티브면 모티브 맞추기)
+    if (_p.kind != kind) return replaceWith(context, partScreen(widget.project, _p));
+    if (_p.pages.join(',') == before) return;
     final i = _p.segs.indexWhere((s) => s.area == null);
     await replaceWith(context, TextAreaScreen(project: widget.project, part: _p, seg: i < 0 ? 0 : i));
   }
