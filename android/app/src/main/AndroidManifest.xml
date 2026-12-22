@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 로그인·서버 저장 (Supabase) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="뜨개한단"
         android:name="${applicationName}"
@@ -27,6 +29,13 @@
             <!-- 홈 화면 위젯을 눌러 앱을 열 때 -->
             <intent-filter>
                 <action android:name="es.antonborri.home_widget.action.LAUNCH" />
+            </intent-filter>
+            <!-- 로그인 메일 속 링크를 누르면 앱으로 돌아온다 (lib/data/cloud.dart의 _appRedirect) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="knitonerow" android:host="login-callback" />
             </intent-filter>
         </activity>
         <!-- 홈 화면 위젯 (단 올리기) -->

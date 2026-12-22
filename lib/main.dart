@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import 'data/cloud.dart';
 import 'data/store.dart';
 import 'models/models.dart';
 import 'platform/widget_sync.dart';
@@ -15,8 +16,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await pdfrxFlutterInitialize();
   await Store.load();
-  Store.afterSave = WidgetSync.publish;
+  Store.afterSave = () async {
+    await WidgetSync.publish();
+    unawaited(Cloud.afterSave()); // 서버는 기다리지 않는다 (인터넷이 느려도 저장은 끝난다)
+  };
   await WidgetSync.init();
+  await Cloud.init();
   runApp(const KnitApp());
 }
 
