@@ -40,19 +40,33 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
+  bool _newPwOpen = false;
+
+  /// 비밀번호 재설정 메일 속 링크로 들어왔으면 새 비밀번호 화면을 띄운다
+  void _onCloud() {
+    _onChanged();
+    if (!Cloud.recovering || _newPwOpen || !mounted) return;
+    _newPwOpen = true;
+    push<void>(context, const NewPasswordScreen()).whenComplete(() {
+      _newPwOpen = false;
+      Cloud.recovering = false;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     Store.changed.addListener(_onChanged);
     Store.saveError.addListener(_onChanged);
-    Cloud.changed.addListener(_onChanged);
+    Cloud.changed.addListener(_onCloud);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onCloud()); // 링크로 앱이 열렸을 때
   }
 
   @override
   void dispose() {
     Store.changed.removeListener(_onChanged);
     Store.saveError.removeListener(_onChanged);
-    Cloud.changed.removeListener(_onChanged);
+    Cloud.changed.removeListener(_onCloud);
     super.dispose();
   }
 
@@ -161,6 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
           else ...[
             row(ctx, '지금 동기화', _syncWhen(), _syncNow),
             row(ctx, '로그아웃', email, _signOut),
+            row(ctx, '회원 탈퇴', null, _deleteAccount),
           ],
           row(ctx, '백업 내보내기', _backupWhen(), _export),
           row(ctx, '백업 가져오기', null, _import),
@@ -190,6 +205,24 @@ class _HomeScreenState extends State<HomeScreen> {
     await Store.saveNow();
     await Cloud.signOut();
     if (mounted) toast(context, '로그아웃했어요.');
+  }
+
+  Future<void> _deleteAccount() async {
+    final ok = await confirm(
+      context,
+      title: '탈퇴할까요?',
+      body: '서버에 저장된 계정과 작품이 모두 지워지고 되돌릴 수 없어요. 이 기기의 작품은 그대로 남아요.',
+      ok: '탈퇴',
+      danger: true,
+    );
+    if (!ok) return;
+    try {
+      await Store.saveNow();
+      await Cloud.deleteAccount();
+      if (mounted) toast(context, '탈퇴했어요. 서버의 계정과 작품을 지웠어요.');
+    } catch (e) {
+      if (mounted) toast(context, '탈퇴하지 못했어요: $e');
+    }
   }
 
   /// 작품 열기. 다른 기기에서 받아 온 작품이라 도안 PDF가 없으면 다시 고르게 한다
