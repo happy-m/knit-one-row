@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../data/backup.dart';
+import '../data/cloud.dart';
 import '../data/store.dart';
 import '../logic/summary.dart';
 import '../models/models.dart';
@@ -17,6 +18,7 @@ import '../version.dart';
 import '../widgets/common.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/icons.dart';
+import 'login_screen.dart';
 import 'new_project_screen.dart';
 import 'open_part.dart';
 import 'project_screen.dart';
@@ -43,12 +45,14 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     Store.changed.addListener(_onChanged);
     Store.saveError.addListener(_onChanged);
+    Cloud.changed.addListener(_onChanged);
   }
 
   @override
   void dispose() {
     Store.changed.removeListener(_onChanged);
     Store.saveError.removeListener(_onChanged);
+    Cloud.changed.removeListener(_onChanged);
     super.dispose();
   }
 
@@ -150,10 +154,74 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         );
+    final email = Cloud.email;
     await showSheet<void>(context, '뜨개한단 v$appVersion', (ctx) => [
+          if (email == null)
+            row(ctx, '로그인', '서버에 작품 저장', () => push<void>(context, const LoginScreen()))
+          else ...[
+            row(ctx, '지금 동기화', _syncWhen(), _syncNow),
+            row(ctx, '로그아웃', email, _signOut),
+          ],
           row(ctx, '백업 내보내기', _backupWhen(), _export),
           row(ctx, '백업 가져오기', null, _import),
         ]);
+  }
+
+  String _syncWhen() {
+    if (Cloud.error != null) return '동기화 안 됨';
+    final t = Cloud.lastSync;
+    return t == null ? '' : '${_ago(t)} 동기화';
+  }
+
+  Future<void> _syncNow() async {
+    await Store.saveNow();
+    await Cloud.sync();
+    if (mounted) toast(context, Cloud.error ?? '서버와 맞췄어요.');
+  }
+
+  Future<void> _signOut() async {
+    final ok = await confirm(
+      context,
+      title: '로그아웃할까요?',
+      body: '이 기기의 작품은 그대로 남아요. 다시 로그인하면 이어서 서버에 저장해요.',
+      ok: '로그아웃',
+    );
+    if (!ok) return;
+    await Store.saveNow();
+    await Cloud.signOut();
+    if (mounted) toast(context, '로그아웃했어요.');
+  }
+
+  /// 작품 열기. 다른 기기에서 받아 온 작품이라 도안 PDF가 없으면 다시 고르게 한다
+  Future<void> _open(Project p, Widget screen) async {
+    if (await Store.hasDoc(p)) {
+      if (mounted) _push(screen);
+      return;
+    }
+    if (!mounted) return;
+    final ok = await confirm(
+      context,
+      title: '도안 PDF가 이 기기에 없어요',
+      body: "'${p.fileName}' (${p.pages}쪽)\n다른 기기에서 받아 온 작품이에요. 같은 도안 PDF를 골라 주시면 이어서 뜰 수 있어요.",
+      ok: 'PDF 고르기',
+    );
+    if (!ok || !mounted) return;
+    try {
+      const pdf = XTypeGroup(label: 'PDF', extensions: ['pdf'], mimeTypes: ['application/pdf'], uniformTypeIdentifiers: ['com.adobe.pdf']);
+      final file = await openFile(acceptedTypeGroups: const [pdf]);
+      if (file == null || !mounted) return;
+      final bytes = await file.readAsBytes();
+      final doc = await PdfDocument.openData(bytes, sourceName: file.name);
+      if (doc.pages.length != p.pages) {
+        await doc.dispose();
+        if (mounted) toast(context, '쪽수가 달라요 (${doc.pages.length}쪽). ${p.pages}쪽인 같은 도안을 골라 주세요.');
+        return;
+      }
+      await Store.attachDoc(p, bytes, doc);
+      if (mounted) _push(screen);
+    } catch (e) {
+      if (mounted) toast(context, 'PDF를 열지 못했습니다: $e');
+    }
   }
 
   /// 마지막 백업이 언제인지 한 줄
@@ -198,8 +266,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: _ProjectCard(
                         project: p,
-                        onOpen: () => _push(ProjectScreen(project: p)),
-                        onResume: (part) => _push(partScreen(p, part)),
+                        onOpen: () => _open(p, ProjectScreen(project: p)),
+                        onResume: (part) => _open(p, partScreen(p, part)),
                       ),
                     ),
                   if (projects.isEmpty)

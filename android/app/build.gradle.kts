@@ -26,10 +26,13 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // 로그인 메일 속 링크로 돌아올 주소 (lib/data/cloud.dart의 _appRedirect와 같게)
+        manifestPlaceholders["authScheme"] = "knitonerow"
         // dev 가지의 CI는 KNIT_DEV=1로 빌드한다: 패키지 이름 끝에 .dev를 붙여 상용 앱과 따로 깔리게
         if (System.getenv("KNIT_DEV") != null) {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
+            manifestPlaceholders["authScheme"] = "knitonerowdev"
         }
     }
 

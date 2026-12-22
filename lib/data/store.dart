@@ -74,9 +74,13 @@ class Store {
     touch();
   }
 
-  /// 작품과 그 도안, 사진을 지운다
-  static Future<void> removeProject(Project p) async {
+  /// 작품을 지울 때 알릴 곳 (서버에 '지움'을 남긴다). main에서 정한다
+  static void Function(String id)? onRemoved;
+
+  /// 작품과 그 도안, 사진을 지운다. fromCloud: 서버에서 지워진 것을 따라 지울 때
+  static Future<void> removeProject(Project p, {bool fromCloud = false}) async {
     projects.remove(p);
+    if (!fromCloud) onRemoved?.call(p.id);
     forgetDoc(p.id);
     for (final id in p.info.photoIds) {
       _photos.remove(id);
@@ -99,6 +103,29 @@ class Store {
       await Storage.putProject(p);
     }
     touch();
+  }
+
+  /// 서버에서 받은 작품: 같은 작품은 바꾸고 없으면 넣는다 (도안 PDF는 기기에 있을 때만 열린다)
+  static Future<void> putRemote(Project p) async {
+    final i = projects.indexWhere((x) => x.id == p.id);
+    if (i >= 0) {
+      projects[i] = p;
+    } else {
+      projects.add(p);
+    }
+    await Storage.putProject(p);
+    changed.value++;
+  }
+
+  /// 도안 PDF가 이 기기에 있는지 (다른 기기에서 받아 온 작품은 없을 수 있다)
+  static Future<bool> hasDoc(Project p) async => await Storage.readFile(p.id) != null;
+
+  /// 다시 고른 도안 PDF를 작품에 붙인다
+  static Future<void> attachDoc(Project p, Uint8List pdf, PdfDocument doc) async {
+    await Storage.putFile(p.id, pdf);
+    _covers.remove(p.id);
+    keepDoc(p.id, doc);
+    changed.value++;
   }
 
   /// 저장된 파일 하나 (도안 PDF는 작품 id, 사진은 사진 id)
