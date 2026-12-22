@@ -6,10 +6,10 @@
 const termsVersion = '2026-12-22';
 
 /// 운영자(개인정보 보호책임자) 이름. 개인 운영이면 실명
-const operatorName = '';
+const operatorName = '뜨개한단 운영자';
 
 /// 문의·개인정보 요청을 받는 이메일
-const contactEmail = '';
+const contactEmail = 'knitonerow.offical@gmail.com';
 
 /// 시행일 (예: 2027년 1월 1일)
 const effectiveDate = '';
