@@ -65,6 +65,7 @@ class _SignupScreenState extends State<SignupScreen> with AuthForm {
         'version': termsVersion,
         'at': DateTime.now().toUtc().toIso8601String(),
         for (final c in consents) c.key: true,
+        'privacy_notice': termsVersion, // 개인정보 수집·이용 안내를 본 버전
       };
       final inNow = await Cloud.signUp(_email.text, _pw.text, consent);
       if (!mounted) return;
@@ -100,7 +101,7 @@ class _SignupScreenState extends State<SignupScreen> with AuthForm {
   void _toggle(String key, bool on) => setState(() => on ? _agreed.add(key) : _agreed.remove(key));
 
   Future<void> _read(Consent c) => showSheet<void>(context, c.title, (ctx) => [
-        Text(c.body!, style: const TextStyle(fontSize: 14, color: Palette.ink, height: 1.6)),
+        Text(c.body!(), style: const TextStyle(fontSize: 14, color: Palette.ink, height: 1.6)),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: () {
@@ -138,8 +139,27 @@ class _SignupScreenState extends State<SignupScreen> with AuthForm {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        CardBox(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('개인정보 수집·이용 안내',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+              const SizedBox(height: 6),
+              const Text(
+                '이메일, 비밀번호(암호화), 작품 정보, 로그인 기록을 회원 탈퇴 때까지 보관해요. 서버는 Supabase(서울), 메일은 Gmail을 써요. 가입에 꼭 필요한 정보라 동의 대신 안내로 알려 드려요.',
+                style: hintStyle,
+              ),
+              LinkRow(children: [
+                LinkButton(label: '안내 자세히', onTap: () => push<void>(context, DocScreen(title: '개인정보 수집·이용 안내', text: privacyNotice))),
+                LinkButton(label: '개인정보 처리방침', onTap: () => push<void>(context, DocScreen(title: '개인정보 처리방침', text: privacyPolicyText))),
+              ]),
+            ],
+          ),
+        ),
         const SizedBox(height: 8),
-        const Text('동의하지 않아도 로그인 없이 앱은 그대로 쓸 수 있어요.', style: hintStyle),
+        const Text('가입하지 않아도 로그인 없이 앱은 그대로 쓸 수 있어요.', style: hintStyle),
       ];
 
   List<Widget> _codeForm() => [
